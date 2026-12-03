@@ -25,6 +25,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-brand-assets",
       [
         "expo-splash-screen",
         {
