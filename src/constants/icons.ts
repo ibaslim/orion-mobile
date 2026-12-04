@@ -1,0 +1,14 @@
+import type { SymbolIcon } from '@/types/ui';
+
+/** Icons used by the shared UI components. */
+export const ICONS = {
+  user: { sf: 'person', md: 'person' },
+  lock: { sf: 'lock', md: 'lock' },
+  mail: { sf: 'envelope', md: 'mail' },
+  key: { sf: 'key', md: 'key' },
+  shield: { sf: 'checkmark.shield', md: 'verified_user' },
+  eye: { sf: 'eye', md: 'visibility' },
+  eyeOff: { sf: 'eye.slash', md: 'visibility_off' },
+  search: { sf: 'magnifyingglass', md: 'search' },
+  error: { sf: 'exclamationmark.circle', md: 'error' },
+} as const satisfies Record<string, SymbolIcon>;

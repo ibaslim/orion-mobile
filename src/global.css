@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/*
+ * Design tokens, matched to the web app. Source of truth: /tailwind.config.ts (the web config,
+ * kept as a reference; it is not loaded by the build).
+ *
+ * On the web these colours read CSS variables (--accent-*, --tone-*) so the accent can be themed
+ * at runtime. Here they are plain values:
+ *   - slate-*  uses the web's fallback values exactly.
+ *   - sky-*    is the web's accent. The web config gives no fallback, so this uses Tailwind's
+ *              default sky palette. Replace these with the web's --accent-* values.
+ *
+ * Animations from the web config (animate-*) are not available here: Uniwind does not run CSS
+ * keyframes on native. Build them with react-native-reanimated; timings are listed at the end.
+ */
+@theme {
+  /* sky = web accent (--accent-50 ... --accent-950) */
+  --color-sky-50: #f0f9ff;
+  --color-sky-100: #e0f2fe;
+  --color-sky-200: #bae6fd;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-sky-600: #0284c7;
+  --color-sky-700: #0369a1;
+  --color-sky-800: #075985;
+  --color-sky-900: #0c4a6e;
+  --color-sky-950: #082f49;
+
+  /* slate = web tones (--tone-*, fallbacks from tailwind.config.ts) */
+  --color-slate-50: rgb(248 250 252);
+  --color-slate-100: rgb(241 245 249);
+  --color-slate-200: rgb(226 232 240);
+  --color-slate-300: rgb(203 213 225);
+  --color-slate-400: rgb(148 163 184);
+  --color-slate-500: rgb(100 116 139);
+  --color-slate-600: rgb(71 85 105);
+  --color-slate-700: rgb(51 65 85);
+  --color-slate-800: rgb(30 41 59);
+  --color-slate-900: rgb(15 23 42);
+  --color-slate-950: rgb(2 6 23);
+}
+
+/*
+ * Semantic colours per theme, read by the shared UI components. Every theme must define the same
+ * variables. The field-* values are copied from the guardgo app's form fields; the rest map onto
+ * the web tokens above (content = slate, primary = sky).
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --color-content: #0f172a; /* slate-900: main text */
+      --color-content-muted: #64748b; /* slate-500: placeholders, hints */
+      --color-surface-muted: #f1f5f9; /* slate-100: disabled fields, pressed icon buttons */
+      --color-primary: #0ea5e9; /* sky-500: focused field border, cursor */
+
+      /* Form fields (src/components/ui/field.tsx) */
+      --color-field: #ffffff;
+      --color-field-border: #dde2ea;
+      --color-field-icon: #8b95a7;
+      --color-field-label: #1f2937;
+      --color-field-error: #dc2626; /* invalid field border, error text and icon */
+    }
+
+    @variant dark {
+      --color-content: #f1f5f9; /* slate-100 */
+      --color-content-muted: #94a3b8; /* slate-400 */
+      --color-surface-muted: #1e293b; /* slate-800 */
+      --color-primary: #38bdf8; /* sky-400: sky-500 is too dim on the dark field */
+
+      --color-field: #182233;
+      --color-field-border: #2b3649;
+      --color-field-icon: #7d889b;
+      --color-field-label: #e5e7eb;
+      --color-field-error: #f87171; /* red-400: red-600 is too dark to read on dark surfaces */
+    }
+  }
+}
+
+/*
+ * Web animation timings (tailwind.config.ts), for react-native-reanimated:
+ *   ai-chat-dropdown-above-in       160ms  cubic-bezier(0.16, 1, 0.3, 1)  fade + rise 6px, scale .98 -> 1
+ *   ai-chat-progress-sweep          1s     linear, infinite               translateX -120% -> 310%
+ *   ai-chat-row-in                  180ms  ease-out                       fade + rise 8px
+ *   alert-card-stagger-in           260ms  ease                           fade
+ *   consolidated-scan-pulse         1.2s   ease-in-out, infinite          opacity .45 <-> 1, scale .88 <-> 1
+ *   consolidated-scan-stripe        900ms  linear, infinite               background shift 32px
+ *   loader-indeterminate            1.5s   linear, infinite               translateX 0 -> 100%, scaleX .05/.3/.6/.3/.1
+ *   notif-stagger-in                260ms  ease                           fade + rise 8px
+ *   social-feed-card-in             190ms  ease-out                       fade + drop 6px, scale .994 -> 1
+ *   social-profile-overview-in      180ms  ease-out                       fade + rise 8px, scale .992 -> 1
+ *   social-sidebar-platform-row-in  420ms  cubic-bezier(0.16, 1, 0.3, 1)  blur 3px -> 0, fade, (-10px, 8px) -> 0, scale .98 -> 1
+ *   tour-loader-spin                0.8s   linear, infinite               rotate 0 -> 360deg
+ *   tour-spotlight-reveal           140ms  ease-out                       fade
+ */
