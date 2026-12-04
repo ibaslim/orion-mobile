@@ -43,6 +43,42 @@
 }
 
 /*
+ * Semantic colours per theme, read by the shared UI components. Every theme must define the same
+ * variables. The field-* values are copied from the guardgo app's form fields; the rest map onto
+ * the web tokens above (content = slate, primary = sky).
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --color-content: #0f172a; /* slate-900: main text */
+      --color-content-muted: #64748b; /* slate-500: placeholders, hints */
+      --color-surface-muted: #f1f5f9; /* slate-100: disabled fields, pressed icon buttons */
+      --color-primary: #0ea5e9; /* sky-500: focused field border, cursor */
+
+      /* Form fields (src/components/ui/field.tsx) */
+      --color-field: #ffffff;
+      --color-field-border: #dde2ea;
+      --color-field-icon: #8b95a7;
+      --color-field-label: #1f2937;
+      --color-field-error: #dc2626; /* invalid field border, error text and icon */
+    }
+
+    @variant dark {
+      --color-content: #f1f5f9; /* slate-100 */
+      --color-content-muted: #94a3b8; /* slate-400 */
+      --color-surface-muted: #1e293b; /* slate-800 */
+      --color-primary: #38bdf8; /* sky-400: sky-500 is too dim on the dark field */
+
+      --color-field: #182233;
+      --color-field-border: #2b3649;
+      --color-field-icon: #7d889b;
+      --color-field-label: #e5e7eb;
+      --color-field-error: #f87171; /* red-400: red-600 is too dark to read on dark surfaces */
+    }
+  }
+}
+
+/*
  * Web animation timings (tailwind.config.ts), for react-native-reanimated:
  *   ai-chat-dropdown-above-in       160ms  cubic-bezier(0.16, 1, 0.3, 1)  fade + rise 6px, scale .98 -> 1
  *   ai-chat-progress-sweep          1s     linear, infinite               translateX -120% -> 310%
