@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "orion-mobile",
+    "name": "Orion Intelligence",
     "slug": "orion-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,8 @@
     "scheme": "orionmobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.orionintelligence.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +18,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.orionintelligence.app"
     },
     "web": {
       "output": "server",
@@ -25,6 +27,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-android-build-env",
       "./plugins/with-brand-assets",
       [
         "expo-splash-screen",
