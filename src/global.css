@@ -61,6 +61,12 @@
       --color-field-icon: #8b95a7;
       --color-field-label: #1f2937;
       --color-field-error: #dc2626; /* invalid field border, error text and icon */
+
+      /* Toasts (src/components/ui/toast.tsx) */
+      --color-toast: #ffffff;
+      --color-toast-success: #16a34a;
+      --color-toast-warning: #d97706;
+      --color-toast-failure: #ef4444;
     }
 
     @variant dark {
@@ -74,6 +80,11 @@
       --color-field-icon: #7d889b;
       --color-field-label: #e5e7eb;
       --color-field-error: #f87171; /* red-400: red-600 is too dark to read on dark surfaces */
+
+      --color-toast: #1f2937;
+      --color-toast-success: #4ade80;
+      --color-toast-warning: #fcd34d;
+      --color-toast-failure: #f87171;
     }
   }
 }

@@ -28,6 +28,12 @@
     "plugins": [
       "expo-router",
       "./plugins/with-android-build-env",
+      [
+        "./plugins/with-android-abi",
+        {
+          "architectures": ["arm64-v8a"]
+        }
+      ],
       "./plugins/with-brand-assets",
       [
         "expo-splash-screen",

@@ -3,7 +3,10 @@ import { useForm, useFormState, type FieldValues, type UseFormProps } from 'reac
 import { z } from 'zod';
 
 import { FORM_SERVER_ERROR } from '@/constants/form';
-import { applyServerErrors, type ServerFieldMap } from '@/utils/form-errors';
+import { useCooldown } from '@/hooks/use-cooldown';
+import { ApiError } from '@/services/api';
+import { toast } from '@/services/toast';
+import { applyServerErrors, serverMessage, type ServerFieldMap } from '@/utils/form-errors';
 
 export type UseApiFormOptions<TInput extends FieldValues, TOutput extends FieldValues> = Omit<
   UseFormProps<TInput, unknown, TOutput>,
@@ -26,6 +29,9 @@ export type UseApiFormOptions<TInput extends FieldValues, TOutput extends FieldV
  *   const form = useApiForm({ schema: loginSchema, defaultValues: { username: '', password: '' } });
  *   <Pressable onPress={form.submit((values) => login(values))} disabled={form.isSubmitting} />
  */
+/** Fixed wait after a 429. The server doesn't send a Retry-After, so this is a guess. */
+const RATE_LIMIT_SECONDS = 30;
+
 export function useApiForm<TInput extends FieldValues, TOutput extends FieldValues = TInput>({
   schema,
   serverFields,
@@ -36,6 +42,8 @@ export function useApiForm<TInput extends FieldValues, TOutput extends FieldValu
     ...options,
     resolver: zodResolver<TInput, unknown, TOutput>(schema),
   });
+  // Counts down the wait after a 429, during which the form will not submit.
+  const rateLimit = useCooldown();
 
   // Server errors can only go under fields the form knows: the schema's keys plus any default values.
   const formFields = () => [
@@ -44,15 +52,25 @@ export function useApiForm<TInput extends FieldValues, TOutput extends FieldValu
   ];
 
   // Returns a plain press handler, so it can go straight to a button's onPress.
-  const submit = (onSubmit: (values: TOutput) => unknown) => () =>
-    form.handleSubmit(async (values) => {
+  const submit = (onSubmit: (values: TOutput) => unknown) => () => {
+    if (rateLimit.active) return;
+    return form.handleSubmit(async (values) => {
       form.clearErrors('root');
       try {
         await onSubmit(values);
       } catch (error) {
         applyServerErrors(form.setError, error, formFields(), serverFields);
+        if (error instanceof ApiError && error.code === 'RATE_LIMITED') {
+          // Lock the form for a fixed wait, so repeated taps don't send more requests.
+          rateLimit.start(RATE_LIMIT_SECONDS);
+          toast.failure(`Too many attempts. Try again in ${RATE_LIMIT_SECONDS}s.`);
+          return;
+        }
+        // Server failures are shown as a toast; the matching fields are also marked.
+        toast.failure(serverMessage(error));
       }
     })();
+  };
 
   // useForm returns the same object every render and updates formState inside it, so the React
   // Compiler keeps showing old values (e.g. isSubmitting stays false). useFormState returns a new
@@ -65,6 +83,10 @@ export function useApiForm<TInput extends FieldValues, TOutput extends FieldValu
     submit,
     /** True while `submit`'s handler is running, e.g. to disable the submit button. */
     isSubmitting: formState.isSubmitting,
+    /** True after a rate limit (429) until the server's wait is over. Disable the submit button. */
+    rateLimited: rateLimit.active,
+    /** Seconds left in the rate-limit wait; use it in the button label. */
+    retryIn: rateLimit.remaining,
     /** The form's non-field error from the last submit, if any. */
     serverError: formState.errors.root?.[FORM_SERVER_ERROR]?.message,
   };
