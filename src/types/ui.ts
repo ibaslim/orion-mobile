@@ -16,3 +16,7 @@ export type FieldMeta = {
   optional?: boolean;
   disabled?: boolean;
 };
+
+export type ToastVariant = 'success' | 'warning' | 'failure';
+
+export type ToastMessage = { id: number; variant: ToastVariant; message: string };

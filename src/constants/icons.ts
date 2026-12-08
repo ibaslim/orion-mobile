@@ -11,4 +11,7 @@ export const ICONS = {
   eyeOff: { sf: 'eye.slash', md: 'visibility_off' },
   search: { sf: 'magnifyingglass', md: 'search' },
   error: { sf: 'exclamationmark.circle', md: 'error' },
+  back: { sf: 'chevron.left', md: 'arrow_back' },
+  check: { sf: 'checkmark.circle', md: 'check_circle' },
+  signOut: { sf: 'rectangle.portrait.and.arrow.right', md: 'logout' },
 } as const satisfies Record<string, SymbolIcon>;

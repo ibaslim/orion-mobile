@@ -1,0 +1,24 @@
+import { Stack } from 'expo-router';
+import { View } from 'react-native';
+
+import { PacketBackground } from '@/components/auth/packet-background';
+
+/**
+ * Sign-in, sign-up and recovery screens. The background lives here rather than in each screen, so
+ * it stays still while screens change; only the content fades between them. Each screen draws its
+ * own header, so the native one is off.
+ */
+export default function AuthLayout() {
+  return (
+    <View className="flex-1 bg-slate-50 dark:bg-slate-950">
+      <PacketBackground />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
+      />
+    </View>
+  );
+}
