@@ -13,5 +13,6 @@ export const ICONS = {
   error: { sf: 'exclamationmark.circle', md: 'error' },
   back: { sf: 'chevron.left', md: 'arrow_back' },
   check: { sf: 'checkmark.circle', md: 'check_circle' },
+  copy: { sf: 'doc.on.doc', md: 'content_copy' },
   signOut: { sf: 'rectangle.portrait.and.arrow.right', md: 'logout' },
 } as const satisfies Record<string, SymbolIcon>;
