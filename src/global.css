@@ -62,6 +62,11 @@
       --color-field-label: #1f2937;
       --color-field-error: #dc2626; /* invalid field border, error text and icon */
 
+      --color-page: #f8fafc; /* slate-50: the screen background, also used by navigation */
+      --color-surface: #ffffff;
+      --color-border: #e2e8f0; /* slate-200 */
+      --color-on-primary: #020617; /* slate-950: text and icons on the primary colour */
+
       /* Toasts (src/components/ui/toast.tsx) */
       --color-toast: #ffffff;
       --color-toast-success: #16a34a;
@@ -80,6 +85,11 @@
       --color-field-icon: #7d889b;
       --color-field-label: #e5e7eb;
       --color-field-error: #f87171; /* red-400: red-600 is too dark to read on dark surfaces */
+
+      --color-page: #020617; /* slate-950 */
+      --color-surface: #0f172a; /* slate-900 */
+      --color-border: #1e293b; /* slate-800 */
+      --color-on-primary: #020617;
 
       --color-toast: #1f2937;
       --color-toast-success: #4ade80;

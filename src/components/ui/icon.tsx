@@ -9,6 +9,8 @@ const tones = {
   primary: '--color-primary',
   danger: '--color-field-error',
   field: '--color-field-icon',
+  /** For an icon on the primary colour, e.g. the selected theme. */
+  onPrimary: '--color-on-primary',
 } as const;
 
 export type IconTone = keyof typeof tones;
