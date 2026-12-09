@@ -61,11 +61,18 @@
       --color-field-icon: #8b95a7;
       --color-field-label: #1f2937;
       --color-field-error: #dc2626; /* invalid field border, error text and icon */
+      --color-danger: #dc2626; /* red-600: destructive buttons */
+      --color-on-danger: #ffffff; /* 4.8:1 on red-600 */
 
       --color-page: #f8fafc; /* slate-50: the screen background, also used by navigation */
+
+      /* Tab dock (src/components/navigation/tab-dock.tsx) */
       --color-surface: #ffffff;
       --color-border: #e2e8f0; /* slate-200 */
-      --color-on-primary: #020617; /* slate-950: text and icons on the primary colour */
+      --color-overlay: rgba(15, 23, 42, 0.45);
+      --color-on-primary: #020617; /* slate-950: the primary button's text */
+      --color-btn-primary-glow: rgba(14, 165, 233, 0.32);
+      --color-btn-highlight: rgba(255, 255, 255, 0.35);
 
       /* Toasts (src/components/ui/toast.tsx) */
       --color-toast: #ffffff;
@@ -85,11 +92,18 @@
       --color-field-icon: #7d889b;
       --color-field-label: #e5e7eb;
       --color-field-error: #f87171; /* red-400: red-600 is too dark to read on dark surfaces */
+      --color-danger: #f87171; /* red-400, as the error colour */
+      --color-on-danger: #020617; /* slate-950: white is too faint on red-400 */
 
       --color-page: #020617; /* slate-950 */
+
+      /* Tab dock (src/components/navigation/tab-dock.tsx) */
       --color-surface: #0f172a; /* slate-900 */
       --color-border: #1e293b; /* slate-800 */
+      --color-overlay: rgba(0, 0, 0, 0.6);
       --color-on-primary: #020617;
+      --color-btn-primary-glow: rgba(56, 189, 248, 0.4);
+      --color-btn-highlight: rgba(255, 255, 255, 0.14);
 
       --color-toast: #1f2937;
       --color-toast-success: #4ade80;

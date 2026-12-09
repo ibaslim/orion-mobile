@@ -9,10 +9,17 @@ import { useUniwind } from 'uniwind';
 
 import { ToastHost } from '@/components/ui/toast-host';
 import { useNavigationTheme } from '@/hooks/use-navigation-theme';
+import { useSession } from '@/hooks/use-session';
 import { restoreSession } from '@/services/api';
 import { loadThemePreference } from '@/services/theme';
 
+/**
+ * Guarded layout. Each group is a route only while its condition holds: the signed-in area when
+ * there is a session, the auth screens when there is not. Signing in or out changes the condition,
+ * and the router moves to the group that is still allowed.
+ */
 export default function RootLayout() {
+  const session = useSession();
   const { theme } = useUniwind();
   const navigationTheme = useNavigationTheme();
   const [themeLoaded, setThemeLoaded] = useState(false);
@@ -23,7 +30,10 @@ export default function RootLayout() {
     void restoreSession();
   }, []);
 
-  if (!themeLoaded) return <View className="flex-1 bg-page" />;
+  // Nothing is shown until the theme and the stored session are restored, so a signed-in user never sees sign-in first.
+  if (!themeLoaded || session.status === 'loading') return <View className="flex-1 bg-page" />;
+
+  const signedIn = session.status === 'signed_in';
 
   return (
     // KeyboardProvider tracks the keyboard for FormScrollView (keeps focused fields above it).
@@ -32,7 +42,19 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         {/* No native headers: each screen draws its own. */}
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false }}>
+          {/* "/" only redirects, so it is shown whichever group is open. */}
+          <Stack.Screen name="index" />
+          {/* Legal pages open from sign-in and from the Account tab, so they sit outside both guards. */}
+          <Stack.Screen name="legal/terms" />
+          <Stack.Screen name="legal/privacy" />
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="(app)" />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
         <ToastHost />
       </ThemeProvider>
     </KeyboardProvider>

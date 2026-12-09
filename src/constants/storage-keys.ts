@@ -9,4 +9,5 @@ export const SECURE_STORAGE_KEYS = {
 /** File names of the plain settings kept with lib/storage.ts. Add a key here before using a new setting. */
 export const SETTING_KEYS = {
   theme: 'theme',
+  profileVisible: 'profile-visible',
 } as const;

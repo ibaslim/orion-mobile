@@ -12,6 +12,7 @@ export const ICONS = {
   search: { sf: 'magnifyingglass', md: 'search' },
   error: { sf: 'exclamationmark.circle', md: 'error' },
   back: { sf: 'chevron.left', md: 'arrow_back' },
+  chevronRight: { sf: 'chevron.right', md: 'chevron_right' },
   check: { sf: 'checkmark.circle', md: 'check_circle' },
   copy: { sf: 'doc.on.doc', md: 'content_copy' },
   signOut: { sf: 'rectangle.portrait.and.arrow.right', md: 'logout' },
