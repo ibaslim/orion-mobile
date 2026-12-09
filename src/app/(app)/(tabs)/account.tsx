@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 
 import { AccountCard } from '@/components/account/account-card';
 import { PreferencesCard } from '@/components/account/preferences-card';
+import { SecurityCard } from '@/components/account/security-card';
 import { SettingsDivider, SettingsInfo, SettingsLink, SettingsSection } from '@/components/account/settings-section';
 import { PlaceholderTab } from '@/components/navigation/placeholder-tab';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,8 @@ export default function AccountTab() {
   return (
     <PlaceholderTab>
       {session ? <AccountCard session={session} /> : null}
+
+      <SecurityCard session={session} />
 
       <PreferencesCard />
 

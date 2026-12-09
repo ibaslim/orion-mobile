@@ -74,3 +74,22 @@ export const updatePasswordSchema = z
     message: "Passwords don't match.",
   });
 export type UpdatePasswordForm = z.input<typeof updatePasswordSchema>;
+
+/** Changing the password while signed in: the current one must be given, then the new one twice. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password.'),
+    password: newPasswordSchema,
+    confirmPassword: z.string().min(1, 'Enter the password again.'),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ['confirmPassword'],
+    message: "Passwords don't match.",
+  });
+export type ChangePasswordForm = z.input<typeof changePasswordSchema>;
+
+/** Confirms a sensitive change (e.g. account deletion) with the current password. */
+export const currentPasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password.'),
+});
+export type CurrentPasswordForm = z.input<typeof currentPasswordSchema>;
