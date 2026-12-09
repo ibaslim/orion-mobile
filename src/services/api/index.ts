@@ -9,4 +9,5 @@ export {
   refreshSession,
   restoreSession,
   subscribeSession,
+  updateSession,
 } from './session';

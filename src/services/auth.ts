@@ -80,7 +80,9 @@ export function getAuthErrorMessage(error: unknown): string {
 
 // ------------------------------------------------------------------ sign-in
 
-async function acceptGrant(grant: TokenGrant): Promise<LoginResult> {
+/** `twoFactorEnabled`: what this sign-in showed about 2FA, if anything (see `Session.twoFactorEnabled`). */
+async function acceptGrant(parsed: TokenGrant, twoFactorEnabled?: boolean): Promise<LoginResult> {
+  const grant = { ...parsed, session: { ...parsed.session, twoFactorEnabled } };
   if (isBlockedRole(grant.session)) {
     void revokeToken(grant.accessToken);
     throw new AuthError('ROLE_NOT_ALLOWED');
@@ -106,7 +108,8 @@ export async function login({ username, password }: Credentials): Promise<LoginR
     const challenge: TwoFactorChallenge = { tempToken: body.temp_token, username: body.username };
     return { status: 'two_factor_required', challenge };
   }
-  return acceptGrant(parseTokenResponse(body, 'POST', ENDPOINTS.auth.token));
+  // A token without a 2FA challenge means 2FA is off for this account.
+  return acceptGrant(parseTokenResponse(body, 'POST', ENDPOINTS.auth.token), false);
 }
 
 /** Completes a 2FA login with the code from the user's authenticator. */
@@ -117,7 +120,7 @@ export async function verifyTwoFactor(challenge: TwoFactorChallenge, code: strin
   } catch (error) {
     throw toLoginError(error, 'INVALID_TWO_FACTOR_CODE');
   }
-  return acceptGrant(parseTokenResponse(body, 'POST', ENDPOINTS.auth.twoFactorVerify));
+  return acceptGrant(parseTokenResponse(body, 'POST', ENDPOINTS.auth.twoFactorVerify), true);
 }
 
 export async function loginDemo(): Promise<LoginResult> {

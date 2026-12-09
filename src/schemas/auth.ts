@@ -88,7 +88,7 @@ export const changePasswordSchema = z
   });
 export type ChangePasswordForm = z.input<typeof changePasswordSchema>;
 
-/** Confirms a sensitive change (e.g. account deletion) with the current password. */
+/** Confirms a sensitive change (2FA on/off, account deletion) with the current password. */
 export const currentPasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Enter your current password.'),
 });

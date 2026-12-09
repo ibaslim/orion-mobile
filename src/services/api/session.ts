@@ -156,6 +156,17 @@ async function storeGrant(grant: TokenGrant): Promise<void> {
   ]);
 }
 
+/**
+ * Changes what the app knows about the signed-in account outside a token response, e.g. after 2FA
+ * is turned on. Does nothing when signed out.
+ */
+export async function updateSession(patch: Partial<Session>): Promise<void> {
+  if (state.status !== 'signed_in') return;
+  const session = { ...state.session, ...patch };
+  setState({ status: 'signed_in', session });
+  await writeSecret(SECURE_STORAGE_KEYS.session, JSON.stringify(session)).catch(() => undefined);
+}
+
 /** Ends the session locally. `logout` in services/auth also tells the server. */
 export async function clearSession(reason: 'logout' | 'expired' = 'expired'): Promise<void> {
   if (state.status === 'signed_out' && !accessToken) return;
@@ -203,12 +214,15 @@ async function doRefresh(): Promise<string | null> {
 
   try {
     const body = await httpRequest<unknown>('POST', ENDPOINTS.auth.refresh, undefined, { token });
-    const grant = parseTokenResponse(body, 'POST', ENDPOINTS.auth.refresh);
+    const parsed = parseTokenResponse(body, 'POST', ENDPOINTS.auth.refresh);
     if (startedIn !== generation) return null;
-    if (isBlockedRole(grant.session)) {
+    if (isBlockedRole(parsed.session)) {
       await clearSession('expired');
       return null;
     }
+    // The refresh payload doesn't say whether 2FA is on: keep what the app already knew.
+    const known = state.status === 'signed_in' ? state.session.twoFactorEnabled : undefined;
+    const grant = { ...parsed, session: { ...parsed.session, twoFactorEnabled: known } };
     await storeGrant(grant);
     setState({ status: 'signed_in', session: grant.session });
     return grant.accessToken;

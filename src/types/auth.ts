@@ -59,6 +59,28 @@ export interface Session {
   hasSubscription: boolean;
   verifiedAt: string | null;
   licenses: LicenseName[];
+  /**
+   * Whether 2FA is on. The session payload doesn't carry it, so the app learns it from how sign-in
+   * went (a 2FA challenge means on) and from turning it on or off here. Undefined when not known,
+   * e.g. after a demo sign-in or a session stored by an older build.
+   */
+  twoFactorEnabled?: boolean;
+}
+
+/** Step 1 of turning on 2FA: the secret to add to an authenticator app (spec §3.10). */
+export interface TwoFactorSetupDto {
+  message: string;
+  twofa_setup: {
+    secret: string;
+    provisioning_uri: string;
+  };
+}
+
+export interface TwoFactorSetup {
+  /** Base32 secret, for typing into an authenticator by hand. */
+  secret: string;
+  /** `otpauth://totp/...` link: opens an authenticator app, or can be shown as a QR code. */
+  provisioningUri: string;
 }
 
 export interface TwoFactorChallenge {
