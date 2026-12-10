@@ -17,6 +17,9 @@ export function PlaceholderTab({ title, description, children }: PlaceholderTabP
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
       <ScrollView
+        // Taps on results and buttons work while the keyboard is up; dragging the list closes it.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: tabBarHeight + 24, gap: 20 }}>
         {title ? (
           <View className="gap-1">

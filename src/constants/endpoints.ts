@@ -25,9 +25,11 @@ export const ENDPOINTS = {
     delete: '/api/account/delete',
   },
   search: {
-    suggest: '/api/search/suggest',
+    /** GET ?q=. Suggestions while the user types. */
     autocomplete: '/api/search/autocomplete',
     consolidated: '/api/search/consolidated',
     consolidatedIoc: '/api/search/consolidated/ioc',
+    /** POST. IOC lookup in stealer logs: the IOC tab on Home. */
+    stealerIoc: '/api/search/stealer/ioc',
   },
 } as const;

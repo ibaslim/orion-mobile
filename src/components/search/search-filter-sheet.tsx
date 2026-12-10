@@ -1,0 +1,183 @@
+import { useState, type ReactNode } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+
+import { IocQueryBuilder } from '@/components/search/ioc-query-builder';
+import { Chip } from '@/components/search/section-chips';
+import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ui/sheet';
+import {
+  DATE_RANGES,
+  NETWORKS,
+  PLATFORMS,
+  type DeepFilters,
+  type IocFilters,
+  type SearchFilters,
+} from '@/constants/search-filters';
+import type { SearchMode } from '@/services/search';
+import {
+  buildIocQuery,
+  hasBuilderValues,
+  newBuilderRow,
+  parseIocQuery,
+  rowError,
+  type IocBuilderRow,
+} from '@/utils/ioc-builder';
+import { clearFilters, filterCount } from '@/utils/search-filters';
+
+type SearchFilterSheetProps = {
+  visible: boolean;
+  /** The tab the sheet filters; the other tab's filters are kept as they are. */
+  mode: SearchMode;
+  filters: SearchFilters;
+  /** The search text in use: a field query opens the IOC builder on its rows. */
+  query: string;
+  onClose: () => void;
+  /**
+   * The filters as set when "Show results" is pressed, and for IOC the builder's query: a new query
+   * to search, "" when every row was emptied, undefined when the builder wasn't used.
+   */
+  onApply: (filters: SearchFilters, query?: string) => void;
+};
+
+function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <View className="gap-3">
+      <View className="gap-0.5">
+        <Text className="text-sm font-medium text-content-muted">{title}</Text>
+        {hint ? <Text className="text-[13px] text-content-muted">{hint}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** One choice out of a few, as a wrapping row of chips. */
+function Choices<V extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { value: V; label: string }[];
+  value: V;
+  onChange: (value: V) => void;
+}) {
+  return (
+    <View className="flex-row flex-wrap gap-2">
+      {options.map((option) => (
+        <Chip key={option.value} label={option.label} selected={value === option.value} onPress={() => onChange(option.value)} />
+      ))}
+    </View>
+  );
+}
+
+/** The web app's IOC filter: a date range. */
+function IocSections({ filters, onChange }: { filters: IocFilters; onChange: (filters: IocFilters) => void }) {
+  return (
+    <Group title="Date range">
+      <Choices options={DATE_RANGES} value={filters.range} onChange={(range) => onChange({ ...filters, range })} />
+    </Group>
+  );
+}
+
+/** The web app's Deep Search filters: network type, creation date range and platform. */
+function DeepSections({ filters, onChange }: { filters: DeepFilters; onChange: (filters: DeepFilters) => void }) {
+  return (
+    <>
+      <Group title="Network type">
+        <Choices options={NETWORKS} value={filters.network} onChange={(network) => onChange({ ...filters, network })} />
+      </Group>
+      <Group title="Creation date range">
+        <Choices options={DATE_RANGES} value={filters.range} onChange={(range) => onChange({ ...filters, range })} />
+      </Group>
+      <Group title="Platform">
+        <Choices options={PLATFORMS} value={filters.platform} onChange={(platform) => onChange({ ...filters, platform })} />
+      </Group>
+    </>
+  );
+}
+
+/**
+ * Search filters for the open tab, in the shared bottom sheet (swipe the header down, tap outside or
+ * use back to close). Edits stay in the sheet until "Show results"; each opening starts from the
+ * filters in use.
+ */
+export function SearchFilterSheet({ visible, mode, filters, query, onClose, onApply }: SearchFilterSheetProps) {
+  const [draft, setDraft] = useState(filters);
+  const [wasVisible, setWasVisible] = useState(visible);
+  const [rows, setRows] = useState<IocBuilderRow[]>(() => [newBuilderRow()]);
+  /** The search in use was a field query, read into the builder's rows. */
+  const [fromQuery, setFromQuery] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+
+  // Start each opening from the applied filters and search (state adjusted during render, not in an effect).
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      const parsed = parseIocQuery(query);
+      setDraft(filters);
+      setRows(parsed.length > 0 ? parsed : [newBuilderRow()]);
+      setFromQuery(parsed.length > 0);
+      setShowErrors(false);
+    }
+  }
+
+  const ioc = mode === 'ioc';
+  const empty = filterCount(draft, mode) === 0 && (!ioc || !hasBuilderValues(rows));
+
+  const apply = () => {
+    if (!ioc) return onApply(draft);
+    if (hasBuilderValues(rows)) {
+      // Nothing is searched while a value is wrong: the rows show why.
+      if (rows.some((row) => rowError(row))) return setShowErrors(true);
+      return onApply(draft, buildIocQuery(rows));
+    }
+    // Every row emptied of the field query in use: that search goes too.
+    onApply(draft, fromQuery ? '' : undefined);
+  };
+
+  return (
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={mode === 'ioc' ? 'IOC filters' : 'Deep Search filters'}
+      footer={
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Button
+              label="Clear all"
+              variant="secondary"
+              disabled={empty}
+              onPress={() => {
+                setDraft((current) => clearFilters(current, mode));
+                setRows([newBuilderRow()]);
+                setShowErrors(false);
+              }}
+            />
+          </View>
+          <View className="flex-[2]">
+            <Button label="Show results" onPress={apply} />
+          </View>
+        </View>
+      }>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 px-6 pb-2">
+        {ioc ? (
+          <>
+            <Group title="Advanced filter" hint="Match fields, joined with And or Or">
+              <IocQueryBuilder
+                rows={rows}
+                showErrors={showErrors}
+                onChange={(next) => {
+                  setRows(next);
+                  if (next.length !== rows.length) setShowErrors(false);
+                }}
+              />
+            </Group>
+            <IocSections filters={draft.ioc} onChange={(next) => setDraft((current) => ({ ...current, ioc: next }))} />
+          </>
+        ) : (
+          <DeepSections filters={draft.deep} onChange={(deep) => setDraft((current) => ({ ...current, deep }))} />
+        )}
+      </ScrollView>
+    </Sheet>
+  );
+}
