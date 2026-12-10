@@ -5,3 +5,9 @@ export const SECURE_STORAGE_KEYS = {
   /** The last session the server returned, so the app can open offline. */
   session: 'orion.auth.session',
 } as const;
+
+/** File names of the plain settings kept with lib/storage.ts. Add a key here before using a new setting. */
+export const SETTING_KEYS = {
+  theme: 'theme',
+  profileVisible: 'profile-visible',
+} as const;

@@ -3,6 +3,9 @@ import { View } from 'react-native';
 
 import { PacketBackground } from '@/components/auth/packet-background';
 
+/** Opens on sign-in when the group is shown. */
+export const unstable_settings = { anchor: 'login' };
+
 /**
  * Sign-in, sign-up and recovery screens. The background lives here rather than in each screen, so
  * it stays still while screens change; only the content fades between them. Each screen draws its

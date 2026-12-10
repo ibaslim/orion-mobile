@@ -9,6 +9,10 @@ const tones = {
   primary: '--color-primary',
   danger: '--color-field-error',
   field: '--color-field-icon',
+  /** For an icon on the primary colour, e.g. the selected tab. */
+  onPrimary: '--color-on-primary',
+  /** For an icon on the danger colour, e.g. a destructive button. */
+  onDanger: '--color-on-danger',
 } as const;
 
 export type IconTone = keyof typeof tones;

@@ -7,6 +7,7 @@ import { LogoMark } from '@/components/logo-mark';
 import { FormScrollView } from '@/components/ui/form-scroll-view';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
+import { COPYRIGHT_LINE, LEGAL_ROUTES } from '@/content/legal';
 
 export type AuthScreenProps = {
   title: string;
@@ -57,9 +58,24 @@ export function AuthScreen({ title, description, step, onBack, children }: AuthS
             <View className="gap-5">{children}</View>
           </View>
 
-          <Text className="mt-auto pt-10 text-center text-xs text-content-muted">
-            Copyright © 2025 · Powered by Orion Intelligence
-          </Text>
+          <View className="mt-auto items-center gap-2 pt-10">
+            <View className="flex-row items-center gap-3">
+              <Text
+                accessibilityRole="link"
+                onPress={() => router.push(LEGAL_ROUTES.terms)}
+                className="text-xs font-medium text-content-muted">
+                Terms of Service
+              </Text>
+              <Text className="text-xs text-content-muted">·</Text>
+              <Text
+                accessibilityRole="link"
+                onPress={() => router.push(LEGAL_ROUTES.privacy)}
+                className="text-xs font-medium text-content-muted">
+                Privacy Policy
+              </Text>
+            </View>
+            <Text className="text-center text-xs text-content-muted">{COPYRIGHT_LINE}</Text>
+          </View>
         </View>
       </FormScrollView>
     </View>

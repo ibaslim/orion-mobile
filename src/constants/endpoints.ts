@@ -18,6 +18,12 @@ export const ENDPOINTS = {
     recover: '/api/recover',
     updatePassword: '/api/updatePassword',
   },
+  account: {
+    /** POST. Changes the signed-in user's password and turns 2FA on or off (spec §3.8, §3.10). */
+    updateCurrentUser: '/api/update/current/user',
+    /** POST. Deletes the signed-in account; needs the current password (spec §3.9). */
+    delete: '/api/account/delete',
+  },
   search: {
     suggest: '/api/search/suggest',
     autocomplete: '/api/search/autocomplete',

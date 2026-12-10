@@ -28,6 +28,7 @@
     "plugins": [
       "expo-router",
       "./plugins/with-android-build-env",
+      "./plugins/with-android-autofill-highlight",
       [
         "./plugins/with-android-abi",
         {
