@@ -15,6 +15,8 @@ export const ICONS = {
   chevronRight: { sf: 'chevron.right', md: 'chevron_right' },
   check: { sf: 'checkmark.circle', md: 'check_circle' },
   copy: { sf: 'doc.on.doc', md: 'content_copy' },
+  company: { sf: 'building.2', md: 'business' },
+  location: { sf: 'mappin.and.ellipse', md: 'location_on' },
   trash: { sf: 'trash', md: 'delete' },
   signOut: { sf: 'rectangle.portrait.and.arrow.right', md: 'logout' },
 } as const satisfies Record<string, SymbolIcon>;

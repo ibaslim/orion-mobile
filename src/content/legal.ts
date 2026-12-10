@@ -18,7 +18,7 @@ export type LegalBlock =
   | { kind: 'entries'; items: readonly { term: string; text: string }[] }
   /** A highlighted note with a bold opening, e.g. "Verify before acting." */
   | { kind: 'note'; lead: string; text: LegalText }
-  | { kind: 'contact'; email: string; address: string };
+  | { kind: 'contact'; email: string; company: string; location: string };
 
 export type LegalSection = { number: string; title: string; blocks: readonly LegalBlock[] };
 
@@ -35,7 +35,7 @@ export type LegalDocument = {
 };
 
 const SITE = 'https://www.orionintelligence.org';
-const COMPANY_ADDRESS = 'Genesis Technologies\nSt. Petersburg, Florida, United States';
+const COMPANY = { company: 'Genesis Technologies', location: 'St. Petersburg, Florida, United States' };
 const CONTACT_PAGE: LegalLink = { text: 'contact page', href: `${SITE}/contact` };
 const DISCLOSURE_FORM: LegalLink = {
   text: 'private disclosure form',
@@ -269,7 +269,7 @@ export const TERMS: LegalDocument = {
       title: 'Contact us',
       blocks: [
         { kind: 'paragraph', text: 'For questions about these Terms, contact us:' },
-        { kind: 'contact', email: 'support@orionintelligence.org', address: COMPANY_ADDRESS },
+        { kind: 'contact', email: 'support@orionintelligence.org', ...COMPANY },
         {
           kind: 'paragraph',
           text: ['To report a security vulnerability, use our ', DISCLOSURE_FORM, '. For anything else, use the ', CONTACT_PAGE, '.'],
@@ -541,7 +541,7 @@ export const PRIVACY: LegalDocument = {
           kind: 'paragraph',
           text: 'For questions about this policy, privacy requests concerning an Orion-operated account, or concerns about information processed by the Orion-operated Service, contact us:',
         },
-        { kind: 'contact', email: 'privacy@orionintelligence.org', address: COMPANY_ADDRESS },
+        { kind: 'contact', email: 'privacy@orionintelligence.org', ...COMPANY },
         { kind: 'paragraph', text: ['For anything else, use the ', CONTACT_PAGE, '.'] },
       ],
     },

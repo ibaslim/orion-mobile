@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
 import type { LegalBlock, LegalDocument as LegalDocumentData, LegalText } from '@/content/legal';
 import { toast } from '@/services/toast';
+import type { SymbolIcon } from '@/types/ui';
 
 const LINK = 'font-medium text-sky-700 dark:text-sky-400';
 const BODY = 'text-[15px] leading-6 text-content';
@@ -54,6 +55,18 @@ function Bullet({ children }: { children: ReactNode }) {
   );
 }
 
+/** One line of a contact card: an icon centred on the first line of its text. */
+function ContactRow({ icon, children }: { icon: SymbolIcon; children: ReactNode }) {
+  return (
+    <View className="flex-row gap-3">
+      <View className="pt-[3px]">
+        <Icon icon={icon} size={18} tone="muted" />
+      </View>
+      <View className="flex-1">{children}</View>
+    </View>
+  );
+}
+
 function Block({ block }: { block: LegalBlock }) {
   switch (block.kind) {
     case 'paragraph':
@@ -87,14 +100,21 @@ function Block({ block }: { block: LegalBlock }) {
       );
     case 'contact':
       return (
-        <View className="gap-1 rounded-xl border border-border bg-surface px-4 py-3">
-          <Text
-            accessibilityRole="link"
-            onPress={() => void follow(`mailto:${block.email}`)}
-            className={`text-[15px] ${LINK}`}>
-            {block.email}
-          </Text>
-          <Text className="text-sm leading-5 text-content-muted">{block.address}</Text>
+        <View className="gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+          <ContactRow icon={ICONS.mail}>
+            <Text
+              accessibilityRole="link"
+              onPress={() => void follow(`mailto:${block.email}`)}
+              className={`text-[15px] leading-6 ${LINK}`}>
+              {block.email}
+            </Text>
+          </ContactRow>
+          <ContactRow icon={ICONS.company}>
+            <Text className={BODY}>{block.company}</Text>
+          </ContactRow>
+          <ContactRow icon={ICONS.location}>
+            <Text className={BODY}>{block.location}</Text>
+          </ContactRow>
         </View>
       );
   }

@@ -43,6 +43,12 @@ yarn-error.*
 
 example
 
+# local-only project notes
+/CLAUDE.md
+/Orion_Intelligence_Mobile_App_Spec.md
+# a real API response with leaked personal data: never commit it
+/consolidated search result.md
+
 # generated native folders
 /ios
 /android
