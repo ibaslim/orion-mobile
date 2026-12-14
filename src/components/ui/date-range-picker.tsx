@@ -31,6 +31,12 @@ type DateRangePickerProps = {
   /** Called with a whole range, or "" when cleared; never with half a range. */
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Whether the calendar is showing: the parent keeps one panel open at a time. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** A first day picked, waiting for the last. Held by the parent, so it can't be dropped unnoticed. */
+  pending: Date | null;
+  onPendingChange: (day: Date | null) => void;
 };
 
 /**
@@ -40,11 +46,16 @@ type DateRangePickerProps = {
  * picks the first day, a tap on or after it picks the last day and closes the calendar, a tap before
  * it starts again. Days after today can't be picked. Closing halfway keeps the range in use.
  */
-export function DateRangePicker({ value, onChange, placeholder = 'Select date range' }: DateRangePickerProps) {
+export function DateRangePicker({
+  value,
+  onChange,
+  placeholder = 'Select date range',
+  open,
+  onOpenChange,
+  pending,
+  onPendingChange,
+}: DateRangePickerProps) {
   const today = startOfDay(new Date());
-  const [open, setOpen] = useState(false);
-  /** A first day picked, waiting for the last. */
-  const [pending, setPending] = useState<Date | null>(null);
   const [view, setView] = useState(() => {
     const pivot = parseRange(value, today).from ?? today;
     return { year: pivot.getFullYear(), month: pivot.getMonth() };
@@ -61,24 +72,21 @@ export function DateRangePicker({ value, onChange, placeholder = 'Select date ra
       const pivot = applied.from ?? today;
       setView({ year: pivot.getFullYear(), month: pivot.getMonth() });
     }
-    setPending(null);
-    setOpen(!open);
+    onOpenChange(!open);
   };
 
   const select = ({ date }: CalendarCell) => {
     if (date > today) return;
     if (pending && date >= pending) {
       onChange(`${toDay(pending)},${toDay(date)}`);
-      setPending(null);
-      setOpen(false);
+      onOpenChange(false);
       return;
     }
-    setPending(date);
+    onPendingChange(date);
   };
 
   const clear = () => {
-    setPending(null);
-    setOpen(false);
+    onOpenChange(false);
     onChange('');
   };
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { copy } from '@/components/report/report-parts';
 import { FieldError, fieldBoxClassName } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
@@ -82,22 +83,29 @@ function Row({
   first,
   removable,
   showError,
+  picking,
+  onPickingChange,
   onChange,
   onRemove,
+  onPosition,
 }: {
   row: IocBuilderRow;
   first: boolean;
   removable: boolean;
   showError: boolean;
+  /** The field list is open. */
+  picking: boolean;
+  onPickingChange: (picking: boolean) => void;
   onChange: (row: IocBuilderRow) => void;
   onRemove: () => void;
+  /** Where the row sits in the builder, so an invalid one can be scrolled to. */
+  onPosition: (y: number) => void;
 }) {
-  const [picking, setPicking] = useState(false);
   const [focused, setFocused] = useState(false);
   const error = showError ? rowError(row) : undefined;
 
   return (
-    <View className="gap-2">
+    <View className="gap-2" onLayout={(event) => onPosition(event.nativeEvent.layout.y)}>
       {first ? null : <Joiner value={row.operator} onChange={(operator) => onChange({ ...row, operator })} />}
       <View className="flex-row items-center gap-2">
         <Pressable
@@ -105,7 +113,7 @@ function Row({
           accessibilityLabel={`Field: ${fieldLabel(row.field)}`}
           accessibilityHint="Choose the field to match"
           accessibilityState={{ expanded: picking }}
-          onPress={() => setPicking((open) => !open)}
+          onPress={() => onPickingChange(!picking)}
           className="h-12 w-32 flex-row items-center justify-between gap-1 rounded-xl border border-field-border bg-field px-3">
           <Text numberOfLines={1} className="flex-1 text-sm font-medium text-content">
             {fieldLabel(row.field)}
@@ -159,7 +167,7 @@ function Row({
                 accessibilityState={{ checked: on }}
                 onPress={() => {
                   onChange({ ...row, field: option.tag });
-                  setPicking(false);
+                  onPickingChange(false);
                 }}
                 className={`h-8 justify-center rounded border px-3 ${on ? 'border-primary bg-surface' : 'border-transparent bg-surface active:bg-page'}`}>
                 <Text className={`text-[13px] font-medium ${on ? 'text-sky-700 dark:text-sky-400' : 'text-content'}`}>
@@ -185,10 +193,17 @@ export function IocQueryBuilder({
   rows,
   onChange,
   showErrors,
+  openRow,
+  onOpenRowChange,
+  onRowPosition,
 }: {
   rows: IocBuilderRow[];
   onChange: (rows: IocBuilderRow[]) => void;
   showErrors: boolean;
+  /** The id of the row whose field list is open, if any. */
+  openRow: string | null;
+  onOpenRowChange: (id: string | null) => void;
+  onRowPosition: (id: string, y: number) => void;
 }) {
   const update = (index: number, row: IocBuilderRow) => onChange(rows.map((item, at) => (at === index ? row : item)));
   /** What "Show results" will search, in the field syntax sent to the server. */
@@ -203,6 +218,9 @@ export function IocQueryBuilder({
           first={index === 0}
           removable={rows.length > 1}
           showError={showErrors}
+          picking={openRow === row.id}
+          onPickingChange={(picking) => onOpenRowChange(picking ? row.id : null)}
+          onPosition={(y) => onRowPosition(row.id, y)}
           onChange={(next) => update(index, next)}
           onRemove={() => onChange(rows.filter((item) => item.id !== row.id))}
         />
@@ -219,12 +237,16 @@ export function IocQueryBuilder({
         <Text className="text-[13px] text-content-muted">Up to {MAX_BUILDER_ROWS} fields</Text>
       )}
       {query ? (
-        <View className="gap-1 rounded-lg bg-surface-muted px-3 py-3">
+        // Tap to copy, not selectable text: inside the sheet a long-press selection can't be dismissed.
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Searches for ${query}`}
+          accessibilityHint="Copies the query"
+          onPress={() => copy(query, 'Query')}
+          className="gap-1 rounded-lg bg-surface-muted px-3 py-3 active:opacity-70">
           <Text className="text-[13px] text-content-muted">Searches for</Text>
-          <Text selectable className="font-mono text-[13px] leading-5 text-content">
-            {query}
-          </Text>
-        </View>
+          <Text className="font-mono text-[13px] leading-5 text-content">{query}</Text>
+        </Pressable>
       ) : null}
     </View>
   );

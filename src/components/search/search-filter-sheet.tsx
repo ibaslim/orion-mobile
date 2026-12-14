@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Keyboard, ScrollView, Text, View } from 'react-native';
 
 import { IocQueryBuilder } from '@/components/search/ioc-query-builder';
 import { Chip } from '@/components/search/section-chips';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { FieldError } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { NETWORKS, PLATFORMS, type DeepFilters, type IocFilters, type SearchFilters } from '@/constants/search-filters';
 import type { SearchMode } from '@/services/search';
@@ -69,24 +70,54 @@ function Choices<V extends string>({
   );
 }
 
+/** What the date picker needs from the sheet: whether it is open, and a half-picked range. */
+type CalendarState = Pick<
+  Parameters<typeof DateRangePicker>[0],
+  'open' | 'onOpenChange' | 'pending' | 'onPendingChange'
+>;
+
 /** The web app's IOC filter: a date range, picked on a calendar as the web's date picker does. */
-function IocSections({ filters, onChange }: { filters: IocFilters; onChange: (filters: IocFilters) => void }) {
+function IocSections({
+  filters,
+  onChange,
+  calendar,
+}: {
+  filters: IocFilters;
+  onChange: (filters: IocFilters) => void;
+  calendar: CalendarState;
+}) {
   return (
     <Group title="Date range">
-      <DateRangePicker value={filters.daterange} onChange={(daterange) => onChange({ ...filters, daterange })} />
+      <DateRangePicker
+        {...calendar}
+        value={filters.daterange}
+        onChange={(daterange) => onChange({ ...filters, daterange })}
+      />
     </Group>
   );
 }
 
 /** The web app's Deep Search filters: network type, creation date range (on the calendar, as IOC's) and platform. */
-function DeepSections({ filters, onChange }: { filters: DeepFilters; onChange: (filters: DeepFilters) => void }) {
+function DeepSections({
+  filters,
+  onChange,
+  calendar,
+}: {
+  filters: DeepFilters;
+  onChange: (filters: DeepFilters) => void;
+  calendar: CalendarState;
+}) {
   return (
     <>
       <Group title="Network type">
         <Choices options={NETWORKS} value={filters.network} onChange={(network) => onChange({ ...filters, network })} />
       </Group>
       <Group title="Creation date range">
-        <DateRangePicker value={filters.daterange} onChange={(daterange) => onChange({ ...filters, daterange })} />
+        <DateRangePicker
+          {...calendar}
+          value={filters.daterange}
+          onChange={(daterange) => onChange({ ...filters, daterange })}
+        />
       </Group>
       <Group title="Platform">
         <Choices
@@ -111,6 +142,14 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
   /** The search in use was a field query, read into the builder's rows. */
   const [fromQuery, setFromQuery] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  /** The one open dropdown: 'date' for the calendar, else the id of the row choosing its field. */
+  const [panel, setPanel] = useState<string | null>(null);
+  /** The calendar's first day, while the last isn't picked yet. */
+  const [pendingDay, setPendingDay] = useState<Date | null>(null);
+  /** "Show results" was pressed with only the first day picked. */
+  const [dayMissing, setDayMissing] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const rowPositions = useRef(new Map<string, number>());
 
   // Start each opening from the applied filters and search (state adjusted during render, not in an effect).
   if (visible !== wasVisible) {
@@ -121,17 +160,51 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
       setRows(parsed.length > 0 ? parsed : [newBuilderRow()]);
       setFromQuery(parsed.length > 0);
       setShowErrors(false);
+      setPanel(null);
+      setPendingDay(null);
+      setDayMissing(false);
     }
   }
 
   const ioc = mode === 'ioc';
   const empty = filterCount(draft, mode) === 0 && (!ioc || !hasBuilderValues(rows));
 
+  /** Opens one dropdown (or none), closing the keyboard and any other. A half-picked range is dropped. */
+  const showPanel = (next: string | null) => {
+    Keyboard.dismiss();
+    setPanel(next);
+    setPendingDay(null);
+    setDayMissing(false);
+  };
+  const calendar: CalendarState = {
+    open: panel === 'date',
+    onOpenChange: (open) => showPanel(open ? 'date' : null),
+    pending: pendingDay,
+    onPendingChange: (day) => {
+      setPendingDay(day);
+      setDayMissing(false);
+    },
+  };
+  const invalidRow = ioc && showErrors ? rows.find((row) => rowError(row)) : undefined;
+  const problem =
+    dayMissing && pendingDay
+      ? 'Pick the last day, or clear the date range'
+      : invalidRow
+        ? 'Check the highlighted field'
+        : undefined;
+
   const apply = () => {
+    // Half a range can't be searched, and leaving it out unsaid would look like it had been applied.
+    if (pendingDay) return setDayMissing(true);
     if (!ioc) return onApply(draft);
     if (hasBuilderValues(rows)) {
-      // Nothing is searched while a value is wrong: the rows show why.
-      if (rows.some((row) => rowError(row))) return setShowErrors(true);
+      // Nothing is searched while a value is wrong: the rows show why, scrolled into view.
+      const wrong = rows.find((row) => rowError(row));
+      if (wrong) {
+        Keyboard.dismiss();
+        scroll.current?.scrollTo({ y: rowPositions.current.get(wrong.id) ?? 0 });
+        return setShowErrors(true);
+      }
       return onApply(draft, buildIocQuery(rows));
     }
     // Every row emptied of the field query in use: that search goes too.
@@ -144,41 +217,60 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
       onClose={onClose}
       title={mode === 'ioc' ? 'IOC filters' : 'Deep Search filters'}
       footer={
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Button
-              label="Clear all"
-              variant="secondary"
-              disabled={empty}
-              onPress={() => {
-                setDraft((current) => clearFilters(current, mode));
-                setRows([newBuilderRow()]);
-                setShowErrors(false);
-              }}
-            />
+        <>
+          {problem ? <FieldError message={problem} /> : null}
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Button
+                label="Clear all"
+                variant="secondary"
+                disabled={empty && !pendingDay}
+                onPress={() => {
+                  setDraft((current) => clearFilters(current, mode));
+                  setRows([newBuilderRow()]);
+                  setShowErrors(false);
+                  showPanel(null);
+                }}
+              />
+            </View>
+            <View className="flex-[2]">
+              <Button label="Show results" onPress={apply} />
+            </View>
           </View>
-          <View className="flex-[2]">
-            <Button label="Show results" onPress={apply} />
-          </View>
-        </View>
+        </>
       }>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 px-6 pb-2 pt-1">
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerClassName="gap-6 px-6 pb-2 pt-1">
         {ioc ? (
           <>
             <Group title="Match fields">
               <IocQueryBuilder
                 rows={rows}
                 showErrors={showErrors}
+                openRow={panel}
+                onOpenRowChange={showPanel}
+                onRowPosition={(id, y) => rowPositions.current.set(id, y)}
                 onChange={(next) => {
                   setRows(next);
                   if (next.length !== rows.length) setShowErrors(false);
                 }}
               />
             </Group>
-            <IocSections filters={draft.ioc} onChange={(next) => setDraft((current) => ({ ...current, ioc: next }))} />
+            <IocSections
+              calendar={calendar}
+              filters={draft.ioc}
+              onChange={(next) => setDraft((current) => ({ ...current, ioc: next }))}
+            />
           </>
         ) : (
-          <DeepSections filters={draft.deep} onChange={(deep) => setDraft((current) => ({ ...current, deep }))} />
+          <DeepSections
+            calendar={calendar}
+            filters={draft.deep}
+            onChange={(deep) => setDraft((current) => ({ ...current, deep }))}
+          />
         )}
       </ScrollView>
     </Sheet>
