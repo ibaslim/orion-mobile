@@ -68,6 +68,21 @@ export const stripUrl = (value: string) =>
     .replace(/\/$/, '')
     .trim();
 
+/** Fields whose values are numbers people type grouped, like "4111 1111 1111 1111" or "+1 (415) 555-0100". */
+const GROUPED_NUMBERS = new Set<IocField>(['m_creditcard', 'm_fullbin', 'm_phone']);
+
+/**
+ * A row's value as checked and searched: URL parts stripped, and for card and phone numbers the
+ * spaces, dashes, dots and brackets between digits taken out, so a number typed in groups is
+ * accepted and searched as one.
+ */
+export function rowValue({ field, value }: Pick<IocBuilderRow, 'field' | 'value'>): string {
+  const stripped = stripUrl(value);
+  return GROUPED_NUMBERS.has(field)
+    ? stripped.replace(/(?<=[\d+(])[\s().-]+(?=[\d(])/g, '').replace(/[()]/g, '')
+    : stripped;
+}
+
 /** Several values in one row ("a.com || b.com"), split on && / || as the web does. */
 const splitValues = (value: string) =>
   value
@@ -79,7 +94,7 @@ const splitValues = (value: string) =>
 
 /** Why a row's value can't be searched, or undefined when it can (an empty row is skipped, not wrong). */
 export function rowError(row: IocBuilderRow): string | undefined {
-  const value = stripUrl(row.value);
+  const value = rowValue(row);
   if (!value || row.field === 'm_channel') return undefined;
   if (/(&{3,}|\|{3,})|(&&\|\||\|\|&&)|^[&|]/.test(value)) return 'Use && or || between values';
   if (/\s/.test(value) && !/&&|\|\|/.test(value)) return 'Use && or || between values, not spaces';
@@ -92,7 +107,7 @@ export function rowError(row: IocBuilderRow): string | undefined {
 /** The field query: filled rows, each joined to the filled row before it by that row's operator. */
 export function buildIocQuery(rows: IocBuilderRow[]): string {
   return rows
-    .map((row) => ({ ...row, value: stripUrl(row.value) }))
+    .map((row) => ({ ...row, value: rowValue(row) }))
     .filter((row) => row.value)
     .map((row, index) => `${index === 0 ? '' : ` ${row.operator} `}${row.field}:${row.value}`)
     .join('');

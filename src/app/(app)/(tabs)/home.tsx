@@ -2,7 +2,7 @@ import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LICENSE_LABELS } from '@/components/account/account-card';
 import { ActiveFilters } from '@/components/search/active-filters';
@@ -16,6 +16,7 @@ import { ScrollTopButton } from '@/components/search/scroll-top-button';
 import { SearchFilterSheet } from '@/components/search/search-filter-sheet';
 import { SectionChips } from '@/components/search/section-chips';
 import { SuggestionList } from '@/components/search/suggestion-list';
+import { ThreatScansPanel } from '@/components/search/threat-scans-panel';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Tabs } from '@/components/ui/tabs';
@@ -24,6 +25,7 @@ import { NO_FILTERS, type SearchFilters, type StealerFilter } from '@/constants/
 import { useConsolidatedSearch } from '@/hooks/use-consolidated-search';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
 import { useSession } from '@/hooks/use-session';
+import { useThreatScans } from '@/hooks/use-threat-scans';
 import { getErrorMessage, isApiError } from '@/services/api';
 import { addRecentSearch, clearRecentSearches, loadRecentSearches } from '@/services/recent-searches';
 import { canFilterStealers, type SearchMode } from '@/services/search';
@@ -31,7 +33,7 @@ import { searchKey } from '@/services/search-cache';
 import { toast } from '@/services/toast';
 import type { SearchSectionKey } from '@/types/search';
 import { filterCount } from '@/utils/search-filters';
-import type { SearchResult } from '@/utils/search-results';
+import { searchTerms, type SearchResult } from '@/utils/search-results';
 import { isUnlocked, licenseThatUnlocks, type ModuleRequirement } from '@/utils/licenses';
 
 /** Cards added (or dropped) at a time as the list scrolls. */
@@ -45,7 +47,6 @@ const MAX_WINDOW = 120;
 
 const keyOf = (result: SearchResult) => result.id;
 // Defined once, so a change elsewhere on Home doesn't redraw every card on screen.
-const renderResult = ({ item }: { item: SearchResult }) => <ResultCard result={item} />;
 
 const MODES: readonly { value: SearchMode; label: string }[] = [
   { value: 'ioc', label: 'IOC' },
@@ -56,6 +57,12 @@ const PLACEHOLDERS: Record<SearchMode, string> = {
   ioc: 'Email, domain, IP or hash',
   deep: 'Company, domain, person, CVE…',
 };
+
+/** Off for now: Deep Search only calls the search endpoint. */
+const THREAT_SCANS_ENABLED = false;
+
+/** Deep Search's threat scans (the web's "Threats Scans Report") come with the scanning right. */
+const SCANS_REQUIRE: ModuleRequirement = { flag: 'scanning' };
 
 /** IOC search looks in stealer logs, which only some licences include (spec §5.2). */
 const IOC_REQUIRES: ModuleRequirement = { module: 'stealer_logs' };
@@ -114,6 +121,7 @@ function FilterButton({ count, onPress }: { count: number; onPress: () => void }
 export default function HomeTab() {
   const session = useSession();
   const { state, loadingMore, refining, search, loadMore, refineStealers, reset } = useConsolidatedSearch();
+  const { scans, startScans, clearScans } = useThreatScans();
   const [mode, setMode] = useState<SearchMode>('deep');
   const [text, setText] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
@@ -143,10 +151,18 @@ export default function HomeTab() {
     setSelected(null);
     if (!canSearch(query, inMode)) {
       reset();
+      clearScans();
       return;
     }
     if (query) setRecent((current) => addRecentSearch(current, query));
     void search(query, inMode, withFilters);
+    scanFor(query, inMode);
+  };
+
+  /** When scans are on, each Deep Search also starts its threat scans, as on the web; IOC has none. */
+  const scanFor = (query: string, inMode: SearchMode) => {
+    if (THREAT_SCANS_ENABLED && inMode === 'deep' && isUnlocked(licenses, SCANS_REQUIRE)) startScans(query);
+    else clearScans();
   };
 
   /** Switching tabs runs the current search again in the other mode, so the results match the tab. */
@@ -155,8 +171,13 @@ export default function HomeTab() {
     setMode(next);
     setSelected(null);
     const query = state.status === 'idle' ? '' : state.query;
-    if (state.status !== 'idle' && canSearch(query, next)) void search(query, next, filters);
-    else reset();
+    if (state.status !== 'idle' && canSearch(query, next)) {
+      void search(query, next, filters);
+      scanFor(query, next);
+    } else {
+      reset();
+      clearScans();
+    }
   };
 
   /** New filters apply at once to the text in the field, or wait for the next search when it is empty. */
@@ -173,6 +194,7 @@ export default function HomeTab() {
     setText('');
     setSelected(null);
     reset();
+    clearScans();
   };
 
   // The list asks for more several times as it nears its end; one request at a time.
@@ -202,12 +224,15 @@ export default function HomeTab() {
   };
 
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+  const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const list = useRef<FlatList<SearchResult>>(null);
   // The back-to-top button shows once the list is about two screens down.
   const [scrolledDown, setScrolledDown] = useState(false);
   const sections = state.status === 'done' ? state.sections : [];
+  // What was searched, so Threats cards can mark the values that matched it.
+  const terms = state.status === 'done' ? searchTerms(state.query) : [];
   // IOC keeps its Stealers tab (and row) even when the row's choice leaves it empty.
   const iocResults = state.status === 'done' && state.mode === 'ioc' && (sections.length > 0 || state.filters.ioc.stealer !== 'all');
   const iocTab = iocResults ? resolveIocTab(sections, selected === 'stealer_model' || selected === 'threat_model' ? selected : null) : null;
@@ -327,6 +352,9 @@ export default function HomeTab() {
         </View>
       ) : null}
 
+      {/* As on the web, the report shows once the results have loaded. */}
+      {state.status === 'done' && state.mode === 'deep' && scans.status !== 'idle' ? <ThreatScansPanel report={scans} /> : null}
+
       {state.status === 'done' && sections.length === 0 && !iocResults ? (
         <View className="gap-1 px-1 pt-4">
           <Text className="text-base font-semibold text-content">
@@ -368,7 +396,7 @@ export default function HomeTab() {
   );
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-page">
+    <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
       <FlatList
         ref={list}
         data={rows}
@@ -390,7 +418,7 @@ export default function HomeTab() {
         }}
         scrollEventThrottle={100}
         keyExtractor={keyOf}
-        renderItem={renderResult}
+        renderItem={({ item }) => <ResultCard result={item} terms={terms} />}
         onStartReached={loadEarlier}
         onStartReachedThreshold={1}
         // Cards added or dropped above the screen don't move what you're looking at.
@@ -415,7 +443,12 @@ export default function HomeTab() {
         // Pull down to search again past the saved answer.
         refreshing={false}
         onRefresh={
-          state.status === 'done' ? () => void search(state.query, state.mode, state.filters, { fresh: true }) : undefined
+          state.status === 'done'
+            ? () => {
+                void search(state.query, state.mode, state.filters, { fresh: true });
+                scanFor(state.query, state.mode);
+              }
+            : undefined
         }
         onEndReachedThreshold={0.6}
         // Only cards near the screen are kept drawn.
@@ -451,7 +484,7 @@ export default function HomeTab() {
         onClose={() => setFiltersOpen(false)}
         onApply={applyFilters}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

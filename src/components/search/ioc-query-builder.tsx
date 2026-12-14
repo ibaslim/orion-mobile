@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { FieldError, fieldBoxClassName } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
+import { DROPDOWN_IN } from '@/constants/motion';
 import {
   IOC_FIELDS,
   MAX_BUILDER_ROWS,
+  buildIocQuery,
   fieldLabel,
   newBuilderRow,
   rowError,
@@ -26,22 +29,33 @@ const PLACEHOLDERS: Partial<Record<IocField, string>> = {
   m_phone: '+14155550100',
 };
 
+/**
+ * Digits first, with punctuation. Number pads can't be used: a row can hold several values joined
+ * by `&&` / `||`, which they can't type, and Android's decimal pad takes a single decimal point (or
+ * a comma), so an IP address couldn't be typed at all. Android has no digits-and-punctuation
+ * keyboard, so it gets the full one.
+ */
+const NUMBERS_AND_SYMBOLS: KeyboardTypeOptions = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default';
+
 const KEYBOARDS: Partial<Record<IocField, KeyboardTypeOptions>> = {
   m_email: 'email-address',
   m_domain: 'url',
   m_subdomain: 'url',
   m_cookie: 'url',
-  m_ip: 'decimal-pad',
-  m_creditcard: 'number-pad',
-  m_fullbin: 'number-pad',
-  m_phone: 'phone-pad',
+  m_ip: NUMBERS_AND_SYMBOLS,
+  m_creditcard: NUMBERS_AND_SYMBOLS,
+  m_fullbin: NUMBERS_AND_SYMBOLS,
+  m_phone: NUMBERS_AND_SYMBOLS,
 };
 
 /** And / Or between a row and the one above, as a small two-part switch on the joining line. */
 function Joiner({ value, onChange }: { value: IocOperator; onChange: (value: IocOperator) => void }) {
   return (
     <View className="flex-row items-center gap-3">
-      <View accessibilityRole="radiogroup" accessibilityLabel="Join to the field above" className="flex-row rounded-lg bg-surface-muted p-0.5">
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Join to the field above"
+        className="flex-row rounded-lg bg-surface-muted p-0.5">
         {(['&&', '||'] as const).map((operator) => {
           const on = operator === value;
           return (
@@ -92,11 +106,13 @@ function Row({
           accessibilityHint="Choose the field to match"
           accessibilityState={{ expanded: picking }}
           onPress={() => setPicking((open) => !open)}
-          className={`h-12 w-32 flex-row items-center justify-between gap-1 rounded-xl border px-3 ${picking ? 'border-primary bg-field' : 'border-field-border bg-field'}`}>
+          className="h-12 w-32 flex-row items-center justify-between gap-1 rounded-xl border border-field-border bg-field px-3">
           <Text numberOfLines={1} className="flex-1 text-sm font-medium text-content">
             {fieldLabel(row.field)}
           </Text>
-          <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
+          <View style={picking ? { transform: [{ rotate: '180deg' }] } : undefined}>
+            <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
+          </View>
         </Pressable>
         <View className={`flex-1 ${fieldBoxClassName({ focused, error })}`}>
           <TextInput
@@ -123,13 +139,17 @@ function Row({
             hitSlop={8}
             onPress={onRemove}
             className="size-10 items-center justify-center rounded-lg active:bg-surface-muted">
-            <Icon icon={ICONS.trash} size={20} tone="muted" />
+            <Icon icon={ICONS.trash} size={18} tone="muted" />
           </Pressable>
         ) : null}
       </View>
 
       {picking ? (
-        <View accessibilityRole="radiogroup" accessibilityLabel="Field" className="flex-row flex-wrap gap-2 rounded-xl bg-surface-muted p-2">
+        <Animated.View
+          entering={DROPDOWN_IN}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Field"
+          className="flex-row flex-wrap gap-2 rounded-xl bg-surface-muted p-2">
           {IOC_FIELDS.map((option) => {
             const on = option.tag === row.field;
             return (
@@ -141,12 +161,14 @@ function Row({
                   onChange({ ...row, field: option.tag });
                   setPicking(false);
                 }}
-                className={`h-8 justify-center rounded-lg border px-3 ${on ? 'border-primary bg-surface' : 'border-transparent bg-surface active:bg-page'}`}>
-                <Text className={`text-[13px] font-medium ${on ? 'text-sky-700 dark:text-sky-400' : 'text-content'}`}>{option.label}</Text>
+                className={`h-8 justify-center rounded border px-3 ${on ? 'border-primary bg-surface' : 'border-transparent bg-surface active:bg-page'}`}>
+                <Text className={`text-[13px] font-medium ${on ? 'text-sky-700 dark:text-sky-400' : 'text-content'}`}>
+                  {option.label}
+                </Text>
               </Pressable>
             );
           })}
-        </View>
+        </Animated.View>
       ) : null}
 
       {error ? <FieldError message={error} /> : null}
@@ -157,7 +179,7 @@ function Row({
 /**
  * The web app's IOC Advanced Filter Builder: up to eight rows of field and value, each joined to the
  * row above by And or Or. Values are checked per field (a domain, an email, an IP address…) once
- * "Show results" has been tried.
+ * "Show results" has been tried. Under the rows, the query they build is shown as it will be sent.
  */
 export function IocQueryBuilder({
   rows,
@@ -169,6 +191,8 @@ export function IocQueryBuilder({
   showErrors: boolean;
 }) {
   const update = (index: number, row: IocBuilderRow) => onChange(rows.map((item, at) => (at === index ? row : item)));
+  /** What "Show results" will search, in the field syntax sent to the server. */
+  const query = buildIocQuery(rows);
 
   return (
     <View className="gap-4">
@@ -188,12 +212,20 @@ export function IocQueryBuilder({
           accessibilityRole="button"
           onPress={() => onChange([...rows, newBuilderRow()])}
           className="h-10 flex-row items-center gap-1.5 self-start rounded-lg px-1 active:bg-surface-muted">
-          <Icon icon={ICONS.add} size={18} tone="primary" />
-          <Text className="text-sm font-semibold text-sky-700 dark:text-sky-400">Add field</Text>
+          <Icon icon={ICONS.add} size={18} tone="muted" />
+          <Text className="text-sm font-medium text-content">Add field</Text>
         </Pressable>
       ) : (
         <Text className="text-[13px] text-content-muted">Up to {MAX_BUILDER_ROWS} fields</Text>
       )}
+      {query ? (
+        <View className="gap-1 rounded-lg bg-surface-muted px-3 py-3">
+          <Text className="text-[13px] text-content-muted">Searches for</Text>
+          <Text selectable className="font-mono text-[13px] leading-5 text-content">
+            {query}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -1,11 +1,15 @@
 /**
  * The filters each Home tab offers, copied from the web app's filter sidebar
- * (shared/constants/filters.ts in OrionIntelligence-web): IOC has `stealer_filters` (a date range),
- * Deep Search has `consolidated_filters` (network type, creation date range, platform). The web's
- * advanced search builder is left out on purpose.
+ * (shared/constants/filters.ts in OrionIntelligence-web): IOC has `stealer_filters` (a date range,
+ * picked on a calendar as the web's date picker does), Deep Search has `consolidated_filters`
+ * (network type, creation date range on the same calendar, platform).
  */
 
-/** How far back results may go. `days: 0` means no limit. Sent as `daterange`. */
+/**
+ * Preset date ranges ending today, as chips. `days: 0` means no limit. Not shown any more: both tabs
+ * pick their range on the web's calendar (`components/ui/date-range-picker.tsx`). Kept as the
+ * fallback: `toDateRange` in utils/search-filters.ts turns a preset into the same `daterange` value.
+ */
 export const DATE_RANGES = [
   { value: 'any', label: 'Any time', days: 0 },
   { value: '7d', label: 'Last 7 days', days: 7 },
@@ -56,14 +60,18 @@ export const STEALER_FILTERS = [
 
 export type StealerFilter = (typeof STEALER_FILTERS)[number]['value'];
 
-export type IocFilters = { range: DateRange; stealer: StealerFilter };
+/**
+ * `daterange` in both is the web date picker's value: "YYYY-MM-DD,YYYY-MM-DD" (first and last day,
+ * both included), or "" for any time.
+ */
+export type IocFilters = { daterange: string; stealer: StealerFilter };
 
-export type DeepFilters = { network: Network; range: DateRange; platform: Platform };
+export type DeepFilters = { network: Network; daterange: string; platform: Platform };
 
 /** Each tab keeps its own filters. */
 export type SearchFilters = { ioc: IocFilters; deep: DeepFilters };
 
 export const NO_FILTERS: SearchFilters = {
-  ioc: { range: 'any', stealer: 'all' },
-  deep: { network: 'all', range: 'any', platform: 'all' },
+  ioc: { daterange: '', stealer: 'all' },
+  deep: { network: 'all', daterange: '', platform: 'all' },
 };

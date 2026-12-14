@@ -4,15 +4,9 @@ import { ScrollView, Text, View } from 'react-native';
 import { IocQueryBuilder } from '@/components/search/ioc-query-builder';
 import { Chip } from '@/components/search/section-chips';
 import { Button } from '@/components/ui/button';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Sheet } from '@/components/ui/sheet';
-import {
-  DATE_RANGES,
-  NETWORKS,
-  PLATFORMS,
-  type DeepFilters,
-  type IocFilters,
-  type SearchFilters,
-} from '@/constants/search-filters';
+import { NETWORKS, PLATFORMS, type DeepFilters, type IocFilters, type SearchFilters } from '@/constants/search-filters';
 import type { SearchMode } from '@/services/search';
 import {
   buildIocQuery,
@@ -64,22 +58,27 @@ function Choices<V extends string>({
   return (
     <View className="flex-row flex-wrap gap-2">
       {options.map((option) => (
-        <Chip key={option.value} label={option.label} selected={value === option.value} onPress={() => onChange(option.value)} />
+        <Chip
+          key={option.value}
+          label={option.label}
+          selected={value === option.value}
+          onPress={() => onChange(option.value)}
+        />
       ))}
     </View>
   );
 }
 
-/** The web app's IOC filter: a date range. */
+/** The web app's IOC filter: a date range, picked on a calendar as the web's date picker does. */
 function IocSections({ filters, onChange }: { filters: IocFilters; onChange: (filters: IocFilters) => void }) {
   return (
     <Group title="Date range">
-      <Choices options={DATE_RANGES} value={filters.range} onChange={(range) => onChange({ ...filters, range })} />
+      <DateRangePicker value={filters.daterange} onChange={(daterange) => onChange({ ...filters, daterange })} />
     </Group>
   );
 }
 
-/** The web app's Deep Search filters: network type, creation date range and platform. */
+/** The web app's Deep Search filters: network type, creation date range (on the calendar, as IOC's) and platform. */
 function DeepSections({ filters, onChange }: { filters: DeepFilters; onChange: (filters: DeepFilters) => void }) {
   return (
     <>
@@ -87,10 +86,14 @@ function DeepSections({ filters, onChange }: { filters: DeepFilters; onChange: (
         <Choices options={NETWORKS} value={filters.network} onChange={(network) => onChange({ ...filters, network })} />
       </Group>
       <Group title="Creation date range">
-        <Choices options={DATE_RANGES} value={filters.range} onChange={(range) => onChange({ ...filters, range })} />
+        <DateRangePicker value={filters.daterange} onChange={(daterange) => onChange({ ...filters, daterange })} />
       </Group>
       <Group title="Platform">
-        <Choices options={PLATFORMS} value={filters.platform} onChange={(platform) => onChange({ ...filters, platform })} />
+        <Choices
+          options={PLATFORMS}
+          value={filters.platform}
+          onChange={(platform) => onChange({ ...filters, platform })}
+        />
       </Group>
     </>
   );
@@ -159,10 +162,10 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
           </View>
         </View>
       }>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 px-6 pb-2">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 px-6 pb-2 pt-1">
         {ioc ? (
           <>
-            <Group title="Advanced filter" hint="Match fields, joined with And or Or">
+            <Group title="Match fields">
               <IocQueryBuilder
                 rows={rows}
                 showErrors={showErrors}

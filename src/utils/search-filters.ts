@@ -9,6 +9,7 @@ import {
   type SearchFilters,
 } from '@/constants/search-filters';
 import type { SearchMode } from '@/services/search';
+import { rangeLabel, toDay } from '@/utils/calendar';
 
 const labelOf = <V extends string>(options: readonly { value: V; label: string }[], value: V) =>
   options.find((option) => option.value === value)?.label ?? value;
@@ -21,15 +22,17 @@ export function filterChips(filters: SearchFilters, mode: SearchMode): FilterChi
   if (mode === 'ioc') {
     const ioc = filters.ioc;
     const set = (next: Partial<IocFilters>) => ({ ...filters, ioc: { ...ioc, ...next } });
-    if (ioc.range !== 'any') chips.push({ id: 'range', label: labelOf(DATE_RANGES, ioc.range), without: set({ range: 'any' }) });
+    if (ioc.daterange) chips.push({ id: 'range', label: rangeLabel(ioc.daterange), without: set({ daterange: '' }) });
     return chips;
   }
 
   const deep = filters.deep;
   const set = (next: Partial<DeepFilters>) => ({ ...filters, deep: { ...deep, ...next } });
-  if (deep.network !== 'all') chips.push({ id: 'network', label: labelOf(NETWORKS, deep.network), without: set({ network: 'all' }) });
-  if (deep.range !== 'any') chips.push({ id: 'range', label: labelOf(DATE_RANGES, deep.range), without: set({ range: 'any' }) });
-  if (deep.platform !== 'all') chips.push({ id: 'platform', label: labelOf(PLATFORMS, deep.platform), without: set({ platform: 'all' }) });
+  if (deep.network !== 'all')
+    chips.push({ id: 'network', label: labelOf(NETWORKS, deep.network), without: set({ network: 'all' }) });
+  if (deep.daterange) chips.push({ id: 'range', label: rangeLabel(deep.daterange), without: set({ daterange: '' }) });
+  if (deep.platform !== 'all')
+    chips.push({ id: 'platform', label: labelOf(PLATFORMS, deep.platform), without: set({ platform: 'all' }) });
   return chips;
 }
 
@@ -43,16 +46,10 @@ export const clearFilters = (filters: SearchFilters, mode: SearchMode): SearchFi
       { ...filters, ioc: { ...NO_FILTERS.ioc, stealer: filters.ioc.stealer } }
     : { ...filters, deep: NO_FILTERS.deep };
 
-/** A local calendar day as YYYY-MM-DD. */
-function day(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 /** The `daterange` the web's date picker sends, "YYYY-MM-DD,YYYY-MM-DD" ending today, or "" for any time. */
 export function toDateRange(range: DateRange, today = new Date()): string {
   const days = DATE_RANGES.find((option) => option.value === range)?.days ?? 0;
   if (!days) return '';
   const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
-  return `${day(from)},${day(today)}`;
+  return `${toDay(from)},${toDay(today)}`;
 }

@@ -13,15 +13,35 @@ export type IntelligenceModule = {
  * Out-of-scope modules (§6.2) are never listed.
  */
 export const MODULES: readonly IntelligenceModule[] = [
-  { title: 'General Intelligence', icon: { sf: 'doc.text.magnifyingglass', md: 'article' }, requires: { module: 'general' } },
-  { title: 'Data Breach', icon: { sf: 'externaldrive.badge.exclamationmark', md: 'database' }, requires: { module: 'breach' } },
+  {
+    title: 'General Intelligence',
+    icon: { sf: 'doc.text.magnifyingglass', md: 'article' },
+    requires: { module: 'general' },
+  },
+  {
+    title: 'Data Breach',
+    icon: { sf: 'externaldrive.badge.exclamationmark', md: 'database' },
+    requires: { module: 'breach' },
+  },
   { title: 'Marketplace', icon: { sf: 'cart', md: 'storefront' }, requires: { module: 'marketplace' } },
-  { title: 'Compromise Monitoring', icon: { sf: 'exclamationmark.shield', md: 'gpp_maybe' }, requires: { module: 'defacement' } },
+  {
+    title: 'Compromise Monitoring',
+    icon: { sf: 'exclamationmark.shield', md: 'gpp_maybe' },
+    requires: { module: 'defacement' },
+  },
   { title: 'Social', icon: { sf: 'bubble.left.and.bubble.right', md: 'forum' }, requires: { module: 'social' } },
   { title: 'Exploit', icon: { sf: 'ladybug', md: 'bug_report' }, requires: { module: 'exploit' } },
-  { title: 'Actors and Malware', icon: { sf: 'person.crop.circle.badge.exclamationmark', md: 'coronavirus' }, requires: { flag: 'apt_intel' } },
+  {
+    title: 'Actors and Malware',
+    icon: { sf: 'person.crop.circle.badge.exclamationmark', md: 'coronavirus' },
+    requires: { flag: 'apt_intel' },
+  },
   { title: 'News and Feed', icon: { sf: 'newspaper', md: 'newspaper' }, requires: { module: 'feed' } },
-  { title: 'Entity Lookup', icon: { sf: 'person.text.rectangle', md: 'person_search' }, requires: { flag: 'scanning' } },
+  {
+    title: 'Entity Lookup',
+    icon: { sf: 'person.text.rectangle', md: 'person_search' },
+    requires: { flag: 'scanning' },
+  },
   { title: 'Stealerlogs', icon: { sf: 'key.horizontal', md: 'key' }, requires: { module: 'stealer_logs' } },
   // The spec doesn't say which licence unlocks Network Intel yet; only Enterprise is assumed.
   { title: 'Network Intel', icon: { sf: 'network', md: 'lan' }, requires: 'enterprise' },
@@ -37,8 +57,10 @@ export const SEARCH_SECTIONS: readonly { key: SearchSectionKey; title: string; h
   { key: 'leak_model', title: 'Leak', heading: 'Leak Results' },
   { key: 'market_model', title: 'Market', heading: 'Market Results' },
   { key: 'chat_model', title: 'Chat', heading: 'Chat Results' },
-  { key: 'exploit_model', title: 'Exploit', heading: 'Exploit Results' },
+  // Actors & Malware comes before Exploit, as on the web: it merges apt_model, malware_model and
+  // POST /api/search/apt-intel into this one section (malware_model is never shown on its own).
   { key: 'apt_model', title: 'Actors & Malware', heading: 'Actors & Malware Results' },
+  { key: 'exploit_model', title: 'Exploit', heading: 'Exploit Results' },
   { key: 'malware_model', title: 'Malware', heading: 'Malware Results' },
   { key: 'generic_model', title: 'Generic', heading: 'Generic Results' },
   { key: 'tracking_model', title: 'Tracking', heading: 'Tracking Results' },

@@ -3,15 +3,21 @@
  * the response shape.
  */
 import { ENDPOINTS } from '@/constants/endpoints';
-import { NO_FILTERS, STEALER_FILTERS, type DeepFilters, type IocFilters, type StealerFilter } from '@/constants/search-filters';
+import {
+  NO_FILTERS,
+  STEALER_FILTERS,
+  type DeepFilters,
+  type IocFilters,
+  type StealerFilter,
+} from '@/constants/search-filters';
 import { api, isApiError } from '@/services/api';
 import type {
   ConsolidatedSearchRequest,
   ConsolidatedSearchResponse,
+  RawSearchResult,
   RawSearchSection,
   StealerIocRequest,
 } from '@/types/search';
-import { toDateRange } from '@/utils/search-filters';
 
 /** The two searches on Home, as the web app's search page names its tabs. */
 export type SearchMode = 'ioc' | 'deep';
@@ -48,7 +54,9 @@ function readSuggestions(body: unknown): string[] {
     }
   };
   visit(body, 0);
-  const unique = texts.filter((text, index) => texts.findIndex((other) => other.toLowerCase() === text.toLowerCase()) === index);
+  const unique = texts.filter(
+    (text, index) => texts.findIndex((other) => other.toLowerCase() === text.toLowerCase()) === index,
+  );
   return unique.slice(0, MAX_SUGGESTIONS);
 }
 
@@ -62,7 +70,7 @@ export async function getSuggestions(query: string, { signal }: SearchOptions = 
  * platform) are added only when set, so a search without them sends exactly what the web app sends.
  */
 function toBody({ q, page = 1 }: ConsolidatedSearchRequest, filters: DeepFilters) {
-  const daterange = toDateRange(filters.range);
+  const { daterange } = filters;
   return {
     q,
     page: String(page),
@@ -73,6 +81,37 @@ function toBody({ q, page = 1 }: ConsolidatedSearchRequest, filters: DeepFilters
     ...(daterange ? { daterange } : {}),
     ...(filters.platform !== 'all' ? { platform: filters.platform } : {}),
   };
+}
+
+/** What /api/search/apt-intel answers: its records and how many match. */
+export type AptIntelResponse = { results: RawSearchResult[]; total: number };
+
+/**
+ * Actors & Malware for a Deep Search, as the web's `ExternalConsolidatedFeedService` asks for it
+ * next to every consolidated search: the Deep Search body plus the filters, the first page of every
+ * category, at least 100 records. The web shows nothing when it fails, so a failure here is an
+ * empty answer, not an error.
+ */
+export async function searchAptIntel(
+  q: string,
+  filters: DeepFilters = NO_FILTERS.deep,
+  { signal }: SearchOptions = {},
+): Promise<AptIntelResponse> {
+  try {
+    const response = await api.post<{ Result?: RawSearchResult[] | null; Total_Hits?: number; Total_Groups?: number }>(
+      ENDPOINTS.search.aptIntel,
+      { ...toBody({ q }, filters), page: 1, category: 'all', platform_result_count: 100 },
+      { signal, retries: 1 },
+    );
+    const results = Array.isArray(response?.Result) ? response.Result : [];
+    return {
+      results,
+      total: Number(response?.Total_Hits ?? response?.Total_Groups ?? results.length) || results.length,
+    };
+  } catch (error) {
+    if (isApiError(error) && error.kind === 'aborted') throw error;
+    return { results: [], total: 0 };
+  }
 }
 
 const isSection = (value: unknown): value is RawSearchSection =>
@@ -140,8 +179,7 @@ export function withStealerFilter(ioc: string, filter: StealerFilter): string {
 }
 
 /** The body both IOC endpoints take, as the web app's IOC tab sends it. */
-function toIocBody(q: string, ioc: string, page: number, filters: IocFilters): StealerIocRequest {
-  const daterange = toDateRange(filters.range);
+function toIocBody(q: string, ioc: string, page: number, { daterange }: IocFilters): StealerIocRequest {
   return { q, page, matchtype: 'or', ioc, entity_filter: {}, must: true, ...(daterange ? { daterange } : {}) };
 }
 
@@ -168,10 +206,14 @@ export async function searchIoc(
   const stealers =
     only === 'threat_model'
       ? undefined
-      : api.post<unknown>(ENDPOINTS.search.stealerIoc, toIocBody(q, withStealerFilter(ioc, filters.stealer), page, filters), {
-          signal,
-          retries: 1,
-        });
+      : api.post<unknown>(
+          ENDPOINTS.search.stealerIoc,
+          toIocBody(q, withStealerFilter(ioc, filters.stealer), page, filters),
+          {
+            signal,
+            retries: 1,
+          },
+        );
   const threats =
     only === 'stealer_model'
       ? undefined

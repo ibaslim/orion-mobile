@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NO_FILTERS, type SearchFilters } from '@/constants/search-filters';
 import { SEARCH_SECTIONS } from '@/constants/modules';
 import { isApiError } from '@/services/api';
-import { searchConsolidated, searchIoc, type IocTab, type SearchMode } from '@/services/search';
+import { searchAptIntel, searchConsolidated, searchIoc, type IocTab, type SearchMode } from '@/services/search';
 import type { ConsolidatedSearchResponse, SearchSectionKey } from '@/types/search';
 import { clearSearchCache, readCachedSearch, saveCachedSearch, searchKey } from '@/services/search-cache';
 import { toSearchResult, type SearchResult } from '@/utils/search-results';
@@ -43,6 +43,47 @@ function fetchPage({ query, mode, filters }: SearchInput, page: number, signal: 
 }
 
 const isIocTab = (key: SearchSectionKey): key is IocTab => key === 'stealer_model' || key === 'threat_model';
+
+/**
+ * Deep Search's first page, as the web's consolidated page asks for it: the consolidated search and,
+ * beside it, /api/search/apt-intel for Actors & Malware. The web merges apt_model, malware_model and
+ * the apt-intel records into one "Actors & Malware Results" panel, each record once, so the app does
+ * too: `malware_model` is folded into `apt_model`, and its count is the consolidated count when there
+ * is one, else apt-intel's.
+ */
+async function fetchDeepFirstPage(input: SearchInput, signal: AbortSignal) {
+  const [response, aptIntel] = await Promise.all([
+    searchConsolidated({ q: input.query, page: 1 }, input.filters.deep, { signal }),
+    searchAptIntel(input.query, input.filters.deep, { signal }),
+  ]);
+  const sections = readPage(response, 1);
+  const apt = sections.get('apt_model');
+  const malware = sections.get('malware_model');
+  sections.delete('malware_model');
+  const extra = aptIntel.results.map((result, index) => toSearchResult(result, 'apt_model', 900_000 + index));
+  const results = appendUnique(appendUnique(apt?.results ?? [], malware?.results ?? []), extra);
+  if (results.length === 0) return sections;
+  const pageCount = Math.max(apt?.pageCount ?? 1, malware?.pageCount ?? 1);
+  const consolidatedCount = (response.apt_model?.Page_Count ?? 0) + (response.malware_model?.Page_Count ?? 0);
+  const merged: SearchSection = {
+    key: 'apt_model',
+    title: apt?.title ?? SEARCH_SECTIONS.find((item) => item.key === 'apt_model')!.title,
+    heading: apt?.heading ?? SEARCH_SECTIONS.find((item) => item.key === 'apt_model')!.heading,
+    results,
+    page: 1,
+    pageCount,
+    // The web's "Result count": the consolidated count when there is one, else apt-intel's total.
+    total: Math.ceil(consolidatedCount) || aptIntel.total || results.length,
+    hasMore: 1 < pageCount,
+  };
+  // Kept in display order: rebuilt so Actors & Malware sits where SEARCH_SECTIONS puts it.
+  const ordered = new Map<SearchSectionKey, SearchSection>();
+  for (const { key } of SEARCH_SECTIONS) {
+    const section = key === 'apt_model' ? merged : sections.get(key);
+    if (section) ordered.set(key, section);
+  }
+  return ordered;
+}
 
 /** Sections of one page of results, in display order. Sections without results are left out. */
 function readPage(response: ConsolidatedSearchResponse, page: number): Map<SearchSectionKey, SearchSection> {
@@ -114,7 +155,12 @@ export function useConsolidatedSearch() {
   };
 
   /** `fresh` skips the saved answer and asks the server again (pull to refresh). */
-  const search = async (query: string, mode: SearchMode, filters: SearchFilters = NO_FILTERS, { fresh = false } = {}) => {
+  const search = async (
+    query: string,
+    mode: SearchMode,
+    filters: SearchFilters = NO_FILTERS,
+    { fresh = false } = {},
+  ) => {
     const input: SearchInput = { query, mode, filters };
     const controller = start();
     setLoadingMore(null);
@@ -127,8 +173,11 @@ export function useConsolidatedSearch() {
     }
     setState({ status: 'loading', ...input });
     try {
-      const response = await fetchPage(input, 1, controller.signal);
-      setState({ status: 'done', ...input, sections: [...readPage(response, 1).values()] });
+      const sections =
+        mode === 'deep'
+          ? await fetchDeepFirstPage(input, controller.signal)
+          : readPage(await fetchPage(input, 1, controller.signal), 1);
+      setState({ status: 'done', ...input, sections: [...sections.values()] });
     } catch (error) {
       if (!isAborted(error)) setState({ status: 'error', ...input, error });
     }
@@ -149,11 +198,23 @@ export function useConsolidatedSearch() {
       const next = readPage(await fetchPage({ query, mode, filters }, page, controller.signal, only), page);
       setState((current) => {
         // A different search finished meanwhile: these results belong to the old one.
-        if (current.status !== 'done' || current.query !== query || current.mode !== mode || current.filters !== filters) {
+        if (
+          current.status !== 'done' ||
+          current.query !== query ||
+          current.mode !== mode ||
+          current.filters !== filters
+        ) {
           return current;
         }
         const sections = current.sections.map((item) => {
-          const more = next.get(item.key);
+          // Later consolidated pages bring malware_model apart; it belongs to Actors & Malware.
+          const more =
+            item.key === 'apt_model' && next.has('malware_model')
+              ? {
+                  ...(next.get('malware_model') as SearchSection),
+                  results: [...(next.get('apt_model')?.results ?? []), ...next.get('malware_model')!.results],
+                }
+              : next.get(item.key);
           // Only sections that were on the page before this one gain the new results.
           if (item.page !== page - 1 || (only && item.key !== only)) return item;
           if (!more) return { ...item, page, pageCount: Math.min(item.pageCount, page - 1), hasMore: false };
