@@ -1,4 +1,6 @@
 import { Stack } from 'expo-router';
+import { Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * Signed-in area. The main tabs live in (tabs); screens opened from them (security, preferences) are
@@ -7,5 +9,18 @@ import { Stack } from 'expo-router';
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const insets = useSafeAreaInsets();
+  return (
+    <View className="flex-1">
+      <Stack screenOptions={{ headerShown: false }} />
+      {/*
+        Android draws its navigation buttons over the app as a see-through bar, so content scrolled
+        under it showed through. A strip in the page colour sits behind the buttons instead; it takes
+        no touches. (iOS's home indicator needs none.)
+      */}
+      {Platform.OS === 'android' && insets.bottom > 0 ? (
+        <View pointerEvents="none" className="absolute inset-x-0 bottom-0 bg-page" style={{ height: insets.bottom }} />
+      ) : null}
+    </View>
+  );
 }

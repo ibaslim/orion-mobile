@@ -11,9 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Icon } from '@/components/ui/icon';
 import { ToastHost } from '@/components/ui/toast-host';
-import { ICONS } from '@/constants/icons';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 
 const OPEN_MS = 280;
@@ -27,6 +25,8 @@ const DISMISS_VELOCITY = 0.5;
 // Movement past which a touch is a drag, not a tap (on the header's close button or the backdrop).
 const TAP_SLOP = 8;
 const SPRING_BACK = { damping: 22, stiffness: 220 };
+const CROSS_LINE_1 = { transform: [{ rotate: '45deg' }] };
+const CROSS_LINE_2 = { transform: [{ rotate: '-45deg' }] };
 
 export type SheetProps = {
   visible: boolean;
@@ -169,12 +169,12 @@ export function Sheet({ visible, onClose, title, children, footer, size = 'auto'
               never receive a touch.
             */}
             <View {...headerPan.panHandlers} collapsable={false}>
-              <View className="items-center pb-2 pt-3">
+              <View className="items-center pb-1 pt-2">
                 <View className="h-[5px] w-10 rounded-full bg-field-border" />
               </View>
 
               {title ? (
-                <View className="flex-row items-center gap-3 pb-4 pl-6 pr-4 pt-1">
+                <View className="flex-row items-center gap-3 py-2 pl-6 pr-4">
                   <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-lg font-semibold text-content">
                     {title}
                   </Text>
@@ -184,7 +184,12 @@ export function Sheet({ visible, onClose, title, children, footer, size = 'auto'
                     hitSlop={6}
                     onPress={onClose}
                     className="size-8 items-center justify-center rounded-full bg-surface-muted active:opacity-70">
-                    <Icon icon={ICONS.close} size={14} tone="muted" />
+                    {/*
+                      The cross is drawn, not the close icon: the icon font's glyph sat a pixel or two off
+                      the circle's centre on Android, which shows on a small round button.
+                    */}
+                    <View className="absolute h-0.5 w-3.5 rounded-full bg-content-muted" style={CROSS_LINE_1} />
+                    <View className="absolute h-0.5 w-3.5 rounded-full bg-content-muted" style={CROSS_LINE_2} />
                   </Pressable>
                 </View>
               ) : null}
