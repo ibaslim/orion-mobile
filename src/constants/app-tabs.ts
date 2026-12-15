@@ -15,5 +15,6 @@ export const APP_TABS: readonly AppTab[] = [
   { name: 'home', title: 'Home', icon: { sf: 'house', md: 'home' } },
   { name: 'intelligence', title: 'Intelligence', icon: { sf: 'magnifyingglass', md: 'travel_explore' } },
   { name: 'vault', title: 'Vault', icon: { sf: 'lock.shield', md: 'shield_lock' } },
+  { name: 'notifications', title: 'Notifications', icon: { sf: 'bell', md: 'notifications' } },
   { name: 'account', title: 'Account', icon: { sf: 'person.crop.circle', md: 'account_circle' } },
 ];

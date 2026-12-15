@@ -25,9 +25,29 @@ export const ENDPOINTS = {
     delete: '/api/account/delete',
   },
   search: {
-    suggest: '/api/search/suggest',
+    /** GET ?q=. Suggestions while the user types. */
     autocomplete: '/api/search/autocomplete',
+    /** One record's full report: GET `<report>/<type>/<m_hash>`, the type from `REPORT_TYPES` in services/report.ts. */
+    report: '/api/search',
     consolidated: '/api/search/consolidated',
     consolidatedIoc: '/api/search/consolidated/ioc',
+    /** Actors & Malware: asked alongside every Deep Search, as the web's consolidated page does. */
+    aptIntel: '/api/search/apt-intel',
+    /** POST. IOC lookup in stealer logs: the IOC tab on Home. */
+    stealerIoc: '/api/search/stealer/ioc',
+  },
+  /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
+  scans: {
+    /** POST `{ domain, scanType }` (`?force_new=true`): starts a basic, SEO or repo scan job. */
+    urlscanDomain: '/api/urlscan/domain',
+    /** Scan jobs: `POST <jobs>/<scan_id>/poll` reads a job's progress and, once done, its result. */
+    jobs: '/api/scan-jobs',
+    /** POST `{ text: { ... } }`, asked again every 2 s while it answers pending: live lookups by kind. */
+    live: {
+      user: '/api/dynamic/user',
+      social: '/api/dynamic/social',
+      cracked: '/api/dynamic/cracked',
+      software: '/api/dynamic/software',
+    },
   },
 } as const;

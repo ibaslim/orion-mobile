@@ -10,4 +10,5 @@ export const SECURE_STORAGE_KEYS = {
 export const SETTING_KEYS = {
   theme: 'theme',
   profileVisible: 'profile-visible',
+  recentSearches: 'recent-searches',
 } as const;

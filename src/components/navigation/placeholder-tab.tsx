@@ -1,7 +1,7 @@
 import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
 import { useContext, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type PlaceholderTabProps = {
   /** Heading at the top. Leave out for a screen that starts with its own content. */
@@ -13,10 +13,14 @@ type PlaceholderTabProps = {
 /** Screen for a tab whose content is not built yet. Leaves room above the floating tab bar. */
 export function PlaceholderTab({ title, description, children }: PlaceholderTabProps) {
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+  const insets = useSafeAreaInsets();
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
+    <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50 dark:bg-slate-950">
       <ScrollView
+        // Taps on results and buttons work while the keyboard is up; dragging the list closes it.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: tabBarHeight + 24, gap: 20 }}>
         {title ? (
           <View className="gap-1">
@@ -28,6 +32,6 @@ export function PlaceholderTab({ title, description, children }: PlaceholderTabP
         ) : null}
         {children}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

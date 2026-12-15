@@ -1,0 +1,114 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { SubScreen } from '@/components/navigation/sub-screen';
+import { ChatReportView } from '@/components/report/chat-report-view';
+import { GeneralReportView } from '@/components/report/general-report-view';
+import { getErrorMessage, isApiError } from '@/services/api';
+import { getReport, hasReport, REPORT_LAYOUTS } from '@/services/report';
+import { toChatReport, toGeneralReport, type ChatReport, type GeneralReport } from '@/utils/report';
+
+type State =
+  | { status: 'loading' }
+  | { status: 'done'; report: { layout: 'chat'; data: ChatReport } | { layout: 'general'; data: GeneralReport } }
+  | { status: 'failed'; message: string; missing: boolean };
+
+/** Grey blocks the shape of a report, while it loads. */
+function ReportPlaceholder() {
+  return (
+    <View accessible accessibilityLabel="Loading the report" className="gap-8">
+      <View className="gap-3">
+        <View className="flex-row gap-1.5">
+          <View className="h-6 w-16 rounded-full bg-surface-muted" />
+          <View className="h-6 w-20 rounded-full bg-surface-muted" />
+        </View>
+        <View className="h-7 w-3/4 rounded bg-surface-muted" />
+        <View className="h-4 w-1/2 rounded bg-surface-muted" />
+        <View className="mt-1 flex-row gap-2">
+          <View className="h-10 flex-1 rounded-xl bg-surface-muted" />
+          <View className="h-10 flex-1 rounded-xl bg-surface-muted" />
+          <View className="h-10 flex-1 rounded-xl bg-surface-muted" />
+        </View>
+      </View>
+      <View className="gap-2">
+        <View className="h-4 w-full rounded bg-surface-muted" />
+        <View className="h-4 w-full rounded bg-surface-muted" />
+        <View className="h-4 w-2/3 rounded bg-surface-muted" />
+      </View>
+      <View className="h-48 rounded-2xl bg-surface-muted" />
+    </View>
+  );
+}
+
+/**
+ * A search result's full report, opened from its card: `/report/<type>/<id>`. The record is
+ * fetched fresh (GET /api/search/<type>/<id>), as the web's report pages do, and drawn in the web's
+ * layout for its type: the chat report (social, chat) or the general report (APT, malware).
+ */
+export default function ReportScreen() {
+  const { type, id } = useLocalSearchParams<{ type: string; id: string }>();
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  const supported = hasReport(type) && !!id;
+
+  useEffect(() => {
+    if (!hasReport(type) || !id) return;
+    const controller = new AbortController();
+    const layout = REPORT_LAYOUTS[type];
+    getReport(type, id, { signal: controller.signal })
+      .then((raw) =>
+        setState({
+          status: 'done',
+          report:
+            layout === 'chat' ? { layout, data: toChatReport(raw) } : { layout, data: toGeneralReport(raw, type) },
+        }),
+      )
+      .catch((error: unknown) => {
+        if (controller.signal.aborted || (isApiError(error) && error.kind === 'aborted')) return;
+        const missing = isApiError(error) && error.kind === 'http' && error.status === 404;
+        setState({
+          status: 'failed',
+          message: missing ? 'This report is no longer available' : getErrorMessage(error),
+          missing,
+        });
+      });
+    return () => controller.abort();
+  }, [type, id, attempt]);
+
+  const retry = () => {
+    setState({ status: 'loading' });
+    setAttempt((value) => value + 1);
+  };
+  const shown: State = supported
+    ? state
+    : { status: 'failed', message: 'This kind of result has no report yet', missing: true };
+
+  return (
+    <SubScreen title="Report">
+      {shown.status === 'loading' ? <ReportPlaceholder /> : null}
+      {shown.status === 'done' ? (
+        shown.report.layout === 'chat' ? (
+          <ChatReportView report={shown.report.data} />
+        ) : (
+          <GeneralReportView report={shown.report.data} />
+        )
+      ) : null}
+      {shown.status === 'failed' ? (
+        <View className="items-start gap-3 pt-6">
+          <Text className="text-[15px] font-semibold text-content">Couldn’t load the report</Text>
+          <Text className="text-sm leading-5 text-content-muted">{shown.message}</Text>
+          {shown.missing ? null : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={retry}
+              className="mt-1 h-10 justify-center rounded-xl border border-border bg-surface px-4 active:bg-surface-muted">
+              <Text className="text-[13px] font-medium text-content">Try again</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
+    </SubScreen>
+  );
+}

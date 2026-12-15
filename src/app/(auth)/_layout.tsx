@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
-import { PacketBackground } from '@/components/auth/packet-background';
+import { ThreatMapBackground } from '@/components/auth/threat-map-background';
 
 /** Opens on sign-in when the group is shown. */
 export const unstable_settings = { anchor: 'login' };
@@ -14,7 +14,7 @@ export const unstable_settings = { anchor: 'login' };
 export default function AuthLayout() {
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-950">
-      <PacketBackground />
+      <ThreatMapBackground />
       <Stack
         screenOptions={{
           headerShown: false,

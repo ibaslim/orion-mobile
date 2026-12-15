@@ -26,7 +26,7 @@ What the app should do, phase by phase, is in [`Orion_Intelligence_Mobile_App_Sp
 
 ### Signed-in app
 
-- Four tabs in a floating tab bar: Home, Intelligence, Vault and Account. Home, Intelligence and Vault are placeholders until Phase 2 and later.
+- Five tabs in a floating tab bar: Home, Intelligence, Vault, Notifications and Account. Intelligence, Vault and Notifications are placeholders for now.
 - **Account tab:**
   - **Profile card:** username, role, status, verification date and licences.
   - **Account & security** (spec §3.8–3.10):
