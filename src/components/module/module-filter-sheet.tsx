@@ -11,6 +11,7 @@ import {
   MATCH_TYPES,
   NO_MODULE_FILTERS,
   SAFE_SEARCH,
+  THREAT_TYPES,
   type ModuleFilters,
 } from '@/constants/module-filters';
 import type { ReportModule } from '@/constants/report-modules';
@@ -74,7 +75,8 @@ export function ModuleFilterSheet({
                 variant="secondary"
                 disabled={moduleFilterChips(draft).length === 0 && !pendingDay}
                 onPress={() => {
-                  setDraft(NO_MODULE_FILTERS);
+                  // The open tab isn't in the sheet, so clearing keeps it.
+                  setDraft({ ...NO_MODULE_FILTERS, section: draft.section });
                   showCalendar(false);
                 }}
               />
@@ -89,7 +91,7 @@ export function ModuleFilterSheet({
       <ScrollView contentContainerClassName="gap-6 px-6 pb-2 pt-1">
         <Group title="Search by">
           <Choices
-            options={MATCH_TYPES}
+            options={module.noSemantic ? MATCH_TYPES.filter(({ value }) => value !== 'semantic') : MATCH_TYPES}
             value={draft.match}
             onChange={(match) => set({ match })}
           />
@@ -110,6 +112,11 @@ export function ModuleFilterSheet({
             onChange={(daterange) => set({ daterange })}
           />
         </Group>
+        {module.extraFilters.includes('threatType') && draft.section === 'all' ? (
+          <Group title="Threat type">
+            <Choices options={THREAT_TYPES} value={draft.threatType} onChange={(threatType) => set({ threatType })} />
+          </Group>
+        ) : null}
         {module.extraFilters.includes('contentType') ? (
           <Group title="Content type">
             <Choices

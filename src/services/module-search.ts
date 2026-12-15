@@ -20,6 +20,10 @@ export function searchModule(
       q,
       page,
       ...module.body,
+      // A threat type narrows All, so it never meets a section's own `content`.
+      ...(filters.threatType !== 'all' ? { content: filters.threatType } : {}),
+      ...(filters.section !== 'all' ? { category: filters.section } : {}),
+      ...(filters.section !== 'all' && module.sectionIsContent ? { content: filters.section } : {}),
       matchtype: filters.match,
       must: true,
       entity_filter: {},

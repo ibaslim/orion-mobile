@@ -29,11 +29,17 @@ export const MODULES: readonly IntelligenceModule[] = [
     requires: { module: 'breach' },
     href: '/module/breach',
   },
-  { title: 'Marketplace', icon: { sf: 'cart', md: 'storefront' }, requires: { module: 'marketplace' } },
+  {
+    title: 'Marketplace',
+    icon: { sf: 'cart', md: 'storefront' },
+    requires: { module: 'marketplace' },
+    href: '/module/marketplace',
+  },
   {
     title: 'Compromise Monitoring',
     icon: { sf: 'exclamationmark.shield', md: 'gpp_maybe' },
     requires: { module: 'defacement' },
+    href: '/module/compromise',
   },
   { title: 'Social', icon: { sf: 'bubble.left.and.bubble.right', md: 'forum' }, requires: { module: 'social' } },
   { title: 'Exploit', icon: { sf: 'ladybug', md: 'bug_report' }, requires: { module: 'exploit' } },

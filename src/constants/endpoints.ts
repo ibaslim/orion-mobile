@@ -37,6 +37,10 @@ export const ENDPOINTS = {
     strategic: '/api/search/strategic',
     /** POST. Data Breach. */
     breach: '/api/search/breach',
+    /** POST. Compromise Monitoring. */
+    defacement: '/api/search/defacement',
+    /** POST. Marketplace. */
+    marketplace: '/api/search/marketplace',
     /** POST. IOC lookup in stealer logs: the IOC tab on Home. */
     stealerIoc: '/api/search/stealer/ioc',
   },

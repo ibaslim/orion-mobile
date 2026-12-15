@@ -33,6 +33,7 @@ async function fetchPage(
     [],
     raw.map((record, index) => toSearchResult(record, module.section, (page - 1) * 100_000 + index)),
   );
+  if (module.newestFirst) results.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
   return {
     results,
     page,

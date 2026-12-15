@@ -42,19 +42,40 @@ export const SAFE_SEARCH = [
 
 export type SafeSearch = (typeof SAFE_SEARCH)[number]['value'];
 
+/** The web's Compromise Monitoring "Type of Content" (DEFACEMENT_CONTENT_OPTIONS), sent as `content`. `all` sends nothing. */
+export const THREAT_TYPES = [
+  { value: 'all', label: 'All' },
+  { value: 'hacked', label: 'Hacked' },
+  { value: 'malicious_redirect', label: 'Malicious redirect' },
+  { value: 'malware_url', label: 'Malware URL' },
+  { value: 'open_directory', label: 'Open directory' },
+  { value: 'phishing', label: 'Phishing' },
+  { value: 'phishing_domain', label: 'Phishing domain' },
+  { value: 'scam', label: 'Scam' },
+  { value: 'spam_url', label: 'Spam URL' },
+  { value: 'typosquatting', label: 'Typosquatting' },
+] as const;
+
+export type ThreatType = (typeof THREAT_TYPES)[number]['value'];
+
 export type ModuleFilters = {
+  /** The module's open tab (`ReportModule.sections`). Not in the filter sheet, so it has no chip. */
+  section: string;
   match: MatchType;
   network: Network;
   /** "YYYY-MM-DD,YYYY-MM-DD", or "" for any time. */
   daterange: string;
   contentType: ContentType;
   safe: SafeSearch;
+  threatType: ThreatType;
 };
 
 export const NO_MODULE_FILTERS: ModuleFilters = {
+  section: 'all',
   match: 'or',
   network: 'all',
   daterange: '',
   contentType: 'all',
   safe: 'yes',
+  threatType: 'all',
 };

@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
 import { toast } from '@/services/toast';
@@ -239,8 +240,19 @@ export async function openLink(link: string) {
   }
 }
 
-/** Share, Open and Copy JSON, under a report's title. */
-export function ReportActions({ link, json, what }: { link?: string; json: string; what: string }) {
+/** Share, Open and Copy JSON, under a report's title. Opening an `unsafe` link asks first. */
+export function ReportActions({
+  link,
+  json,
+  what,
+  unsafe = false,
+}: {
+  link?: string;
+  json: string;
+  what: string;
+  unsafe?: boolean;
+}) {
+  const [asking, setAsking] = useState(false);
   return (
     <View className="flex-row gap-2">
       {link ? (
@@ -256,7 +268,7 @@ export function ReportActions({ link, json, what }: { link?: string; json: strin
           icon={ICONS.openExternal}
           label="Open"
           hint={canOpen(link) ? `Opens the ${what} in the browser` : 'Copies the link: it can’t open on a phone'}
-          onPress={() => void openLink(link)}
+          onPress={() => (unsafe && canOpen(link) ? setAsking(true) : void openLink(link))}
         />
       ) : null}
       <Action
@@ -265,6 +277,17 @@ export function ReportActions({ link, json, what }: { link?: string; json: strin
         hint="Copies the whole record"
         onPress={() => void copy(json, 'Report JSON')}
       />
+      {link && unsafe ? (
+        <ConfirmDialog
+          visible={asking}
+          onClose={() => setAsking(false)}
+          title="Open this site?"
+          message="It was reported as hacked or malicious. Opening it could harm your device or expose your IP address."
+          confirmLabel="Open site"
+          tone="danger"
+          onConfirm={() => void openLink(link)}
+        />
+      ) : null}
     </View>
   );
 }

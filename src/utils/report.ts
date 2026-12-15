@@ -327,9 +327,12 @@ export type ReportStatus = { label: string; tone: 'good' | 'warn' | 'bad' };
 
 export type GeneralReport = {
   title: string;
-  description?: string;
+  /** `null` for a report that never has one, undefined when this record's is missing. */
+  description?: string | null;
   webReference?: string;
   url?: string;
+  /** The address is a reported malicious or hacked site: opening it asks first. */
+  unsafe?: boolean;
   tags: string[];
   facts: Field[];
   /** Exploit reports have none, as on the web. */
@@ -471,6 +474,36 @@ export function toGeneralReport(raw: RawReport, type: string): GeneralReport {
     status: exploit ? undefined : strategic ? crawlStatus(raw.m_crawl_status) : statusOf(statusDate),
     code: code.trim() || undefined,
     lists: generalLists(raw, content),
+    json: JSON.stringify(raw, (key, value) => (key === 'm_embedding' ? undefined : value), 2),
+  };
+}
+
+/**
+ * A Compromise Monitoring record, as the web's `report-defacement`: the target, then Saved on, Team,
+ * Breach, IP and Location, with the IOC type when the feed names one, else the defacer and web
+ * server; then the Metadata tabs and the raw record. The web's takedown request isn't ported.
+ */
+export function toCompromiseReport(raw: RawReport): GeneralReport {
+  const url = str(raw.m_url) || undefined;
+  const types = joined(raw.m_ioc_type);
+  const source = str(Array.isArray(raw.m_source_url) ? raw.m_source_url[0] : raw.m_source_url);
+  const facts: [string, string | undefined][] = [
+    ['Saved on', dateLabel(raw.m_date)],
+    ...(types ? [] : ([['Defacer', joined(raw.m_attacker)]] as [string, string][])),
+    ['Team', str(raw.m_team)],
+    types ? ['IOC type', types.replace(/_/g, ' ')] : ['Web server', joined(raw.m_web_server)],
+    ['Breach', source && displayAddress(source)],
+    ['IP', joined(raw.m_ip)],
+    ['Location', joined(raw.m_location)],
+  ];
+  return {
+    title: url ? hostOf(url) : 'Target not available',
+    description: null,
+    url,
+    unsafe: true,
+    tags: [],
+    facts: facts.map(([label, value]) => ({ label, value: value || '-' })),
+    lists: metadataLists(raw, typeof raw.m_content === 'string' ? raw.m_content : ''),
     json: JSON.stringify(raw, (key, value) => (key === 'm_embedding' ? undefined : value), 2),
   };
 }

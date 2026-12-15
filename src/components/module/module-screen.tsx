@@ -13,6 +13,7 @@ import { SearchBar } from '@/components/search/search-bar';
 import { LoadMoreFooter, SectionHeading } from '@/components/search/search-results';
 import { SuggestionList } from '@/components/search/suggestion-list';
 import { Button } from '@/components/ui/button';
+import { Tabs } from '@/components/ui/tabs';
 import type { ModuleFilters } from '@/constants/module-filters';
 import type { ReportModule } from '@/constants/report-modules';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
@@ -75,6 +76,14 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
           </View>
           <FilterButton count={chips.length} onPress={() => setFiltersOpen(true)} />
         </View>
+        {module.sections ? (
+          <Tabs
+            options={module.sections}
+            value={filters.section}
+            // A section is a threat type of its own, so that filter doesn't carry over.
+            onChange={(next) => run(text.trim(), { ...filters, section: next, threatType: 'all' })}
+          />
+        ) : null}
         <FilterChips
           chips={chips.map(({ id, label, without }) => ({ id, label, onRemove: () => run(text.trim(), without) }))}
         />

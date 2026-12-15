@@ -3,8 +3,8 @@ import { ENDPOINTS } from '@/constants/endpoints';
 
 /**
  * The layout each report type opens in, as the web's report routes (`app.routes.ts`): social and
- * chat use the chat report; breach (leak, tracking, news), strategic (generic), marketplace, exploit,
- * APT and malware the general report. The defacement report isn't ported. Only the types the app has a
+ * chat use the chat report; defacement its own facts in the general layout; breach (leak, tracking, news), strategic (generic), marketplace, exploit,
+ * APT and malware the general report. Only the types the app has a
  * layout for are listed; a result's type comes from `reportType` on its card (the web's
  * `CONSOLIDATED_SEARCH_TYPE`).
  */
@@ -17,6 +17,7 @@ export const REPORT_LAYOUTS = {
   exploit: 'general',
   apt: 'general',
   malware: 'general',
+  defacement: 'general',
 } as const;
 
 export type ReportType = keyof typeof REPORT_LAYOUTS;
