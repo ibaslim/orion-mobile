@@ -91,6 +91,75 @@ export const SOCIAL_PLATFORMS = [
 
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number]['value'];
 
+/** The web's Exploit filters with fixed choices (EXPLOIT_STRICT_FILTERS), each sent under its own key. */
+export const EXPLOIT_CHOICES = [
+  {
+    key: 'm_severity',
+    title: 'Severity',
+    options: [
+      { value: '', label: 'All' },
+      { value: 'critical', label: 'Critical' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' },
+      { value: 'info', label: 'Info' },
+      { value: 'unknown', label: 'Unknown' },
+    ],
+  },
+  {
+    key: 'm_risk',
+    title: 'Risk',
+    options: [
+      { value: '', label: 'All' },
+      { value: 'critical', label: 'Critical' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' },
+      { value: 'info', label: 'Info' },
+    ],
+  },
+  {
+    key: 'm_remote_type',
+    title: 'Remote type',
+    options: [
+      { value: '', label: 'All' },
+      { value: 'remote', label: 'Remote' },
+      { value: 'local', label: 'Local' },
+      { value: 'physical', label: 'Physical' },
+      { value: 'adjacent', label: 'Adjacent' },
+      { value: 'unknown', label: 'Unknown' },
+    ],
+  },
+  {
+    key: 'm_platform',
+    title: 'Platform',
+    options: [
+      { value: '', label: 'All' },
+      { value: 'windows', label: 'Windows' },
+      { value: 'linux', label: 'Linux' },
+      { value: 'macos', label: 'macOS' },
+      { value: 'android', label: 'Android' },
+      { value: 'ios', label: 'iOS' },
+      { value: 'web', label: 'Web' },
+      { value: 'php', label: 'PHP' },
+      { value: 'java', label: 'Java' },
+      { value: 'multiple', label: 'Multiple' },
+      { value: 'unknown', label: 'Unknown' },
+    ],
+  },
+] as const;
+
+/** The web's Exploit filters whose values the server suggests (EXPLOIT_TEXT_FILTERS). */
+export const EXPLOIT_LOOKUPS = [
+  { key: 'm_cve', title: 'CVE', placeholder: 'CVE-2024-12345', capitals: true },
+  { key: 'm_cwe', title: 'CWE', placeholder: 'CWE-79', capitals: true },
+  { key: 'm_product', title: 'Product', placeholder: 'Product name', capitals: false },
+  { key: 'm_tags', title: 'Tag', placeholder: 'rce, poc or exploit', capitals: false },
+] as const;
+
+export type ExploitLookup = (typeof EXPLOIT_LOOKUPS)[number]['key'];
+export type ExploitField = (typeof EXPLOIT_CHOICES)[number]['key'] | ExploitLookup;
+
 export type ModuleFilters = {
   /** The module's open tab (`ReportModule.sections`). Not in the filter sheet, so it has no chip. */
   section: string;
@@ -102,6 +171,8 @@ export type ModuleFilters = {
   safe: SafeSearch;
   threatType: ThreatType;
   platform: SocialPlatform;
+  /** Exploit's own filters, by the field they are sent as. Unset ones are missing. */
+  exploit: Partial<Record<ExploitField, string>>;
 };
 
 export const NO_MODULE_FILTERS: ModuleFilters = {
@@ -113,4 +184,5 @@ export const NO_MODULE_FILTERS: ModuleFilters = {
   safe: 'yes',
   threatType: 'all',
   platform: 'all',
+  exploit: {},
 };

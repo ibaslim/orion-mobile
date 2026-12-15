@@ -1,5 +1,5 @@
 import type { RawReport } from '@/services/report';
-import type { Field } from '@/utils/search-results';
+import { repaired, type Field } from '@/utils/search-results';
 
 /** One "Metadata" tab: a field of the record that holds a list. */
 export type ReportList = {
@@ -7,6 +7,8 @@ export type ReportList = {
   label: string;
   values: string[];
   /** Shown as text, not as rows. */ prose: boolean;
+  /** The whole text, when it is markdown: drawn formatted instead of `values`. */
+  markdown?: string;
 };
 
 export type ChatReport = {
@@ -77,7 +79,7 @@ const LIST_LIMIT = 100;
 
 const str = (value: unknown): string => {
   if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'string') return repaired(value).trim();
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 };
@@ -400,7 +402,7 @@ export function displayAddress(url: string): string {
  * then every field with a value, lists and single values alike, minus the hidden ones and the code
  * snippet (shown on its own).
  */
-function generalLists(raw: RawReport, content: string): ReportList[] {
+function generalLists(raw: RawReport, content: string, markdown: boolean): ReportList[] {
   const lists: ReportList[] = [];
   const sections = Array.isArray(raw.m_section) ? raw.m_section.map(str).filter(Boolean) : [];
   if (content.trim()) {
@@ -408,7 +410,13 @@ function generalLists(raw: RawReport, content: string): ReportList[] {
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean);
-    lists.push({ key: 'm_content', label: 'Content', values: lines.slice(0, LIST_LIMIT), prose: true });
+    lists.push({
+      key: 'm_content',
+      label: 'Content',
+      values: lines.slice(0, LIST_LIMIT),
+      prose: true,
+      markdown: markdown ? content : undefined,
+    });
   }
   if (sections.length) {
     lists.push({ key: 'm_section', label: 'Section', values: sections.slice(0, LIST_LIMIT), prose: true });
@@ -435,13 +443,13 @@ function generalLists(raw: RawReport, content: string): ReportList[] {
  * and address, then Published on, Network, Last checked on, Status and Tags, the Metadata tabs, the
  * code snippet and the raw record. By type, as on the web: strategic dates both facts from
  * `m_last_crawled_at` and shows the crawl status; exploit has no status and its markdown is
- * flattened in the description.
+ * flattened in the description and drawn formatted in the Content tab.
  */
 export function toGeneralReport(raw: RawReport, type: string): GeneralReport {
   const strategic = type === 'strategic';
   const exploit = type === 'exploit';
-  const content = typeof raw.m_content === 'string' ? raw.m_content : '';
-  const summary = typeof raw.m_important_content === 'string' ? raw.m_important_content : '';
+  const content = typeof raw.m_content === 'string' ? repaired(raw.m_content) : '';
+  const summary = typeof raw.m_important_content === 'string' ? repaired(raw.m_important_content) : '';
   const url = str(raw.m_url) || str(raw.m_source_url) || str(raw.m_base_url) || undefined;
   const rawTitle = str(raw.m_title);
   const title = rawTitle
@@ -473,7 +481,7 @@ export function toGeneralReport(raw: RawReport, type: string): GeneralReport {
     ],
     status: exploit ? undefined : strategic ? crawlStatus(raw.m_crawl_status) : statusOf(statusDate),
     code: code.trim() || undefined,
-    lists: generalLists(raw, content),
+    lists: generalLists(raw, content, exploit),
     json: JSON.stringify(raw, (key, value) => (key === 'm_embedding' ? undefined : value), 2),
   };
 }

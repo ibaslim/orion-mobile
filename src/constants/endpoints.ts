@@ -41,6 +41,10 @@ export const ENDPOINTS = {
     defacement: '/api/search/defacement',
     /** POST. Social. */
     social: '/api/search/social',
+    /** POST. Exploit. */
+    exploit: '/api/search/exploit',
+    /** GET ?field=&q=&limit=. Values for Exploit's CVE, CWE, product and tag filters. */
+    exploitSuggestions: '/api/search/exploit/suggestions',
     /** POST. Marketplace. */
     marketplace: '/api/search/marketplace',
     /** POST. IOC lookup in stealer logs: the IOC tab on Home. */

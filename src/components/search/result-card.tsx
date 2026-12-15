@@ -361,61 +361,81 @@ function MessageBody({ body, url }: { body: BodyOf<'message'>; url?: string }) {
   );
 }
 
-/** One of the exploit card's figures: a label over a value, as the web app's Target / Evidence / PoC boxes. */
-function Stat({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+/** Copies a record's source link: most are addresses a phone browser can't open. */
+function CopyLinkButton({ url }: { url: string }) {
   return (
-    <View className={`gap-0.5 ${wide ? 'flex-[2]' : 'flex-1'}`}>
-      <Text className="text-xs text-content-muted">{label}</Text>
-      <Text numberOfLines={1} className="text-sm font-medium tabular-nums text-content">
-        {value}
-      </Text>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Copy source link"
+      hitSlop={12}
+      onPress={() => void copy(url, 'Link')}
+      className="-my-1 -mr-1.5 size-8 items-center justify-center rounded-lg active:bg-surface-muted">
+      <Icon icon={ICONS.link} size={16} tone="muted" />
+    </Pressable>
   );
 }
 
 /**
- * An exploit, as the web app's: the risk (red for critical and high, amber for medium) and date, the
- * title, "source / host", the CVE/CWE ids (tap to copy), then Target, Evidence and PoC.
+ * An exploit, with the web card's facts: the risk when the source rates it (red for critical and
+ * high, amber for medium) and the date beside the link button, the title, the source, the CVE/CWE
+ * ids (tap to copy), then the target. Evidence and PoC are in the footer (`ExploitFacts`).
  */
-function ExploitBody({ body, date }: { body: BodyOf<'exploit'>; date?: Date }) {
+function ExploitBody({ body, date, url }: { body: BodyOf<'exploit'>; date?: Date; url?: string }) {
   return (
     <View className="gap-2.5">
-      <View className="flex-row items-center justify-between gap-3">
-        {body.risk && body.severity ? <Signal tone={SEVERITY_TONE[body.severity]} label={body.risk} /> : <View />}
-        <Text className="text-[13px] tabular-nums text-content-muted">{date ? formatDate(date) : 'No date'}</Text>
+      <View className="flex-row items-center gap-3">
+        {body.risk && body.severity ? <Signal tone={SEVERITY_TONE[body.severity]} label={body.risk} /> : null}
+        <Text className="flex-1 text-[13px] tabular-nums text-content-muted">{date ? formatDate(date) : 'No date'}</Text>
+        {url ? <CopyLinkButton url={url} /> : null}
       </View>
-      <View className="gap-0.5">
-        <Text numberOfLines={2} className="text-[17px] font-semibold leading-6 text-content">
+      <View className="gap-1">
+        <Text numberOfLines={3} className="text-[17px] font-semibold leading-6 text-content">
           {body.title}
         </Text>
         {body.origin ? (
-          <Text numberOfLines={1} ellipsizeMode="middle" className="text-[13px] text-content-muted">
+          <Text numberOfLines={1} className="text-[13px] text-content-muted">
             {body.origin}
           </Text>
         ) : null}
       </View>
-      <View className="flex-row flex-wrap gap-1.5">
-        {body.ids.length > 0 ? (
-          body.ids.map((id) => (
+      {body.ids.length > 0 ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {body.ids.map((id) => (
             <Pressable
               key={id}
               accessibilityRole="button"
               accessibilityLabel={`${id}, copy`}
+              hitSlop={4}
               onPress={() => void copy(id, 'ID')}
-              className="rounded-md border border-border px-1.5 py-0.5 active:bg-surface-muted">
+              className="rounded-md border border-border px-2 py-1 active:bg-surface-muted">
               <Text className="font-mono text-xs text-content">{id}</Text>
             </Pressable>
-          ))
-        ) : (
-          <Pill label="Unmapped vulnerability" />
-        )}
-      </View>
-      <View className="flex-row gap-3 rounded-xl bg-surface-muted px-3 py-2.5">
-        <Stat label="Target" value={body.target ?? 'Unmapped target'} wide />
-        <Stat label="Evidence" value={String(body.evidence)} />
-        <Stat label="PoC" value={body.poc ? '1' : '0'} />
-      </View>
+          ))}
+        </View>
+      ) : null}
+      {body.target ? (
+        <View className="flex-row gap-2">
+          <Text className="text-[13px] text-content-muted">Target</Text>
+          <Text numberOfLines={1} className="flex-1 text-[13px] text-content">
+            {body.target}
+          </Text>
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+/** An exploit's footer: how much evidence comes with it, and whether that includes a proof of concept. */
+function ExploitFacts({ body, action }: { body: BodyOf<'exploit'>; action?: ReactNode }) {
+  return (
+    <FooterRow action={action}>
+      <Text className="text-[13px] text-content-muted">
+        Evidence <Text className="tabular-nums text-content">{body.evidence}</Text>
+      </Text>
+      <Text className="text-[13px] text-content-muted">
+        PoC <Text className="text-content">{body.poc ? 'Yes' : 'No'}</Text>
+      </Text>
+    </FooterRow>
   );
 }
 
@@ -748,7 +768,7 @@ function Body({ result, terms, reveal }: { result: SearchResult; terms: readonly
     case 'message':
       return <MessageBody body={body} url={result.url} />;
     case 'exploit':
-      return <ExploitBody body={body} date={result.date} />;
+      return <ExploitBody body={body} date={result.date} url={result.url} />;
     default:
       return <ReportBody body={body} />;
   }
@@ -822,7 +842,9 @@ export function ResultCard({
     (body.kind === 'threat' || body.kind === 'credential') && result.date ? formatDate(result.date) : undefined;
   const groups = body.kind === 'threat' ? body.groups : body.kind === 'credential' ? body.credential.groups : undefined;
   const hasRaw = body.kind === 'credential' && !!body.credential.raw;
-  const top = result.tags.length > 0 || (url && result.body.kind !== 'post' && result.body.kind !== 'message');
+  // Exploits have no pills: their link button sits in the body's first row instead of one of its own.
+  const top =
+    body.kind !== 'exploit' && (result.tags.length > 0 || (url && body.kind !== 'post' && body.kind !== 'message'));
 
   const content = (
     <>
@@ -835,14 +857,7 @@ export function ResultCard({
             {topDate ? <Text className="text-xs tabular-nums text-content-muted">{topDate}</Text> : null}
           </View>
           {url && body.kind !== 'post' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Copy source link"
-              hitSlop={12}
-              onPress={() => void copy(url, 'Link')}
-              className="-my-1 -mr-1.5 size-8 items-center justify-center rounded-lg active:bg-surface-muted">
-              <Icon icon={ICONS.link} size={16} tone="muted" />
-            </Pressable>
+            <CopyLinkButton url={url} />
           ) : null}
           {url && body.kind === 'post' ? (
             <Pressable
@@ -860,6 +875,8 @@ export function ResultCard({
       <Body result={result} terms={terms} reveal={reveal} />
       {body.kind === 'post' ? (
         <PostStats meta={result.meta} action={reportAction} />
+      ) : body.kind === 'exploit' ? (
+        <ExploitFacts body={body} action={reportAction} />
       ) : (
         <Footer result={result} action={reportAction} />
       )}

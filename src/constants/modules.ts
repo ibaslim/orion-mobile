@@ -48,7 +48,12 @@ export const MODULES: readonly IntelligenceModule[] = [
     requires: { module: 'social' },
     href: '/module/social',
   },
-  { title: 'Exploit', icon: { sf: 'ladybug', md: 'bug_report' }, requires: { module: 'exploit' } },
+  {
+    title: 'Exploit',
+    icon: { sf: 'ladybug', md: 'bug_report' },
+    requires: { module: 'exploit' },
+    href: '/module/exploit',
+  },
   {
     title: 'Actors and Malware',
     icon: { sf: 'person.crop.circle.badge.exclamationmark', md: 'coronavirus' },

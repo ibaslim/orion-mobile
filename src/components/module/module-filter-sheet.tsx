@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, ScrollView, View } from 'react-native';
 
+import { LookupField } from '@/components/module/lookup-field';
 import { Choices, Group } from '@/components/search/search-filter-sheet';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
@@ -8,16 +9,21 @@ import { FieldError } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import {
   CONTENT_TYPES,
+  EXPLOIT_CHOICES,
+  EXPLOIT_LOOKUPS,
   MATCH_TYPES,
   NO_MODULE_FILTERS,
   SAFE_SEARCH,
   SOCIAL_PLATFORMS,
   THREAT_TYPES,
+  type ExploitField,
+  type ExploitLookup,
   type ModuleFilters,
 } from '@/constants/module-filters';
 import type { ReportModule } from '@/constants/report-modules';
 import { NETWORKS } from '@/constants/search-filters';
-import { moduleFilterChips } from '@/utils/search-filters';
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { moduleFilterChips, withExploitField } from '@/utils/search-filters';
 
 /**
  * A report module's filters, in the shared bottom sheet. Edits stay in the sheet until "Show
@@ -44,7 +50,25 @@ export function ModuleFilterSheet({
   /** "Show results" was pressed with only the first day picked. */
   const [dayMissing, setDayMissing] = useState(false);
 
+  /** The lookup field being typed in, whose suggestions show. */
+  const [lookup, setLookup] = useState<ExploitLookup | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const lookupPositions = useRef(new Map<ExploitLookup, number>());
+  const keyboardHeight = useKeyboardHeight();
+
+  // The sheet gets shorter when the keyboard opens: bring the field back above it, with room for its
+  // suggestions. Modals aren't covered by the app's keyboard-aware scroll views.
+  useEffect(() => {
+    if (!lookup || keyboardHeight === 0) return;
+    const y = lookupPositions.current.get(lookup);
+    if (y !== undefined) scroll.current?.scrollTo({ y, animated: true });
+  }, [lookup, keyboardHeight]);
+
   const showCalendar = (open: boolean) => {
+    if (open) {
+      Keyboard.dismiss();
+      setLookup(null);
+    }
     setCalendarOpen(open);
     setPendingDay(null);
     setDayMissing(false);
@@ -55,11 +79,26 @@ export function ModuleFilterSheet({
     setWasVisible(visible);
     if (visible) {
       setDraft(filters);
+      setLookup(null);
       showCalendar(false);
     }
   }
 
   const set = (next: Partial<ModuleFilters>) => setDraft((current) => ({ ...current, ...next }));
+  const setField = (key: ExploitField, value: string) =>
+    setDraft((current) => ({ ...current, exploit: withExploitField(current.exploit, key, value) }));
+
+  const apply = () => {
+    // Half a range can't be searched, so it is asked for rather than dropped unsaid.
+    if (pendingDay) return setDayMissing(true);
+    Keyboard.dismiss();
+    // Typed values lose their stray spaces only now, so a space can be typed between words.
+    const exploit = EXPLOIT_LOOKUPS.reduce(
+      (fields, { key }) => withExploitField(fields, key, fields[key]?.trim() ?? ''),
+      draft.exploit,
+    );
+    onApply({ ...draft, exploit });
+  };
 
   return (
     <Sheet
@@ -83,13 +122,16 @@ export function ModuleFilterSheet({
               />
             </View>
             <View className="flex-[2]">
-              {/* Half a range can't be searched, so it is asked for rather than dropped unsaid. */}
-              <Button label="Show results" onPress={() => (pendingDay ? setDayMissing(true) : onApply(draft))} />
+              <Button label="Show results" onPress={apply} />
             </View>
           </View>
         </>
       }>
-      <ScrollView contentContainerClassName="gap-6 px-6 pb-2 pt-1">
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerClassName="gap-6 px-6 pb-2 pt-1">
         <Group title="Search by">
           <Choices
             options={module.noSemantic ? MATCH_TYPES.filter(({ value }) => value !== 'semantic') : MATCH_TYPES}
@@ -123,6 +165,36 @@ export function ModuleFilterSheet({
             <Choices options={SOCIAL_PLATFORMS} value={draft.platform} onChange={(platform) => set({ platform })} />
           </Group>
         ) : null}
+        {module.extraFilters.includes('exploit')
+          ? EXPLOIT_CHOICES.map(({ key, title, options }) => (
+              <Group key={key} title={title}>
+                <Choices<string>
+                  options={options}
+                  value={draft.exploit[key] ?? ''}
+                  onChange={(value) => setField(key, value)}
+                />
+              </Group>
+            ))
+          : null}
+        {module.extraFilters.includes('exploit')
+          ? EXPLOIT_LOOKUPS.map(({ key, title, placeholder, capitals }) => (
+              <View key={key} onLayout={(event) => lookupPositions.current.set(key, event.nativeEvent.layout.y)}>
+                <Group title={title}>
+                  <LookupField
+                    field={key}
+                    label={title}
+                    placeholder={placeholder}
+                    capitals={capitals}
+                    value={draft.exploit[key] ?? ''}
+                    open={lookup === key}
+                    onFocus={() => setLookup(key)}
+                    onDone={() => setLookup(null)}
+                    onChange={(value) => setField(key, value)}
+                  />
+                </Group>
+              </View>
+            ))
+          : null}
         {module.extraFilters.includes('contentType') ? (
           <Group title="Content type">
             <Choices

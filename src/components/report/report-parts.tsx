@@ -4,6 +4,7 @@ import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'rea
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
+import { Markdown } from '@/components/ui/markdown';
 import { ICONS } from '@/constants/icons';
 import { toast } from '@/services/toast';
 import type { SymbolIcon } from '@/types/ui';
@@ -119,6 +120,8 @@ export function FactRow({ label, value, link, last }: { label: string; value: st
 export function Metadata({ lists }: { lists: ReportList[] }) {
   const [open, setOpen] = useState(true);
   const [active, setActive] = useState(lists[0]?.key);
+  /** A link in the text, waiting for a yes: its label can say anything, so the address is shown first. */
+  const [link, setLink] = useState<string | null>(null);
   const list = lists.find((item) => item.key === active) ?? lists[0];
   if (!list) return null;
 
@@ -166,7 +169,15 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
           ) : null}
 
           <View className="overflow-hidden rounded-2xl border border-border bg-surface">
-            {list.prose ? (
+            {list.markdown ? (
+              <View className="p-4">
+                <Markdown
+                  source={list.markdown}
+                  onLink={(url) => (canOpen(url) ? setLink(url) : void copy(url, 'Link'))}
+                  onCopyCode={(code) => void copy(code, 'Code')}
+                />
+              </View>
+            ) : list.prose ? (
               <View className="gap-3 p-4">
                 {list.values.map((value, index) => (
                   <Text key={index} selectable className="text-sm leading-6 text-content">
@@ -187,6 +198,18 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
               ))
             )}
           </View>
+          {list.markdown ? (
+            <ConfirmDialog
+              visible={link !== null}
+              onClose={() => setLink(null)}
+              title="Open this link?"
+              message={link ?? undefined}
+              confirmLabel="Open link"
+              onConfirm={() => {
+                if (link) void openLink(link);
+              }}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>

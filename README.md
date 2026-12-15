@@ -1,63 +1,42 @@
 # Orion Intelligence Mobile
 
-The mobile app for Orion Intelligence, for iOS and Android. It is built with [Expo](https://expo.dev) (SDK 58), [Expo Router](https://docs.expo.dev/router/introduction/) and Tailwind via Uniwind, styled to match the Orion web app.
+The iOS and Android companion to the Orion Intelligence web app. It lets security analysts search threat intelligence (leaked credentials, data breaches, marketplaces, social posts, exploits and compromised sites) and read full reports from their phone.
 
-What the app should do, phase by phase, is in [`Orion_Intelligence_Mobile_App_Spec.md`](Orion_Intelligence_Mobile_App_Spec.md).
+## Contents
 
-## Progress
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Scripts](#scripts)
+- [Building an Android APK](#building-an-android-apk)
+- [Project structure](#project-structure)
+- [Architecture](#architecture)
+- [Branding](#branding)
 
-| Phase (spec §2) | Status |
+## Features
+
+- **Search:** IOC search looks up indicators such as domains, emails, IP addresses and usernames in stealer logs and other threat records. Deep Search covers every intelligence module at once. Both have suggestions and filters, and IOC search has a query builder.
+- **Intelligence modules:** General Intelligence, Data Breach, Marketplace, Compromise Monitoring, Social and Exploit, each with its own search and filters.
+- **Reports:** the full record behind a result, with its metadata, formatted raw JSON, and copy, open and share actions.
+- **Authentication:** login with two-factor authentication, signup, email verification, password reset and account recovery.
+- **Account:** password, two-factor authentication and account deletion, plus a light, dark or system theme.
+- **Access control:** modules follow the user's licences, and account settings follow the user's role.
+
+## Tech stack
+
+| Area | Technology |
 |---|---|
-| **1. Authentication & session** | Done, apart from generating a recovery key |
-| **2. Main screen & global search** | Navigation shell done; Home and search not started |
-| **3. Role-based segregation** | Partly: crawler is blocked from signing in; account settings are gated by role |
-| **4. License-based segregation** | Not started |
-| **5. General Intelligence** | Reports list, search, filters and report detail done; entity filters, sorting, export, related reports and comments not started |
-| **6+. Remaining modules** | Data Breach: list, search, filters and report detail done, leak screenshot not started. Marketplace: list, search, filters and report detail done. Compromise Monitoring: sections, list, search, filters and report detail done, takedown requests and typosquatting scan not started. Social: platform sections, list, search, filters and report detail done, thread screenshot not started. Others not started |
-
-### Sign-in and session (spec §3.1–3.7)
-
-- Login, with 2FA when the account has it on, and demo login.
-- Signup, email verification (with resend), forgot / reset password, and account recovery with a recovery key.
-- The session is restored at launch and refreshed before the 30-minute token expires, and again when the app returns to the foreground. Only a 401/403 signs the user out: being offline or a server error never does. Tokens are kept in the Keychain / Keystore (in memory on the web).
-- Form errors from the server appear under the matching field; rate limits lock the form with a countdown.
-- The auth screens share an animated network background. It pauses while an input is focused and the keyboard opens, so the keyboard isn't slowed, then resumes.
-- The 6-digit code field takes typed digits, one-time-code autofill, and a **Paste code** button that accepts codes such as `123 456`.
-
-### Signed-in app
-
-- Five tabs in a floating tab bar: Home, Intelligence, Vault, Notifications and Account. Intelligence, Vault and Notifications are placeholders for now.
-- **Account tab:**
-  - **Profile card:** username, role, status, verification date and licences.
-  - **Account & security** (spec §3.8–3.10):
-
-    | Setting | Endpoint | Roles |
-    |---|---|---|
-    | Update password | `POST /api/update/current/user` | admin, member, analyst, demo |
-    | 2FA: turn on (password, then scan the QR code or open the authenticator link, then a code) or off (password, then a confirmation) | `POST /api/update/current/user` | admin, member, analyst |
-    | Delete account (password, then a confirmation) | `POST /api/account/delete` | member, analyst |
-    | Recovery key | Not wired: its endpoint isn't in the spec | |
-
-    The session payload doesn't say whether 2FA is on, so the app works it out at sign-in (a 2FA challenge means on) and updates it when 2FA is turned on or off here. When it isn't known, it shows as "Not enabled" until the next sign-in.
-  - **Preferences:** theme (light, dark or system, saved on the device and applied before the first screen draws) and profile visibility. Profile visibility is saved on the device only, until there is an endpoint for it.
-  - **About:** app version, Terms of Service and Privacy Policy.
-  - **Sign out**, after a confirmation.
-- **Legal pages:** Terms of Service and Privacy Policy at `/legal/terms` and `/legal/privacy`, reachable signed in or out and linked from every sign-in screen. The text is copied from orionintelligence.org into `src/content/legal.ts`; when the website's "Updated" date changes, copy the new text there too.
-
-### Android
-
-- The yellow autofill highlight on fields is removed (`plugins/with-android-autofill-highlight.js`).
-- Builds are arm64-v8a only (see [Building an Android APK](#building-an-android-apk)).
-
-### Next
-
-- Phase 2: Home with the unified search bar (`/api/search/consolidated`, `/suggest`, `/autocomplete`).
-- The app version on the Account tab is typed in `src/app/(app)/(tabs)/account.tsx`; it should be read from the build instead.
-- The Privacy Policy covers the website and platform but not the mobile app itself; it needs a mobile section before store submission.
+| Framework | [Expo](https://expo.dev) SDK 58, React Native, TypeScript |
+| Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) |
+| Styling | Tailwind CSS v4 via [Uniwind](https://uniwind.dev) |
+| Forms and validation | React Hook Form, Zod |
+| Animation | React Native Reanimated |
+| Secure storage | Expo SecureStore (Keychain / Keystore) |
 
 ## Requirements
 
-- Node.js and npm
+- Node.js 22.13 or newer (an LTS release is recommended) and npm
 - For Android builds: Android Studio with the Android SDK, and **CMake 3.31 or newer** (SDK Manager > SDK Tools > CMake). The default CMake 3.22.1 fails on Windows with `ninja: error: mkdir(...)`.
 - For iOS builds: a Mac with Xcode, or [EAS Build](https://docs.expo.dev/build/introduction/)
 
@@ -78,7 +57,7 @@ What the app should do, phase by phase, is in [`Orion_Intelligence_Mobile_App_Sp
    | Variable | Required | Description |
    |---|---|---|
    | `EXPO_PUBLIC_API_URL` | Yes | Backend origin, without a trailing slash or `/api`. Android emulator: `http://10.0.2.2:<port>`. Physical device: your computer's LAN IP. |
-   | `EXPO_PUBLIC_API_TIMEOUT_MS` | No | Per-request timeout in milliseconds. Default `20000`. |
+   | `EXPO_PUBLIC_API_TIMEOUT_MS` | No | Per-request timeout in milliseconds. Default `180000` (3 minutes). |
 
    The app stops at launch with an error if `EXPO_PUBLIC_API_URL` is missing. These values are built into the app in plain text, so never put secrets here. Restart Metro after changing them.
 
@@ -122,22 +101,34 @@ cd android
 ```
 src/
   app/          Screens and layouts (Expo Router: every file is a route)
-  components/   Shared components. ui/ holds the base fields and dialogs, form/ the React Hook Form
-                wrappers, account/, auth/, legal/ and navigation/ the pieces of those screens
+  components/   UI components: ui/ holds the base components, form/ the form fields, and the other
+                folders the parts of each feature (search, module, report, account, auth, ...)
   config/       Typed, validated environment variables
-  constants/    API endpoints, timings, roles, storage keys, icons, tabs, themes
-  content/      Text kept in the app: the Terms of Service and Privacy Policy
-  hooks/        useSession, useApiForm, the navigation theme, keyboard helpers
-  lib/          Secure storage (Keychain / Keystore) and plain settings files
+  constants/    API endpoints, modules, filters, roles, icons and storage keys
+  content/      Terms of Service and Privacy Policy text
+  hooks/        Session, search, form and theme hooks
+  lib/          Secure storage and plain settings files
   schemas/      Zod schemas for forms
-  services/     API client, session and token refresh, auth, account settings, theme and search
+  services/     API client, session, and the calls for each feature
   types/        Shared TypeScript types
-  utils/        JWT decoding, server form errors
+  utils/        Data mapping, formatting and parsing helpers
   global.css    Tailwind entry and design tokens
-assets/brand/   The logo: the source of every app icon and splash image
-plugins/        Expo config plugins (brand assets, Android build env, Android ABI, autofill highlight)
+assets/         Logo, generated icons and splash images, backgrounds
+plugins/        Expo config plugins (brand assets and Android build settings)
 scripts/        Brand asset generator
 ```
+
+Import with the path aliases `@/` (`src/`) and `@/assets/` (`assets/`), not relative `../` paths.
+
+## Architecture
+
+- **Routing:** signed-in screens live in `src/app/(app)` and sign-in screens in `src/app/(auth)`. The root layout shows one group or the other depending on the session.
+- **API client:** all requests go through `src/services/api`, which adds the access token, handles timeouts and retries, and turns every failure into a typed `ApiError`. Endpoint paths are defined in `src/constants/endpoints.ts`.
+- **Session:** access tokens are kept in the Keychain or Keystore (in memory on the web) and refreshed before they expire. Network and server errors don't sign the user out.
+- **Intelligence modules:** these screens share one component, `src/components/module/module-screen.tsx`, and are configured in `src/constants/report-modules.ts`.
+- **Forms:** forms use the `useApiForm` hook with a Zod schema. Validation errors from the server appear under the matching field.
+- **Theming:** colours are semantic tokens in `src/global.css`, each with a light and a dark value.
+- **Legal text:** `src/content/legal.ts` mirrors the Terms of Service and Privacy Policy on orionintelligence.org and must be updated when they change.
 
 ## Branding
 

@@ -1,4 +1,13 @@
-import { CONTENT_TYPES, MATCH_TYPES, SOCIAL_PLATFORMS, THREAT_TYPES, type ModuleFilters } from '@/constants/module-filters';
+import {
+  CONTENT_TYPES,
+  EXPLOIT_CHOICES,
+  EXPLOIT_LOOKUPS,
+  MATCH_TYPES,
+  SOCIAL_PLATFORMS,
+  THREAT_TYPES,
+  type ExploitField,
+  type ModuleFilters,
+} from '@/constants/module-filters';
 import {
   DATE_RANGES,
   NETWORKS,
@@ -37,6 +46,18 @@ export function filterChips(filters: SearchFilters, mode: SearchMode): FilterChi
   return chips;
 }
 
+/** Exploit's filters with one field set, or taken out when `value` is empty. */
+export function withExploitField(
+  fields: ModuleFilters['exploit'],
+  key: ExploitField,
+  value: string,
+): ModuleFilters['exploit'] {
+  const next = { ...fields };
+  if (value) next[key] = value;
+  else delete next[key];
+  return next;
+}
+
 /** One chip per report module filter in use, each knowing the filters without it. */
 export function moduleFilterChips(filters: ModuleFilters): { id: string; label: string; without: ModuleFilters }[] {
   const { match, network, daterange, contentType, safe, threatType, platform } = filters;
@@ -49,6 +70,20 @@ export function moduleFilterChips(filters: ModuleFilters): { id: string; label: 
   if (contentType !== 'all') add('content', labelOf(CONTENT_TYPES, contentType), { contentType: 'all' });
   if (threatType !== 'all') add('threat', labelOf(THREAT_TYPES, threatType), { threatType: 'all' });
   if (platform !== 'all') add('platform', labelOf(SOCIAL_PLATFORMS, platform), { platform: 'all' });
+  for (const { key, title, options } of EXPLOIT_CHOICES) {
+    const value = filters.exploit[key];
+    // Named, as severity and risk share their values.
+    if (value)
+      add(key, `${title}: ${options.find((option) => option.value === value)?.label ?? value}`, {
+        exploit: withExploitField(filters.exploit, key, ''),
+      });
+  }
+  for (const { key, title, capitals } of EXPLOIT_LOOKUPS) {
+    const value = filters.exploit[key];
+    // "CVE-2024-1" says what it is; a product or tag doesn't.
+    if (value)
+      add(key, capitals ? value : `${title}: ${value}`, { exploit: withExploitField(filters.exploit, key, '') });
+  }
   if (safe !== 'yes') add('safe', 'Safe search off', { safe: 'yes' });
   return chips;
 }

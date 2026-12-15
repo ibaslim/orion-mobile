@@ -22,7 +22,7 @@ export type ReportModule = {
   /** What its records are called in messages, e.g. "No reports". */
   noun: string;
   /** Filters beyond search by, network and creation date, which every one of these modules has. */
-  extraFilters: readonly ('contentType' | 'safe' | 'threatType' | 'platform')[];
+  extraFilters: readonly ('contentType' | 'safe' | 'threatType' | 'platform' | 'exploit')[];
   /** Its sections, as tabs under the search bar (the web's sidebar sub-items), sent as `category`. `all` sends nothing. */
   sections?: readonly { value: string; label: string }[];
   /** The open section is sent as `content` too. */
@@ -124,5 +124,24 @@ export const SOCIAL_MODULE: ReportModule = {
     { value: 'reddit', label: 'Reddit' },
     { value: 'facebook', label: 'Facebook' },
     { value: 'youtube', label: 'YouTube' },
+  ],
+};
+
+/** The web's Exploit pages. They never ask for fewer than 100 results; sections are sent as `category`. */
+export const EXPLOIT_MODULE: ReportModule = {
+  key: 'exploit',
+  title: 'Exploit',
+  endpoint: ENDPOINTS.search.exploit,
+  body: { platform_result_count: 100 },
+  section: 'exploit_model',
+  heading: 'Exploits',
+  placeholder: 'CVE, product or keyword',
+  noun: 'exploits',
+  extraFilters: ['exploit'],
+  sections: [
+    { value: 'all', label: 'All' },
+    { value: 'cve', label: 'CVE' },
+    { value: 'tools', label: 'Tools' },
+    { value: 'zeroday', label: 'Zero-day' },
   ],
 };
