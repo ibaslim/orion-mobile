@@ -33,6 +33,20 @@ export const ENDPOINTS = {
     consolidatedIoc: '/api/search/consolidated/ioc',
     /** Actors & Malware: asked alongside every Deep Search, as the web's consolidated page does. */
     aptIntel: '/api/search/apt-intel',
+    /** POST. General Intelligence, the web's Strategic page. */
+    strategic: '/api/search/strategic',
+    /** POST. Data Breach. */
+    breach: '/api/search/breach',
+    /** POST. Compromise Monitoring. */
+    defacement: '/api/search/defacement',
+    /** POST. Social. */
+    social: '/api/search/social',
+    /** POST. Exploit. */
+    exploit: '/api/search/exploit',
+    /** GET ?field=&q=&limit=. Values for Exploit's CVE, CWE, product and tag filters. */
+    exploitSuggestions: '/api/search/exploit/suggestions',
+    /** POST. Marketplace. */
+    marketplace: '/api/search/marketplace',
     /** POST. IOC lookup in stealer logs: the IOC tab on Home. */
     stealerIoc: '/api/search/stealer/ioc',
   },

@@ -123,7 +123,7 @@ function readPage(response: ConsolidatedSearchResponse, page: number): Map<Searc
 }
 
 /** Keeps the first copy of each result, as pages can overlap. */
-function appendUnique(current: SearchResult[], more: SearchResult[]): SearchResult[] {
+export function appendUnique(current: SearchResult[], more: SearchResult[]): SearchResult[] {
   const seen = new Set(current.map((result) => result.id));
   return [...current, ...more.filter((result) => !seen.has(result.id))];
 }

@@ -4,7 +4,7 @@ export default function IntelligenceTab() {
   return (
     <PlaceholderTab
       title="Intelligence"
-      description="General Intelligence reports and their filters arrive in Phase 5."
+      description="For General Intelligence, open Home and choose it under Deep Search."
     />
   );
 }

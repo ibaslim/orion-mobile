@@ -88,7 +88,7 @@ export type ResultBody =
       title: string;
       risk?: string;
       severity?: Severity;
-      /** "Source / host", as the web app's card shows where it was published. */
+      /** The source's name and site, those known. */
       origin?: string;
       /** CVE ids first, then CWE ids. */
       ids: string[];
@@ -140,9 +140,23 @@ const TITLE_LENGTH = 160;
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.replace(/\s+/g, ' ').trim() : undefined;
 
+/**
+ * Some feeds read UTF-8 as Latin-1, so "itm4n’s" arrives as "itm4nâ" and two invisible control
+ * characters. Only runs holding such a control character are put back: real text never has one.
+ */
+export const repaired = (value: string): string =>
+  value.replace(/[\u00c2-\u00f4][\u0080-\u00bf]{1,3}/g, (run) => {
+    if (!/[\u0080-\u009f]/.test(run)) return run;
+    try {
+      return decodeURIComponent([...run].map((char) => `%${char.charCodeAt(0).toString(16)}`).join(''));
+    } catch {
+      return run;
+    }
+  });
+
 /** Text written for people (titles, content): search highlights (`<em>`) and other markup removed. */
 const prose = (value: unknown): string | undefined =>
-  text(typeof value === 'string' ? value.replace(/<[^>]*>/g, '') : value);
+  text(typeof value === 'string' ? repaired(value.replace(/<[^>]*>/g, '')) : value);
 
 /** A list of strings; a single string counts as a list of one (some sections send either). */
 const list = (value: unknown): string[] => {
@@ -378,13 +392,17 @@ function severity(risk: string): Severity {
   return 'low';
 }
 
-/** Exploits: risk and date, the title, "source / host", CVE/CWE ids, then target, evidence and PoC. */
+/** A field's first value that says something: feeds send "Unknown" for what they don't know. */
+const known = (value: unknown): string | undefined =>
+  list(value).find((item) => !/^(unknown|n\/a|none|-)$/i.test(item.trim()));
+
+/** Exploits: risk and date, the title, source and site, CVE/CWE ids, then target, evidence and PoC. */
 function toExploitResult(raw: RawSearchResult, section: SearchSectionKey, index: number): SearchResult {
   const shared = base(raw, section, index);
-  const risk = text(raw.m_risk) ?? 'Unknown';
+  const risk = known(raw.m_risk);
   const url = text(raw.m_url) ?? text(raw.m_message_sharable_link) ?? list(raw.m_weblink)[0];
-  const source = text(raw.m_name) ?? text(raw.m_sender_name);
-  const code = text(raw.m_code_snippet) !== undefined;
+  const source = prose(known(raw.m_name) ?? known(raw.m_sender_name));
+  const code = list(raw.m_code_snippet).length > 0;
   return {
     ...shared,
     tags: [],
@@ -394,11 +412,13 @@ function toExploitResult(raw: RawSearchResult, section: SearchSectionKey, index:
     body: {
       kind: 'exploit',
       title: clip(prose(raw.m_title) ?? 'Untitled exploit', TITLE_LENGTH),
-      risk: capitalize(risk),
-      severity: severity(risk),
-      origin: [source ?? 'Unknown source', url ? displayUrl(url) : undefined].filter(Boolean).join(' / '),
+      risk: risk && capitalize(risk),
+      severity: risk ? severity(risk) : undefined,
+      // The site alone: the link button copies the whole address.
+      origin: [source, url ? displayUrl(url).split('/')[0] : undefined].filter(Boolean).join(' · ') || undefined,
       ids: [...list(raw.m_cve).slice(0, 4), ...list(raw.m_cwe).slice(0, 3)],
-      target: list(raw.m_product)[0] ?? list(raw.m_platform)[0] ?? list(raw.m_vulnerability)[0] ?? list(raw.m_cve)[0],
+      // Not the CVE, the web's last resort: it is among the ids already.
+      target: known(raw.m_product) ?? known(raw.m_platform) ?? known(raw.m_vulnerability),
       evidence: list(raw.m_file_name).length + list(raw.m_weblink).length + (code ? 1 : 0),
       poc: code,
     },
@@ -847,17 +867,22 @@ function toReportResult(raw: RawSearchResult, section: SearchSectionKey, index: 
   const published = parseDate(raw.m_date);
   const firstSeen = published ? undefined : parseDate(raw.m_creation_date);
   const sectionTag = SECTION_TAGS[section];
+  // The web dates General Intelligence pages by their last crawl, and shows the crawler's status.
+  const generic = section === 'generic_model';
+  const crawled = generic ? parseDate(raw.m_last_crawled_at) : undefined;
   return {
     ...shared,
     tags: shared.tags.length ? shared.tags : sectionTag ? [sectionTag] : [],
     source: text(raw.m_sender_name) ?? text(raw.m_team) ?? text(raw.m_company_name) ?? list(raw.m_domain)[0],
     url,
     meta: defined<Field>([
-      firstSeen
-        ? fact('First Seen', formatDate(firstSeen))
-        : fact('Published on', published ? formatDate(published) : '-'),
+      generic
+        ? fact('Last checked', crawled ? formatDate(crawled) : '-')
+        : firstSeen
+          ? fact('First Seen', formatDate(firstSeen))
+          : fact('Published on', published ? formatDate(published) : '-'),
       fact('Network', shared.network ?? list(raw.m_platform)[0] ?? '-'),
-      fact('Status', status(published)),
+      fact('Status', generic ? capitalize(text(raw.m_crawl_status) ?? 'inactive') : status(published)),
     ]),
     body: {
       kind: 'report',

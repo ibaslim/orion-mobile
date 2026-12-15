@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+
 import type { SearchSectionKey } from '@/types/search';
 import type { SymbolIcon } from '@/types/ui';
 import type { ModuleRequirement } from '@/utils/licenses';
@@ -6,45 +8,59 @@ export type IntelligenceModule = {
   title: string;
   icon: SymbolIcon;
   requires: ModuleRequirement;
+  /** The module's screen, once it is built. */
+  href?: Href;
 };
 
 /**
  * The in-scope modules (spec §6.1), in the spec's order, with what unlocks each (spec §5.2).
  * Out-of-scope modules (§6.2) are never listed.
+ * Entity Lookup and Network Intel are in the spec but left out of the list on purpose.
  */
 export const MODULES: readonly IntelligenceModule[] = [
   {
     title: 'General Intelligence',
     icon: { sf: 'doc.text.magnifyingglass', md: 'article' },
     requires: { module: 'general' },
+    href: '/module/general',
   },
   {
     title: 'Data Breach',
     icon: { sf: 'externaldrive.badge.exclamationmark', md: 'database' },
     requires: { module: 'breach' },
+    href: '/module/breach',
   },
-  { title: 'Marketplace', icon: { sf: 'cart', md: 'storefront' }, requires: { module: 'marketplace' } },
+  {
+    title: 'Marketplace',
+    icon: { sf: 'cart', md: 'storefront' },
+    requires: { module: 'marketplace' },
+    href: '/module/marketplace',
+  },
   {
     title: 'Compromise Monitoring',
     icon: { sf: 'exclamationmark.shield', md: 'gpp_maybe' },
     requires: { module: 'defacement' },
+    href: '/module/compromise',
   },
-  { title: 'Social', icon: { sf: 'bubble.left.and.bubble.right', md: 'forum' }, requires: { module: 'social' } },
-  { title: 'Exploit', icon: { sf: 'ladybug', md: 'bug_report' }, requires: { module: 'exploit' } },
+  {
+    title: 'Social',
+    icon: { sf: 'bubble.left.and.bubble.right', md: 'forum' },
+    requires: { module: 'social' },
+    href: '/module/social',
+  },
+  {
+    title: 'Exploit',
+    icon: { sf: 'ladybug', md: 'bug_report' },
+    requires: { module: 'exploit' },
+    href: '/module/exploit',
+  },
   {
     title: 'Actors and Malware',
     icon: { sf: 'person.crop.circle.badge.exclamationmark', md: 'coronavirus' },
     requires: { flag: 'apt_intel' },
   },
   { title: 'News and Feed', icon: { sf: 'newspaper', md: 'newspaper' }, requires: { module: 'feed' } },
-  {
-    title: 'Entity Lookup',
-    icon: { sf: 'person.text.rectangle', md: 'person_search' },
-    requires: { flag: 'scanning' },
-  },
   { title: 'Stealerlogs', icon: { sf: 'key.horizontal', md: 'key' }, requires: { module: 'stealer_logs' } },
-  // The spec doesn't say which licence unlocks Network Intel yet; only Enterprise is assumed.
-  { title: 'Network Intel', icon: { sf: 'network', md: 'lan' }, requires: 'enterprise' },
 ];
 
 /**

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 const SLIDE_MS = 240;
@@ -8,16 +8,17 @@ export type TabsProps<T extends string> = {
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** For more tabs than fit: each as wide as its label, scrolling sideways to the screen's edges. */
+  scroll?: boolean;
 };
 
 type Box = { x: number; width: number };
 
 /**
  * A row of tabs on a hairline, sharing the width equally, with an underline that slides to the
- * selected one. Use it to switch between views of one screen. Ported from the guardgo app's Tabs
- * (its scrolling mode, for many tabs, isn't needed here yet).
+ * selected one. Use it to switch between views of one screen. Ported from the guardgo app's Tabs.
  */
-export function Tabs<T extends string>({ options, value, onChange }: TabsProps<T>) {
+export function Tabs<T extends string>({ options, value, onChange, scroll = false }: TabsProps<T>) {
   const [boxes, setBoxes] = useState<Partial<Record<T, Box>>>({});
   const placed = useRef(false);
 
@@ -37,8 +38,8 @@ export function Tabs<T extends string>({ options, value, onChange }: TabsProps<T
 
   const underline = useAnimatedStyle(() => ({ width: width.get(), transform: [{ translateX: x.get() }] }));
 
-  return (
-    <View accessibilityRole="tablist" className="flex-row border-b border-border">
+  const row = (
+    <View accessibilityRole="tablist" className={`flex-row ${scroll ? '' : 'border-b border-border'}`}>
       {options.map((option) => {
         const on = option.value === value;
         return (
@@ -57,7 +58,7 @@ export function Tabs<T extends string>({ options, value, onChange }: TabsProps<T
                   : { ...current, [option.value]: { x: left, width: wide } };
               });
             }}
-            className="h-11 flex-1 items-center justify-center active:bg-surface-muted">
+            className={`h-11 items-center justify-center active:bg-surface-muted ${scroll ? 'px-3.5' : 'flex-1'}`}>
             <Text
               numberOfLines={1}
               // The link colour: sky-500 text is too light on a light background.
@@ -68,8 +69,20 @@ export function Tabs<T extends string>({ options, value, onChange }: TabsProps<T
         );
       })}
       {box ? (
-        <Animated.View pointerEvents="none" style={underline} className="absolute -bottom-px left-0 h-0.5 bg-primary" />
+        <Animated.View pointerEvents="none" style={underline} className={`absolute left-0 h-0.5 bg-primary ${scroll ? 'bottom-0' : '-bottom-px'}`} />
       ) : null}
     </View>
+  );
+
+  if (!scroll) return row;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      className="-mx-5 border-b border-border"
+      contentContainerClassName="px-1.5">
+      {row}
+    </ScrollView>
   );
 }

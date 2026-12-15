@@ -7,7 +7,7 @@ import { ChatReportView } from '@/components/report/chat-report-view';
 import { GeneralReportView } from '@/components/report/general-report-view';
 import { getErrorMessage, isApiError } from '@/services/api';
 import { getReport, hasReport, REPORT_LAYOUTS } from '@/services/report';
-import { toChatReport, toGeneralReport, type ChatReport, type GeneralReport } from '@/utils/report';
+import { toChatReport, toCompromiseReport, toGeneralReport, type ChatReport, type GeneralReport } from '@/utils/report';
 
 type State =
   | { status: 'loading' }
@@ -62,7 +62,9 @@ export default function ReportScreen() {
         setState({
           status: 'done',
           report:
-            layout === 'chat' ? { layout, data: toChatReport(raw) } : { layout, data: toGeneralReport(raw, type) },
+            layout === 'chat'
+              ? { layout, data: toChatReport(raw) }
+              : { layout, data: type === 'defacement' ? toCompromiseReport(raw) : toGeneralReport(raw, type) },
         }),
       )
       .catch((error: unknown) => {

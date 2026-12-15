@@ -34,7 +34,7 @@ type SearchFilterSheetProps = {
   onApply: (filters: SearchFilters, query?: string) => void;
 };
 
-function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+export function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <View className="gap-3">
       <View className="gap-0.5">
@@ -47,7 +47,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 }
 
 /** One choice out of a few, as a wrapping row of chips. */
-function Choices<V extends string>({
+export function Choices<V extends string>({
   options,
   value,
   onChange,

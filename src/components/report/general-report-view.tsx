@@ -66,12 +66,12 @@ export function GeneralReportView({ report }: { report: GeneralReport }) {
             <Text className="text-[13px] text-content-muted">Address not available</Text>
           )}
         </View>
-        <ReportActions link={url} json={report.json} what="page" />
+        <ReportActions link={url} json={report.json} what="page" unsafe={report.unsafe} />
       </View>
 
       {report.description ? (
         <TextBlock title="Description" text={report.description} />
-      ) : (
+      ) : report.description === null ? null : (
         <Text className="text-[15px] text-content-muted">No description available</Text>
       )}
       {report.webReference ? <TextBlock title="Web reference" text={report.webReference} /> : null}

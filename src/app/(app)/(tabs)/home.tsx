@@ -1,6 +1,6 @@
 import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Keyboard, Text, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { ModuleList } from '@/components/search/module-list';
 import { RecentSearches } from '@/components/search/recent-searches';
 import { ResultCard, ResultCardPlaceholder } from '@/components/search/result-card';
 import { SearchBar } from '@/components/search/search-bar';
+import { FilterButton } from '@/components/search/filter-button';
 import { IocHeader, resolveIocTab } from '@/components/search/ioc-results';
 import { AllResults, LoadMoreFooter, SectionHeading } from '@/components/search/search-results';
 import { ScrollTopButton } from '@/components/search/scroll-top-button';
@@ -89,27 +90,6 @@ function IocLocked() {
         </Text>
       </View>
     </View>
-  );
-}
-
-/** Opens the open tab's filters. A small count shows how many are set. */
-function FilterButton({ count, onPress }: { count: number; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={count ? `Filters, ${count} set` : 'Filters'}
-      onPress={onPress}
-      className={`size-12 items-center justify-center rounded-xl border active:bg-surface-muted ${count ? 'border-primary bg-field' : 'border-field-border bg-field'}`}>
-      <Icon icon={ICONS.filter} size={20} tone={count ? 'primary' : 'field'} />
-      {count ? (
-        <View
-          pointerEvents="none"
-          accessible={false}
-          className="absolute -right-1.5 -top-1.5 min-w-5 items-center rounded-full bg-primary px-1">
-          <Text className="text-[11px] font-semibold leading-5 tabular-nums text-on-primary">{count}</Text>
-        </View>
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -214,9 +194,13 @@ export default function HomeTab() {
     }
   };
 
-  /** The Stealers row: only the Stealers tab is fetched again. */
+  /**
+   * The Stealers row: only the Stealers tab is fetched again. Choosing it counts as picking Stealers,
+   * so an empty result says so there instead of the open-tab rule switching to Threats.
+   */
   const changeStealerFilter = (stealer: StealerFilter) => {
     if (state.status !== 'done') return;
+    setSelected('stealer_model');
     setFilters((current) => ({ ...current, ioc: { ...current.ioc, stealer } }));
     refineStealers({ ...state.filters, ioc: { ...state.filters.ioc, stealer } }).catch((error: unknown) =>
       toast.failure(errorText(error).message),

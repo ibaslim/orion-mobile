@@ -1,4 +1,14 @@
 import {
+  CONTENT_TYPES,
+  EXPLOIT_CHOICES,
+  EXPLOIT_LOOKUPS,
+  MATCH_TYPES,
+  SOCIAL_PLATFORMS,
+  THREAT_TYPES,
+  type ExploitField,
+  type ModuleFilters,
+} from '@/constants/module-filters';
+import {
   DATE_RANGES,
   NETWORKS,
   NO_FILTERS,
@@ -33,6 +43,48 @@ export function filterChips(filters: SearchFilters, mode: SearchMode): FilterChi
   if (deep.daterange) chips.push({ id: 'range', label: rangeLabel(deep.daterange), without: set({ daterange: '' }) });
   if (deep.platform !== 'all')
     chips.push({ id: 'platform', label: labelOf(PLATFORMS, deep.platform), without: set({ platform: 'all' }) });
+  return chips;
+}
+
+/** Exploit's filters with one field set, or taken out when `value` is empty. */
+export function withExploitField(
+  fields: ModuleFilters['exploit'],
+  key: ExploitField,
+  value: string,
+): ModuleFilters['exploit'] {
+  const next = { ...fields };
+  if (value) next[key] = value;
+  else delete next[key];
+  return next;
+}
+
+/** One chip per report module filter in use, each knowing the filters without it. */
+export function moduleFilterChips(filters: ModuleFilters): { id: string; label: string; without: ModuleFilters }[] {
+  const { match, network, daterange, contentType, safe, threatType, platform } = filters;
+  const chips: { id: string; label: string; without: ModuleFilters }[] = [];
+  const add = (id: string, label: string, reset: Partial<ModuleFilters>) =>
+    chips.push({ id, label, without: { ...filters, ...reset } });
+  if (match !== 'or') add('match', labelOf(MATCH_TYPES, match), { match: 'or' });
+  if (network !== 'all') add('network', labelOf(NETWORKS, network), { network: 'all' });
+  if (daterange) add('range', rangeLabel(daterange), { daterange: '' });
+  if (contentType !== 'all') add('content', labelOf(CONTENT_TYPES, contentType), { contentType: 'all' });
+  if (threatType !== 'all') add('threat', labelOf(THREAT_TYPES, threatType), { threatType: 'all' });
+  if (platform !== 'all') add('platform', labelOf(SOCIAL_PLATFORMS, platform), { platform: 'all' });
+  for (const { key, title, options } of EXPLOIT_CHOICES) {
+    const value = filters.exploit[key];
+    // Named, as severity and risk share their values.
+    if (value)
+      add(key, `${title}: ${options.find((option) => option.value === value)?.label ?? value}`, {
+        exploit: withExploitField(filters.exploit, key, ''),
+      });
+  }
+  for (const { key, title, capitals } of EXPLOIT_LOOKUPS) {
+    const value = filters.exploit[key];
+    // "CVE-2024-1" says what it is; a product or tag doesn't.
+    if (value)
+      add(key, capitals ? value : `${title}: ${value}`, { exploit: withExploitField(filters.exploit, key, '') });
+  }
+  if (safe !== 'yes') add('safe', 'Safe search off', { safe: 'yes' });
   return chips;
 }
 
