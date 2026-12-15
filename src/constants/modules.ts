@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+
 import type { SearchSectionKey } from '@/types/search';
 import type { SymbolIcon } from '@/types/ui';
 import type { ModuleRequirement } from '@/utils/licenses';
@@ -6,6 +8,8 @@ export type IntelligenceModule = {
   title: string;
   icon: SymbolIcon;
   requires: ModuleRequirement;
+  /** The module's screen, once it is built. */
+  href?: Href;
 };
 
 /**
@@ -17,11 +21,13 @@ export const MODULES: readonly IntelligenceModule[] = [
     title: 'General Intelligence',
     icon: { sf: 'doc.text.magnifyingglass', md: 'article' },
     requires: { module: 'general' },
+    href: '/module/general',
   },
   {
     title: 'Data Breach',
     icon: { sf: 'externaldrive.badge.exclamationmark', md: 'database' },
     requires: { module: 'breach' },
+    href: '/module/breach',
   },
   { title: 'Marketplace', icon: { sf: 'cart', md: 'storefront' }, requires: { module: 'marketplace' } },
   {

@@ -1,3 +1,4 @@
+import { CONTENT_TYPES, MATCH_TYPES, type ModuleFilters } from '@/constants/module-filters';
 import {
   DATE_RANGES,
   NETWORKS,
@@ -33,6 +34,20 @@ export function filterChips(filters: SearchFilters, mode: SearchMode): FilterChi
   if (deep.daterange) chips.push({ id: 'range', label: rangeLabel(deep.daterange), without: set({ daterange: '' }) });
   if (deep.platform !== 'all')
     chips.push({ id: 'platform', label: labelOf(PLATFORMS, deep.platform), without: set({ platform: 'all' }) });
+  return chips;
+}
+
+/** One chip per report module filter in use, each knowing the filters without it. */
+export function moduleFilterChips(filters: ModuleFilters): { id: string; label: string; without: ModuleFilters }[] {
+  const { match, network, daterange, contentType, safe } = filters;
+  const chips: { id: string; label: string; without: ModuleFilters }[] = [];
+  const add = (id: string, label: string, reset: Partial<ModuleFilters>) =>
+    chips.push({ id, label, without: { ...filters, ...reset } });
+  if (match !== 'or') add('match', labelOf(MATCH_TYPES, match), { match: 'or' });
+  if (network !== 'all') add('network', labelOf(NETWORKS, network), { network: 'all' });
+  if (daterange) add('range', rangeLabel(daterange), { daterange: '' });
+  if (contentType !== 'all') add('content', labelOf(CONTENT_TYPES, contentType), { contentType: 'all' });
+  if (safe !== 'yes') add('safe', 'Safe search off', { safe: 'yes' });
   return chips;
 }
 

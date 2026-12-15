@@ -21,17 +21,8 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
   );
 }
 
-/** The open tab's filters in use, one chip each; tapping a chip removes that filter. Nothing when none are set. */
-export function ActiveFilters({
-  filters,
-  mode,
-  onChange,
-}: {
-  filters: SearchFilters;
-  mode: SearchMode;
-  onChange: (filters: SearchFilters) => void;
-}) {
-  const chips = filterChips(filters, mode);
+/** Filters in use, one chip each; tapping a chip removes that filter. Nothing when none are set. */
+export function FilterChips({ chips }: { chips: readonly { id: string; label: string; onRemove: () => void }[] }) {
   if (chips.length === 0) return null;
 
   return (
@@ -43,8 +34,29 @@ export function ActiveFilters({
       className="-mx-5"
       contentContainerClassName="gap-2 px-5">
       {chips.map((chip) => (
-        <FilterChip key={chip.id} label={chip.label} onRemove={() => onChange(chip.without)} />
+        <FilterChip key={chip.id} label={chip.label} onRemove={chip.onRemove} />
       ))}
     </ScrollView>
+  );
+}
+
+/** The filters in use on Home's open tab. */
+export function ActiveFilters({
+  filters,
+  mode,
+  onChange,
+}: {
+  filters: SearchFilters;
+  mode: SearchMode;
+  onChange: (filters: SearchFilters) => void;
+}) {
+  return (
+    <FilterChips
+      chips={filterChips(filters, mode).map(({ id, label, without }) => ({
+        id,
+        label,
+        onRemove: () => onChange(without),
+      }))}
+    />
   );
 }

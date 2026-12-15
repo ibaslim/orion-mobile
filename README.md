@@ -12,8 +12,8 @@ What the app should do, phase by phase, is in [`Orion_Intelligence_Mobile_App_Sp
 | **2. Main screen & global search** | Navigation shell done; Home and search not started |
 | **3. Role-based segregation** | Partly: crawler is blocked from signing in; account settings are gated by role |
 | **4. License-based segregation** | Not started |
-| **5. General Intelligence** | Not started |
-| **6+. Remaining modules** | Not started |
+| **5. General Intelligence** | Reports list, search, filters and report detail done; entity filters, sorting, export, related reports and comments not started |
+| **6+. Remaining modules** | Data Breach: list, search, filters and report detail done, leak screenshot not started. Others not started |
 
 ### Sign-in and session (spec §3.1–3.7)
 

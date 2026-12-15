@@ -847,17 +847,22 @@ function toReportResult(raw: RawSearchResult, section: SearchSectionKey, index: 
   const published = parseDate(raw.m_date);
   const firstSeen = published ? undefined : parseDate(raw.m_creation_date);
   const sectionTag = SECTION_TAGS[section];
+  // The web dates General Intelligence pages by their last crawl, and shows the crawler's status.
+  const generic = section === 'generic_model';
+  const crawled = generic ? parseDate(raw.m_last_crawled_at) : undefined;
   return {
     ...shared,
     tags: shared.tags.length ? shared.tags : sectionTag ? [sectionTag] : [],
     source: text(raw.m_sender_name) ?? text(raw.m_team) ?? text(raw.m_company_name) ?? list(raw.m_domain)[0],
     url,
     meta: defined<Field>([
-      firstSeen
-        ? fact('First Seen', formatDate(firstSeen))
-        : fact('Published on', published ? formatDate(published) : '-'),
+      generic
+        ? fact('Last checked', crawled ? formatDate(crawled) : '-')
+        : firstSeen
+          ? fact('First Seen', formatDate(firstSeen))
+          : fact('Published on', published ? formatDate(published) : '-'),
       fact('Network', shared.network ?? list(raw.m_platform)[0] ?? '-'),
-      fact('Status', status(published)),
+      fact('Status', generic ? capitalize(text(raw.m_crawl_status) ?? 'inactive') : status(published)),
     ]),
     body: {
       kind: 'report',

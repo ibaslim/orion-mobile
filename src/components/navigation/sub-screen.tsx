@@ -7,6 +7,25 @@ import { FormScrollView } from '@/components/ui/form-scroll-view';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
 
+/** The back chevron and title. On its own for a screen that scrolls its own list. */
+export function SubScreenHeader({ title }: { title: string }) {
+  return (
+    <View className="flex-row items-center gap-2 px-3 py-2">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        hitSlop={8}
+        onPress={() => router.back()}
+        className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
+        <Icon icon={ICONS.back} size={22} />
+      </Pressable>
+      <Text accessibilityRole="header" className="text-lg font-semibold text-content">
+        {title}
+      </Text>
+    </View>
+  );
+}
+
 /**
  * A screen opened from a tab, with a back chevron and a title. The tab bar is hidden while it is open,
  * so the back chevron is the way out.
@@ -20,19 +39,7 @@ export function SubScreen({ title, children }: { title: string; children: ReactN
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50 dark:bg-slate-950">
-      <View className="flex-row items-center gap-2 px-3 py-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={8}
-          onPress={() => router.back()}
-          className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
-          <Icon icon={ICONS.back} size={22} />
-        </Pressable>
-        <Text accessibilityRole="header" className="text-lg font-semibold text-content">
-          {title}
-        </Text>
-      </View>
+      <SubScreenHeader title={title} />
       {/* Keeps a focused field above the keyboard: several of these screens are forms. */}
       <FormScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 20 }}>
         {children}
