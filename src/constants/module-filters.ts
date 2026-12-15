@@ -58,6 +58,39 @@ export const THREAT_TYPES = [
 
 export type ThreatType = (typeof THREAT_TYPES)[number]['value'];
 
+/** The web's Social "Platform" (SOCIAL_PLATFORM_FILTER), sent as `platform`. `all` sends nothing. */
+export const SOCIAL_PLATFORMS = [
+  { value: 'all', label: 'All' },
+  { value: 'telegram', label: 'Telegram' },
+  { value: 'forum', label: 'Forum' },
+  { value: 'blogger', label: 'Blogger' },
+  { value: 'bluesky', label: 'Bluesky' },
+  { value: 'devto', label: 'Dev.to' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'habr', label: 'Habr' },
+  { value: 'hackernoon', label: 'HackerNoon' },
+  { value: 'hashnode', label: 'Hashnode' },
+  { value: 'mastodon', label: 'Mastodon' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'microblog', label: 'Micro.blog' },
+  { value: 'misskey', label: 'Misskey' },
+  { value: 'nostr', label: 'Nostr' },
+  { value: 'pastebin', label: 'Pastebin' },
+  { value: 'pleroma', label: 'Pleroma' },
+  { value: 'primal', label: 'Primal' },
+  { value: 'reddit', label: 'Reddit' },
+  { value: 'stackoverflow', label: 'Stack Overflow' },
+  { value: 'substack', label: 'Substack' },
+  { value: 'gettr', label: 'Gettr' },
+  { value: 'pinterest', label: 'Pinterest' },
+  { value: 'plurk', label: 'Plurk' },
+  { value: 'threads', label: 'Threads' },
+  { value: 'twitter', label: 'Twitter' },
+  { value: 'youtube', label: 'YouTube' },
+] as const;
+
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number]['value'];
+
 export type ModuleFilters = {
   /** The module's open tab (`ReportModule.sections`). Not in the filter sheet, so it has no chip. */
   section: string;
@@ -68,6 +101,7 @@ export type ModuleFilters = {
   contentType: ContentType;
   safe: SafeSearch;
   threatType: ThreatType;
+  platform: SocialPlatform;
 };
 
 export const NO_MODULE_FILTERS: ModuleFilters = {
@@ -78,4 +112,5 @@ export const NO_MODULE_FILTERS: ModuleFilters = {
   contentType: 'all',
   safe: 'yes',
   threatType: 'all',
+  platform: 'all',
 };

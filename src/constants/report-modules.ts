@@ -14,13 +14,15 @@ export type ReportModule = {
   body: Readonly<Record<string, string | number>>;
   /** Which card and report its records use. */
   section: SearchSectionKey;
+  /** Other kinds its records may be, by their `rank_index`; each then uses its own card and report. */
+  recordSections?: readonly SearchSectionKey[];
   /** The list's heading before a search. */
   heading: string;
   placeholder: string;
   /** What its records are called in messages, e.g. "No reports". */
   noun: string;
   /** Filters beyond search by, network and creation date, which every one of these modules has. */
-  extraFilters: readonly ('contentType' | 'safe' | 'threatType')[];
+  extraFilters: readonly ('contentType' | 'safe' | 'threatType' | 'platform')[];
   /** Its sections, as tabs under the search bar (the web's sidebar sub-items), sent as `category`. `all` sends nothing. */
   sections?: readonly { value: string; label: string }[];
   /** The open section is sent as `content` too. */
@@ -95,4 +97,32 @@ export const COMPROMISE_MODULE: ReportModule = {
   sectionIsContent: true,
   noSemantic: true,
   newestFirst: true,
+};
+
+/**
+ * The web's Social pages: posts from social networks, forums and paste sites, and Telegram messages
+ * (`chat_model` records, which keep their own card and report). Its sections are sent as `category`;
+ * the platform filter covers more platforms and is offered on All only.
+ */
+export const SOCIAL_MODULE: ReportModule = {
+  key: 'social',
+  title: 'Social',
+  endpoint: ENDPOINTS.search.social,
+  body: {},
+  section: 'social_model',
+  recordSections: ['chat_model'],
+  heading: 'Posts',
+  placeholder: 'Keyword, username or channel',
+  noun: 'posts',
+  extraFilters: ['platform'],
+  sections: [
+    { value: 'all', label: 'All' },
+    { value: 'twitter', label: 'Twitter' },
+    { value: 'mastodon', label: 'Mastodon' },
+    { value: 'pastebin', label: 'Pastebin' },
+    { value: 'forum', label: 'Forum' },
+    { value: 'reddit', label: 'Reddit' },
+    { value: 'facebook', label: 'Facebook' },
+    { value: 'youtube', label: 'YouTube' },
+  ],
 };

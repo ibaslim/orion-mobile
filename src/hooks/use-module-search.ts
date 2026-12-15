@@ -6,6 +6,7 @@ import { appendUnique } from '@/hooks/use-consolidated-search';
 import { isApiError } from '@/services/api';
 import { searchModule } from '@/services/module-search';
 import { readCachedSearch, saveCachedSearch } from '@/services/search-cache';
+import type { RawSearchResult } from '@/types/search';
 import { toSearchResult, type SearchResult } from '@/utils/search-results';
 
 /** What is being searched. `fresh` asks the server even when the answer is saved. */
@@ -19,6 +20,10 @@ type Answer = { input: Input } & ({ status: 'done'; data: Page } | { status: 'er
 const cacheKey = (module: ReportModule, { query, filters }: Input) =>
   JSON.stringify(['module', module.key, query.toLowerCase(), filters]);
 
+/** The record's own kind when the module mixes several, else the module's. */
+const sectionOf = (module: ReportModule, record: RawSearchResult) =>
+  module.recordSections?.find((section) => section === record.rank_index) ?? module.section;
+
 async function fetchPage(
   module: ReportModule,
   { query, filters }: Input,
@@ -31,7 +36,7 @@ async function fetchPage(
   const pageCount = Math.max(page, Math.ceil(Number(response.Page_Count)) || 1);
   const results = appendUnique(
     [],
-    raw.map((record, index) => toSearchResult(record, module.section, (page - 1) * 100_000 + index)),
+    raw.map((record, index) => toSearchResult(record, sectionOf(module, record), (page - 1) * 100_000 + index)),
   );
   if (module.newestFirst) results.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
   return {

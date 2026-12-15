@@ -80,8 +80,9 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
           <Tabs
             options={module.sections}
             value={filters.section}
-            // A section is a threat type of its own, so that filter doesn't carry over.
-            onChange={(next) => run(text.trim(), { ...filters, section: next, threatType: 'all' })}
+            scroll={module.sections.length > 4}
+            // A section is a threat type or platform of its own, so those filters don't carry over.
+            onChange={(next) => run(text.trim(), { ...filters, section: next, threatType: 'all', platform: 'all' })}
           />
         ) : null}
         <FilterChips

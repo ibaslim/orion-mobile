@@ -39,8 +39,12 @@ export function canOpen(url: string): boolean {
 const VALUE_PREVIEW = 1_500;
 const preview = (value: string) => (value.length > VALUE_PREVIEW ? `${value.slice(0, VALUE_PREVIEW)}…` : value);
 
-/** The raw record is cut here on screen (copying gives it whole): a long one slows the view down. */
-const JSON_PREVIEW = 20_000;
+/** The raw record's lines drawn at a time: a long one all at once slows the view down. */
+const JSON_LINES = 150;
+/** A raw value is cut here on screen (copying gives it whole). */
+const JSON_VALUE_PREVIEW = 600;
+/** Indent per level, in points. */
+const JSON_INDENT = 12;
 
 export function Pill({ label }: { label: string }) {
   return (
@@ -189,10 +193,74 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
   );
 }
 
-/** The record as the server sent it, closed until asked for, with a copy button. */
+/** The colour of a JSON value, by its type. Brackets are muted. */
+function jsonTone(value: string): string {
+  if (value.startsWith('"')) return 'text-emerald-700 dark:text-emerald-400';
+  if (/^[[\]{}]/.test(value)) return 'text-content-muted';
+  return 'text-amber-700 dark:text-amber-400';
+}
+
+/** One line of indented JSON. The indent is padding, so a long value wraps under itself. */
+function JsonLine({ line }: { line: string }) {
+  const [, indent = '', key = '', rest = ''] = /^( *)("[^"\\]*": )?([^]*)$/.exec(line) ?? [];
+  const comma = rest.endsWith(',');
+  const value = comma ? rest.slice(0, -1) : rest;
+  const cut = value.length > JSON_VALUE_PREVIEW;
+  return (
+    <View style={{ paddingLeft: (indent.length / 2) * JSON_INDENT }}>
+      <Text selectable className="font-mono text-xs leading-5 text-content-muted">
+        {key ? <Text className="text-sky-700 dark:text-sky-400">{key.slice(0, -2)}</Text> : null}
+        {key ? ': ' : null}
+        <Text className={jsonTone(value)}>{cut ? `${value.slice(0, JSON_VALUE_PREVIEW)}…"` : value}</Text>
+        {comma ? ',' : null}
+      </Text>
+    </View>
+  );
+}
+
+/** Indented JSON (`JSON.stringify` with 2 spaces), coloured, with more lines drawn on request. */
+function JsonView({ json }: { json: string }) {
+  const [shown, setShown] = useState(JSON_LINES);
+  const lines = json.split('\n');
+  const left = lines.length - shown;
+  const shortened = lines.slice(0, shown).some((line) => line.length > JSON_VALUE_PREVIEW);
+  return (
+    <View className="gap-3 rounded-2xl border border-border bg-surface-muted p-4">
+      {/* Level with the first line, which is only a bracket. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Copy JSON"
+        accessibilityHint="Copies the whole record"
+        hitSlop={14}
+        onPress={() => void copy(json, 'Report JSON')}
+        className="absolute right-4 top-4 z-10 active:opacity-60">
+        <Icon icon={ICONS.copy} size={16} tone="muted" />
+      </Pressable>
+      <View>
+        {lines.slice(0, shown).map((line, index) => (
+          <JsonLine key={index} line={line} />
+        ))}
+      </View>
+      {left > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShown((count) => count + JSON_LINES)}
+          className="h-10 items-center justify-center rounded-xl border border-border bg-surface active:opacity-60">
+          <Text className="text-[13px] font-medium text-content">
+            {`Show more (${left} ${left === 1 ? 'line' : 'lines'} left)`}
+          </Text>
+        </Pressable>
+      ) : null}
+      {shortened ? (
+        <Text className="text-xs text-content-muted">Long values are cut short here. Copy JSON gives the whole record.</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** The record as the server sent it, closed until asked for. */
 export function RawRecord({ json }: { json: string }) {
   const [open, setOpen] = useState(false);
-  const cut = json.length > JSON_PREVIEW;
   return (
     <View className="gap-3">
       <Pressable
@@ -207,16 +275,7 @@ export function RawRecord({ json }: { json: string }) {
           <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
         </View>
       </Pressable>
-      {open ? (
-        <View className="gap-2 rounded-2xl border border-border bg-surface-muted p-4">
-          <Text selectable className="font-mono text-xs leading-5 text-content">
-            {cut ? `${json.slice(0, JSON_PREVIEW)}\n…` : json}
-          </Text>
-          {cut ? (
-            <Text className="text-xs text-content-muted">Cut short here. Copy it to get the whole record.</Text>
-          ) : null}
-        </View>
-      ) : null}
+      {open ? <JsonView json={json} /> : null}
     </View>
   );
 }
@@ -240,7 +299,7 @@ export async function openLink(link: string) {
   }
 }
 
-/** Share, Open and Copy JSON, under a report's title. Opening an `unsafe` link asks first. */
+/** Copy JSON, Open and Share, under a report's title. Opening an `unsafe` link asks first. */
 export function ReportActions({
   link,
   json,
@@ -255,14 +314,12 @@ export function ReportActions({
   const [asking, setAsking] = useState(false);
   return (
     <View className="flex-row gap-2">
-      {link ? (
-        <Action
-          icon={ICONS.share}
-          label="Share"
-          hint={`Shares the ${what} link`}
-          onPress={() => void shareLink(link)}
-        />
-      ) : null}
+      <Action
+        icon={ICONS.code}
+        label="Copy JSON"
+        hint="Copies the whole record"
+        onPress={() => void copy(json, 'Report JSON')}
+      />
       {link ? (
         <Action
           icon={ICONS.openExternal}
@@ -271,12 +328,14 @@ export function ReportActions({
           onPress={() => (unsafe && canOpen(link) ? setAsking(true) : void openLink(link))}
         />
       ) : null}
-      <Action
-        icon={ICONS.code}
-        label="Copy JSON"
-        hint="Copies the whole record"
-        onPress={() => void copy(json, 'Report JSON')}
-      />
+      {link ? (
+        <Action
+          icon={ICONS.share}
+          label="Share"
+          hint={`Shares the ${what} link`}
+          onPress={() => void shareLink(link)}
+        />
+      ) : null}
       {link && unsafe ? (
         <ConfirmDialog
           visible={asking}

@@ -194,9 +194,13 @@ export default function HomeTab() {
     }
   };
 
-  /** The Stealers row: only the Stealers tab is fetched again. */
+  /**
+   * The Stealers row: only the Stealers tab is fetched again. Choosing it counts as picking Stealers,
+   * so an empty result says so there instead of the open-tab rule switching to Threats.
+   */
   const changeStealerFilter = (stealer: StealerFilter) => {
     if (state.status !== 'done') return;
+    setSelected('stealer_model');
     setFilters((current) => ({ ...current, ioc: { ...current.ioc, stealer } }));
     refineStealers({ ...state.filters, ioc: { ...state.filters.ioc, stealer } }).catch((error: unknown) =>
       toast.failure(errorText(error).message),

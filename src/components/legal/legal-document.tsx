@@ -10,6 +10,11 @@ import type { SymbolIcon } from '@/types/ui';
 
 const LINK = 'font-medium text-sky-700 dark:text-sky-400';
 const BODY = 'text-[15px] leading-6 text-content';
+/**
+ * Paragraphs are justified, with hyphenation on Android so the narrow column doesn't open wide gaps
+ * between words. Short lines (contact rows, headings) stay left-aligned.
+ */
+const PROSE = { style: { textAlign: 'justify' }, android_hyphenationFrequency: 'full' } as const;
 
 /** App routes start with "/"; everything else (https:, mailto:) opens outside the app. */
 async function follow(href: string) {
@@ -28,7 +33,7 @@ async function follow(href: string) {
 function RichText({ text, lead, className = BODY }: { text: LegalText; lead?: string; className?: string }) {
   const parts = typeof text === 'string' ? [text] : text;
   return (
-    <Text className={className}>
+    <Text {...PROSE} className={className}>
       {lead ? <Text className="font-semibold">{`${lead} `}</Text> : null}
       {parts.map((part, i) =>
         typeof part === 'string' ? (
@@ -87,7 +92,7 @@ function Block({ block }: { block: LegalBlock }) {
           {block.items.map((item) => (
             <View key={item.term} className="gap-1">
               <Text className="text-[15px] font-semibold text-content">{item.term}</Text>
-              <Text className={BODY}>{item.text}</Text>
+              <Text {...PROSE} className={BODY}>{item.text}</Text>
             </View>
           ))}
         </View>
@@ -144,7 +149,7 @@ export function LegalDocument({ document }: { document: LegalDocumentData }) {
             <View className="pt-0.5">
               <Icon icon={ICONS.check} size={18} tone="muted" />
             </View>
-            <Text className={`flex-1 ${BODY}`}>{line}</Text>
+            <Text {...PROSE} className={`flex-1 ${BODY}`}>{line}</Text>
           </View>
         ))}
       </View>

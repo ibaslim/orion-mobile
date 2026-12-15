@@ -11,6 +11,7 @@ import {
   MATCH_TYPES,
   NO_MODULE_FILTERS,
   SAFE_SEARCH,
+  SOCIAL_PLATFORMS,
   THREAT_TYPES,
   type ModuleFilters,
 } from '@/constants/module-filters';
@@ -115,6 +116,11 @@ export function ModuleFilterSheet({
         {module.extraFilters.includes('threatType') && draft.section === 'all' ? (
           <Group title="Threat type">
             <Choices options={THREAT_TYPES} value={draft.threatType} onChange={(threatType) => set({ threatType })} />
+          </Group>
+        ) : null}
+        {module.extraFilters.includes('platform') && draft.section === 'all' ? (
+          <Group title="Platform">
+            <Choices options={SOCIAL_PLATFORMS} value={draft.platform} onChange={(platform) => set({ platform })} />
           </Group>
         ) : null}
         {module.extraFilters.includes('contentType') ? (

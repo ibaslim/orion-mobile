@@ -24,6 +24,7 @@ export function searchModule(
       ...(filters.threatType !== 'all' ? { content: filters.threatType } : {}),
       ...(filters.section !== 'all' ? { category: filters.section } : {}),
       ...(filters.section !== 'all' && module.sectionIsContent ? { content: filters.section } : {}),
+      ...(filters.platform !== 'all' ? { platform: filters.platform } : {}),
       matchtype: filters.match,
       must: true,
       entity_filter: {},

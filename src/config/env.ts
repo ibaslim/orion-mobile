@@ -41,5 +41,5 @@ export const env = Object.freeze({
   /** Backend origin without a trailing slash, e.g. `https://api.example.com`. Paths include `/api`. */
   apiUrl: parseUrl('EXPO_PUBLIC_API_URL', required('EXPO_PUBLIC_API_URL', process.env.EXPO_PUBLIC_API_URL)),
   /** Per-request timeout in milliseconds. */
-  apiTimeoutMs: parsePositiveInt('EXPO_PUBLIC_API_TIMEOUT_MS', process.env.EXPO_PUBLIC_API_TIMEOUT_MS, 20_000),
+  apiTimeoutMs: parsePositiveInt('EXPO_PUBLIC_API_TIMEOUT_MS', process.env.EXPO_PUBLIC_API_TIMEOUT_MS, 180_000),
 });
