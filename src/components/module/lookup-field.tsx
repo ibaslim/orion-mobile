@@ -2,7 +2,7 @@ import { Keyboard, Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
-import type { ExploitLookup } from '@/constants/module-filters';
+import type { FieldLookup } from '@/constants/module-filters';
 import { ICONS } from '@/constants/icons';
 import { useFieldSuggestions } from '@/hooks/use-field-suggestions';
 
@@ -12,21 +12,14 @@ import { useFieldSuggestions } from '@/hooks/use-field-suggestions';
  * the suggestions can't load.
  */
 export function LookupField({
-  field,
-  label,
-  placeholder,
-  capitals = false,
+  lookup,
   value,
   open,
   onFocus,
   onDone,
   onChange,
 }: {
-  field: ExploitLookup;
-  label: string;
-  placeholder: string;
-  /** The values are ids in capitals (CVE, CWE). */
-  capitals?: boolean;
+  lookup: FieldLookup;
   value: string;
   /** Whether this field's suggestions are showing: one field at a time. */
   open: boolean;
@@ -34,7 +27,8 @@ export function LookupField({
   onDone: () => void;
   onChange: (value: string) => void;
 }) {
-  const suggestions = useFieldSuggestions(field, value, open).filter((item) => item !== value.trim());
+  const { title: label, placeholder, capitals } = lookup;
+  const suggestions = useFieldSuggestions(lookup, value, open).filter((item) => item !== value.trim());
 
   return (
     <View className="gap-2">

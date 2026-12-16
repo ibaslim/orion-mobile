@@ -58,9 +58,20 @@ export const MODULES: readonly IntelligenceModule[] = [
     title: 'Actors and Malware',
     icon: { sf: 'person.crop.circle.badge.exclamationmark', md: 'coronavirus' },
     requires: { flag: 'apt_intel' },
+    href: '/module/actors',
   },
-  { title: 'News and Feed', icon: { sf: 'newspaper', md: 'newspaper' }, requires: { module: 'feed' } },
-  { title: 'Stealerlogs', icon: { sf: 'key.horizontal', md: 'key' }, requires: { module: 'stealer_logs' } },
+  {
+    title: 'News and Feed',
+    icon: { sf: 'newspaper', md: 'newspaper' },
+    requires: { module: 'feed' },
+    href: '/module/feed',
+  },
+  {
+    title: 'Stealerlogs',
+    icon: { sf: 'key.horizontal', md: 'key' },
+    requires: { module: 'stealer_logs' },
+    href: '/module/stealerlogs',
+  },
 ];
 
 /**

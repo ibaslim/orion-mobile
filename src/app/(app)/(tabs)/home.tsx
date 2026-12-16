@@ -1,7 +1,6 @@
 import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, Text, View, useWindowDimensions } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { FlatList, Keyboard, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LICENSE_LABELS } from '@/components/account/account-card';
@@ -24,6 +23,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { ICONS } from '@/constants/icons';
 import { NO_FILTERS, type SearchFilters, type StealerFilter } from '@/constants/search-filters';
 import { useConsolidatedSearch } from '@/hooks/use-consolidated-search';
+import { useResultWindow } from '@/hooks/use-result-window';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
 import { useSession } from '@/hooks/use-session';
 import { useThreatScans } from '@/hooks/use-threat-scans';
@@ -36,15 +36,6 @@ import type { SearchSectionKey } from '@/types/search';
 import { filterCount } from '@/utils/search-filters';
 import { searchTerms, type SearchResult } from '@/utils/search-results';
 import { isUnlocked, licenseThatUnlocks, type ModuleRequirement } from '@/utils/licenses';
-
-/** Cards added (or dropped) at a time as the list scrolls. */
-const REVEAL_STEP = 40;
-/**
- * The most cards the list holds at once. Scrolling down past it drops cards from the top, and
- * scrolling back up brings them back (from memory) and drops cards from the bottom, so scrolling
- * deep into thousands of results stays as light as the first screens.
- */
-const MAX_WINDOW = 120;
 
 const keyOf = (result: SearchResult) => result.id;
 // Defined once, so a change elsewhere on Home doesn't redraw every card on screen.
@@ -209,11 +200,6 @@ export default function HomeTab() {
 
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
   const insets = useSafeAreaInsets();
-  const { height: screenHeight } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
-  const list = useRef<FlatList<SearchResult>>(null);
-  // The back-to-top button shows once the list is about two screens down.
-  const [scrolledDown, setScrolledDown] = useState(false);
   const sections = state.status === 'done' ? state.sections : [];
   // What was searched, so Threats cards can mark the values that matched it.
   const terms = state.status === 'done' ? searchTerms(state.query) : [];
@@ -232,61 +218,16 @@ export default function HomeTab() {
 
   // The stored cards are drawn a few dozen at a time; a new search, tab or row starts again at the top.
   const listKey = state.status === 'done' && listed ? `${searchKey(state.mode, state.query, state.filters)}|${listed.key}` : '';
-  // The slice of stored cards in the list: [start, end). A new search, tab or row starts at the top.
-  const [range, setRange] = useState({ key: listKey, start: 0, end: REVEAL_STEP });
-  if (range.key !== listKey) setRange({ key: listKey, start: 0, end: REVEAL_STEP });
-  const current = range.key === listKey ? range : { start: 0, end: REVEAL_STEP };
-  const end = Math.min(current.end, stored.length);
-  const start = Math.min(current.start, Math.max(end - 1, 0));
-  const rows = stored.slice(start, end);
-  const moreStored = end < stored.length;
-
-  /** Near the top while cards were dropped from it: bring them back, dropping the far end of the list. */
-  const loadEarlier = () => {
-    if (start === 0) return;
-    const nextStart = Math.max(start - REVEAL_STEP, 0);
-    setRange({ key: listKey, start: nextStart, end: Math.min(end, nextStart + MAX_WINDOW) });
-  };
-
-  /** The next REVEAL_STEP stored cards into the list, dropping from the top past MAX_WINDOW. */
-  const showNextStored = () => {
-    const nextEnd = Math.min(end + REVEAL_STEP, stored.length);
-    setRange({ key: listKey, start: Math.max(start, nextEnd - MAX_WINDOW), end: nextEnd });
-  };
-
-  /** Near the end of the list: draw more of what is stored, else fetch the server's next page. */
-  const loadNext = ({ retry = false } = {}) => {
-    if (!listed || (moreFailed && !retry)) return;
-    if (moreStored) {
-      showNextStored();
-    } else if (listed.hasMore && loadingMore === null && !refining) {
-      void showMore(listed.key);
-    }
-  };
-
-  /**
-   * Whether the bottom of the list is within a screen of view, worked out from the scroll itself.
-   * The list's own onEndReached isn't enough: Android doesn't always send it while the list holds
-   * its position, and it never comes again when a page arrives while you already sit at the end,
-   * which left the skeletons up with no request behind them.
-   */
-  const scrollMetrics = useRef({ offset: 0, viewport: 0, content: 0 });
-  const [nearEnd, setNearEnd] = useState(false);
-  const measureEnd = () => {
-    const { offset, viewport, content } = scrollMetrics.current;
-    const near = viewport > 0 && content - offset - viewport < viewport;
-    if (near !== nearEnd) setNearEnd(near);
-  };
-
-  // Near the end: keep adding cards, from memory or the server, whenever something changes (a page
-  // arriving, a fetch finishing, a failure cleared), until the list is longer than the screen.
-  // Next frame, so the cards just added are laid out (and measured) first.
-  useEffect(() => {
-    if (!nearEnd) return;
-    const frame = requestAnimationFrame(() => loadNext());
-    return () => cancelAnimationFrame(frame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nearEnd, stored.length, end, loadingMore, listed?.hasMore, moreFailed, refining]);
+  const { list, rows, shown, moreStored, scrolledDown, loadNext, scrollToTop, listProps } = useResultWindow({
+    listKey,
+    stored,
+    hasMore: listed?.hasMore ?? false,
+    busy: loadingMore !== null || refining,
+    failed: moreFailed,
+    onFetch: () => {
+      if (listed) void showMore(listed.key);
+    },
+  });
 
   const header = (
     <View className="gap-5 pb-3">
@@ -384,30 +325,9 @@ export default function HomeTab() {
       <FlatList
         ref={list}
         data={rows}
-        onContentSizeChange={(_, height) => {
-          scrollMetrics.current.content = height;
-          measureEnd();
-        }}
-        onLayout={(event) => {
-          scrollMetrics.current.viewport = event.nativeEvent.layout.height;
-          measureEnd();
-        }}
-        onScroll={(event) => {
-          const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
-          scrollMetrics.current = { offset: contentOffset.y, viewport: layoutMeasurement.height, content: contentSize.height };
-          measureEnd();
-          const down = event.nativeEvent.contentOffset.y > screenHeight * 1.5;
-          // Only crossing the line re-renders, not every scroll event.
-          if (down !== scrolledDown) setScrolledDown(down);
-        }}
-        scrollEventThrottle={100}
+        {...listProps}
         keyExtractor={keyOf}
         renderItem={({ item }) => <ResultCard result={item} terms={terms} />}
-        onStartReached={loadEarlier}
-        onStartReachedThreshold={1}
-        // Cards added or dropped above the screen don't move what you're looking at.
-        // On only once scrolled down (before any card is dropped), so new searches still open at the top.
-        maintainVisibleContentPosition={scrolledDown || start > 0 ? { minIndexForVisible: 0 } : undefined}
         ItemSeparatorComponent={RowGap}
         ListHeaderComponent={header}
         ListFooterComponent={
@@ -415,7 +335,7 @@ export default function HomeTab() {
             <View className="pt-3">
               <LoadMoreFooter
                 section={listed}
-                shown={end}
+                shown={shown}
                 hasMore={moreStored || listed.hasMore}
                 failed={moreFailed}
                 onRetry={() => loadNext({ retry: true })}
@@ -423,7 +343,6 @@ export default function HomeTab() {
             </View>
           ) : undefined
         }
-        onEndReached={() => loadNext()}
         // Pull down to search again past the saved answer.
         refreshing={false}
         onRefresh={
@@ -434,12 +353,6 @@ export default function HomeTab() {
               }
             : undefined
         }
-        onEndReachedThreshold={0.6}
-        // Only cards near the screen are kept drawn.
-        initialNumToRender={6}
-        maxToRenderPerBatch={8}
-        windowSize={7}
-        removeClippedSubviews
         // Taps on results and buttons work while the keyboard is up; dragging the list closes it.
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -449,15 +362,7 @@ export default function HomeTab() {
       <ScrollTopButton
         visible={scrolledDown}
         bottom={tabBarHeight + 16}
-        onPress={() => {
-          // Cards dropped from the top come back first, so the top of the list is really the top.
-          if (start > 0) {
-            setRange({ key: listKey, start: 0, end: REVEAL_STEP });
-            requestAnimationFrame(() => list.current?.scrollToOffset({ offset: 0, animated: false }));
-          } else {
-            list.current?.scrollToOffset({ offset: 0, animated: !reduceMotion });
-          }
-        }}
+        onPress={scrollToTop}
       />
 
       <SearchFilterSheet

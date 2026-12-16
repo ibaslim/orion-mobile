@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, ScrollView, Text, View } from 'react-native';
 
 import { IocQueryBuilder } from '@/components/search/ioc-query-builder';
@@ -7,7 +7,17 @@ import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { FieldError } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
-import { NETWORKS, PLATFORMS, type DeepFilters, type IocFilters, type SearchFilters } from '@/constants/search-filters';
+import { TextField } from '@/components/ui/text-field';
+import {
+  NETWORKS,
+  PASSWORD_CHARACTERS,
+  PLATFORMS,
+  type DeepFilters,
+  type IocFilters,
+  type PasswordScheme,
+  type SearchFilters,
+} from '@/constants/search-filters';
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import type { SearchMode } from '@/services/search';
 import {
   buildIocQuery,
@@ -24,6 +34,10 @@ type SearchFilterSheetProps = {
   /** The tab the sheet filters; the other tab's filters are kept as they are. */
   mode: SearchMode;
   filters: SearchFilters;
+  /** The sheet's name, when it isn't the tab's. */
+  title?: string;
+  /** IOC: also offer the web's Password Scheme Filter (the Stealerlogs screen). */
+  passwordScheme?: boolean;
   /** The search text in use: a field query opens the IOC builder on its rows. */
   query: string;
   onClose: () => void;
@@ -97,6 +111,61 @@ function IocSections({
   );
 }
 
+/** The longest password length that can be asked for, in digits. */
+const LENGTH_DIGITS = 3;
+
+/** A length as typed: digits only, and none (or 0) for no limit. */
+const toLength = (text: string) => Number(text.replace(/\D/g, '')) || null;
+
+const lengthsCross = ({ minLength, maxLength }: PasswordScheme) =>
+  minLength !== null && maxLength !== null && minLength > maxLength;
+
+/** The web's Password Scheme Filter: a length range, and the kinds of character the password must have. */
+function PasswordSection({
+  scheme,
+  onChange,
+  onFocus,
+  onBlur,
+}: {
+  scheme: PasswordScheme;
+  onChange: (scheme: PasswordScheme) => void;
+  onFocus: () => void;
+  onBlur: () => void;
+}) {
+  const length = (key: 'minLength' | 'maxLength', label: string) => (
+    <View className="flex-1">
+      <TextField
+        label={label}
+        value={scheme[key] === null ? '' : String(scheme[key])}
+        onChangeText={(text) => onChange({ ...scheme, [key]: toLength(text) })}
+        placeholder="Any"
+        keyboardType="number-pad"
+        maxLength={LENGTH_DIGITS}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />
+    </View>
+  );
+  return (
+    <Group title="Password" hint="Only records whose password has this length and these characters">
+      <View className="flex-row gap-3">
+        {length('minLength', 'Min length')}
+        {length('maxLength', 'Max length')}
+      </View>
+      <View className="flex-row flex-wrap gap-2">
+        {PASSWORD_CHARACTERS.map(({ key, label }) => (
+          <Chip
+            key={key}
+            label={label}
+            selected={scheme[key]}
+            onPress={() => onChange({ ...scheme, [key]: !scheme[key] })}
+          />
+        ))}
+      </View>
+    </Group>
+  );
+}
+
 /** The web app's Deep Search filters: network type, creation date range (on the calendar, as IOC's) and platform. */
 function DeepSections({
   filters,
@@ -135,7 +204,16 @@ function DeepSections({
  * use back to close). Edits stay in the sheet until "Show results"; each opening starts from the
  * filters in use.
  */
-export function SearchFilterSheet({ visible, mode, filters, query, onClose, onApply }: SearchFilterSheetProps) {
+export function SearchFilterSheet({
+  visible,
+  mode,
+  filters,
+  title,
+  passwordScheme = false,
+  query,
+  onClose,
+  onApply,
+}: SearchFilterSheetProps) {
   const [draft, setDraft] = useState(filters);
   const [wasVisible, setWasVisible] = useState(visible);
   const [rows, setRows] = useState<IocBuilderRow[]>(() => [newBuilderRow()]);
@@ -150,6 +228,14 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
   const [dayMissing, setDayMissing] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const rowPositions = useRef(new Map<string, number>());
+  const passwordPosition = useRef(0);
+  const [typingLength, setTypingLength] = useState(false);
+  const keyboardHeight = useKeyboardHeight();
+
+  // The sheet gets shorter when the keyboard opens: bring the length fields back above it.
+  useEffect(() => {
+    if (typingLength && keyboardHeight > 0) scroll.current?.scrollTo({ y: passwordPosition.current, animated: true });
+  }, [typingLength, keyboardHeight]);
 
   // Start each opening from the applied filters and search (state adjusted during render, not in an effect).
   if (visible !== wasVisible) {
@@ -191,12 +277,15 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
       ? 'Pick the last day, or clear the date range'
       : invalidRow
         ? 'Check the highlighted field'
-        : undefined;
+        : showErrors && lengthsCross(draft.ioc.password)
+          ? 'Max length can’t be less than min length'
+          : undefined;
 
   const apply = () => {
     // Half a range can't be searched, and leaving it out unsaid would look like it had been applied.
     if (pendingDay) return setDayMissing(true);
     if (!ioc) return onApply(draft);
+    if (lengthsCross(draft.ioc.password)) return setShowErrors(true);
     if (hasBuilderValues(rows)) {
       // Nothing is searched while a value is wrong: the rows show why, scrolled into view.
       const wrong = rows.find((row) => rowError(row));
@@ -215,7 +304,7 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={mode === 'ioc' ? 'IOC filters' : 'Deep Search filters'}
+      title={title ?? (ioc ? 'IOC filters' : 'Deep Search filters')}
       footer={
         <>
           {problem ? <FieldError message={problem} /> : null}
@@ -259,6 +348,23 @@ export function SearchFilterSheet({ visible, mode, filters, query, onClose, onAp
                 }}
               />
             </Group>
+            {passwordScheme ? (
+              <View onLayout={(event) => (passwordPosition.current = event.nativeEvent.layout.y)}>
+                <PasswordSection
+                  scheme={draft.ioc.password}
+                  onChange={(password) => setDraft((current) => ({ ...current, ioc: { ...current.ioc, password } }))}
+                  onFocus={() => {
+                    if (panel) {
+                      setPanel(null);
+                      setPendingDay(null);
+                      setDayMissing(false);
+                    }
+                    setTypingLength(true);
+                  }}
+                  onBlur={() => setTypingLength(false)}
+                />
+              </View>
+            ) : null}
             <IocSections
               calendar={calendar}
               filters={draft.ioc}

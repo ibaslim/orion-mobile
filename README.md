@@ -1,6 +1,6 @@
 # Orion Intelligence Mobile
 
-The iOS and Android companion to the Orion Intelligence web app. It lets security analysts search threat intelligence (leaked credentials, data breaches, marketplaces, social posts, exploits and compromised sites) and read full reports from their phone.
+The iOS and Android companion to the Orion Intelligence web app. It lets security analysts search threat intelligence (leaked credentials, data breaches, marketplaces, social posts, exploits, threat actors, malware and compromised sites) and read full reports from their phone.
 
 ## Contents
 
@@ -17,7 +17,7 @@ The iOS and Android companion to the Orion Intelligence web app. It lets securit
 ## Features
 
 - **Search:** IOC search looks up indicators such as domains, emails, IP addresses and usernames in stealer logs and other threat records. Deep Search covers every intelligence module at once. Both have suggestions and filters, and IOC search has a query builder.
-- **Intelligence modules:** General Intelligence, Data Breach, Marketplace, Compromise Monitoring, Social and Exploit, each with its own search and filters.
+- **Intelligence modules:** General Intelligence, Data Breach, Marketplace, Compromise Monitoring, Social, Exploit, Actors and Malware, News and Feed, and Stealerlogs, each with its own search and filters.
 - **Reports:** the full record behind a result, with its metadata, formatted raw JSON, and copy, open and share actions.
 - **Authentication:** login with two-factor authentication, signup, email verification, password reset and account recovery.
 - **Account:** password, two-factor authentication and account deletion, plus a light, dark or system theme.

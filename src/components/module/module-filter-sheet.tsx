@@ -9,21 +9,18 @@ import { FieldError } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import {
   CONTENT_TYPES,
-  EXPLOIT_CHOICES,
-  EXPLOIT_LOOKUPS,
   MATCH_TYPES,
   NO_MODULE_FILTERS,
   SAFE_SEARCH,
   SOCIAL_PLATFORMS,
   THREAT_TYPES,
-  type ExploitField,
-  type ExploitLookup,
+  type FieldKey,
   type ModuleFilters,
 } from '@/constants/module-filters';
 import type { ReportModule } from '@/constants/report-modules';
 import { NETWORKS } from '@/constants/search-filters';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
-import { moduleFilterChips, withExploitField } from '@/utils/search-filters';
+import { moduleFilterChips, withField } from '@/utils/search-filters';
 
 /**
  * A report module's filters, in the shared bottom sheet. Edits stay in the sheet until "Show
@@ -36,6 +33,7 @@ export function ModuleFilterSheet({
   onClose,
   onApply,
 }: {
+  /** As its open tab has it (`moduleAt`). */
   module: ReportModule;
   visible: boolean;
   filters: ModuleFilters;
@@ -51,9 +49,9 @@ export function ModuleFilterSheet({
   const [dayMissing, setDayMissing] = useState(false);
 
   /** The lookup field being typed in, whose suggestions show. */
-  const [lookup, setLookup] = useState<ExploitLookup | null>(null);
+  const [lookup, setLookup] = useState<FieldKey | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const lookupPositions = useRef(new Map<ExploitLookup, number>());
+  const lookupPositions = useRef(new Map<FieldKey, number>());
   const keyboardHeight = useKeyboardHeight();
 
   // The sheet gets shorter when the keyboard opens: bring the field back above it, with room for its
@@ -85,19 +83,19 @@ export function ModuleFilterSheet({
   }
 
   const set = (next: Partial<ModuleFilters>) => setDraft((current) => ({ ...current, ...next }));
-  const setField = (key: ExploitField, value: string) =>
-    setDraft((current) => ({ ...current, exploit: withExploitField(current.exploit, key, value) }));
+  const setField = (key: FieldKey, value: string) =>
+    setDraft((current) => ({ ...current, fields: withField(current.fields, key, value) }));
 
   const apply = () => {
     // Half a range can't be searched, so it is asked for rather than dropped unsaid.
     if (pendingDay) return setDayMissing(true);
     Keyboard.dismiss();
     // Typed values lose their stray spaces only now, so a space can be typed between words.
-    const exploit = EXPLOIT_LOOKUPS.reduce(
-      (fields, { key }) => withExploitField(fields, key, fields[key]?.trim() ?? ''),
-      draft.exploit,
+    const fields = (module.lookups ?? []).reduce(
+      (current, { key }) => withField(current, key, current[key]?.trim() ?? ''),
+      draft.fields,
     );
-    onApply({ ...draft, exploit });
+    onApply({ ...draft, fields });
   };
 
   return (
@@ -113,7 +111,7 @@ export function ModuleFilterSheet({
               <Button
                 label="Clear all"
                 variant="secondary"
-                disabled={moduleFilterChips(draft).length === 0 && !pendingDay}
+                disabled={moduleFilterChips(module, draft).length === 0 && !pendingDay}
                 onPress={() => {
                   // The open tab isn't in the sheet, so clearing keeps it.
                   setDraft({ ...NO_MODULE_FILTERS, section: draft.section });
@@ -139,9 +137,11 @@ export function ModuleFilterSheet({
             onChange={(match) => set({ match })}
           />
         </Group>
-        <Group title="Network type">
-          <Choices options={NETWORKS} value={draft.network} onChange={(network) => set({ network })} />
-        </Group>
+        {module.noNetwork ? null : (
+          <Group title="Network type">
+            <Choices options={NETWORKS} value={draft.network} onChange={(network) => set({ network })} />
+          </Group>
+        )}
         <Group title="Creation date range">
           <DateRangePicker
             open={calendarOpen}
@@ -165,36 +165,25 @@ export function ModuleFilterSheet({
             <Choices options={SOCIAL_PLATFORMS} value={draft.platform} onChange={(platform) => set({ platform })} />
           </Group>
         ) : null}
-        {module.extraFilters.includes('exploit')
-          ? EXPLOIT_CHOICES.map(({ key, title, options }) => (
-              <Group key={key} title={title}>
-                <Choices<string>
-                  options={options}
-                  value={draft.exploit[key] ?? ''}
-                  onChange={(value) => setField(key, value)}
-                />
-              </Group>
-            ))
-          : null}
-        {module.extraFilters.includes('exploit')
-          ? EXPLOIT_LOOKUPS.map(({ key, title, placeholder, capitals }) => (
-              <View key={key} onLayout={(event) => lookupPositions.current.set(key, event.nativeEvent.layout.y)}>
-                <Group title={title}>
-                  <LookupField
-                    field={key}
-                    label={title}
-                    placeholder={placeholder}
-                    capitals={capitals}
-                    value={draft.exploit[key] ?? ''}
-                    open={lookup === key}
-                    onFocus={() => setLookup(key)}
-                    onDone={() => setLookup(null)}
-                    onChange={(value) => setField(key, value)}
-                  />
-                </Group>
-              </View>
-            ))
-          : null}
+        {module.choices?.map(({ key, title, options }) => (
+          <Group key={key} title={title}>
+            <Choices options={options} value={draft.fields[key] ?? ''} onChange={(value) => setField(key, value)} />
+          </Group>
+        ))}
+        {module.lookups?.map((item) => (
+          <View key={item.key} onLayout={(event) => lookupPositions.current.set(item.key, event.nativeEvent.layout.y)}>
+            <Group title={item.title}>
+              <LookupField
+                lookup={item}
+                value={draft.fields[item.key] ?? ''}
+                open={lookup === item.key}
+                onFocus={() => setLookup(item.key)}
+                onDone={() => setLookup(null)}
+                onChange={(value) => setField(item.key, value)}
+              />
+            </Group>
+          </View>
+        ))}
         {module.extraFilters.includes('contentType') ? (
           <Group title="Content type">
             <Choices

@@ -171,16 +171,44 @@ export function canFilterStealers(query: string): boolean {
  */
 export function withStealerFilter(ioc: string, filter: StealerFilter): string {
   const term = STEALER_FILTERS.find((option) => option.value === filter)?.term;
-  if (!term || !STEALER_FILTERABLE.test(ioc)) return ioc;
+  if (!term) return ioc;
+  // Nothing searched: every record that has the field.
+  if (!ioc) return term;
+  if (!STEALER_FILTERABLE.test(ioc)) return ioc;
   return ioc
     .split(/\s+/)
     .map((token) => (/^m_[a-z_]+:/.test(token) ? `${token} && ${term}` : token))
     .join(' ');
 }
 
+/** Whether this is a card search, which can be narrowed to full card numbers. */
+export const isCardQuery = (query: string) => /m_creditcard:/i.test(query);
+
 /** The body both IOC endpoints take, as the web app's IOC tab sends it. */
 function toIocBody(q: string, ioc: string, page: number, { daterange }: IocFilters): StealerIocRequest {
-  return { q, page, matchtype: 'or', ioc, entity_filter: {}, must: true, ...(daterange ? { daterange } : {}) };
+  return { q, page, matchtype: 'or', ...(ioc ? { ioc } : {}), entity_filter: {}, must: true, ...(daterange ? { daterange } : {}) };
+}
+
+/**
+ * A page of leaked logins (`POST /api/search/stealer/ioc`), narrowed by the row above the results and,
+ * on the Stealerlogs screen, the password scheme and full card numbers. An empty `q` lists every
+ * record, as the web's Stealer logs page does when it opens.
+ */
+export async function searchStealers(
+  { q, page = 1 }: ConsolidatedSearchRequest,
+  filters: IocFilters = NO_FILTERS.ioc,
+  { signal }: SearchOptions = {},
+): Promise<RawSearchSection | undefined> {
+  const { password, fullBin, stealer } = filters;
+  const query = toIocQuery(q);
+  const ioc = withStealerFilter(fullBin ? query.replace(/m_creditcard:/gi, 'm_fullbin:') : query, stealer);
+  const schemed = Object.values(password).some((value) => value !== null && value !== false);
+  const body = await api.post<unknown>(
+    ENDPOINTS.search.stealerIoc,
+    { ...toIocBody(q, ioc, page, filters), ...(schemed ? { password_schema: password } : {}) },
+    { signal, retries: 1 },
+  );
+  return isSection(body) ? body : undefined;
 }
 
 /** The IOC tab's two result tabs. */
@@ -203,17 +231,7 @@ export async function searchIoc(
   { signal, only }: SearchOptions & { only?: IocTab } = {},
 ): Promise<ConsolidatedSearchResponse> {
   const ioc = toIocQuery(q);
-  const stealers =
-    only === 'threat_model'
-      ? undefined
-      : api.post<unknown>(
-          ENDPOINTS.search.stealerIoc,
-          toIocBody(q, withStealerFilter(ioc, filters.stealer), page, filters),
-          {
-            signal,
-            retries: 1,
-          },
-        );
+  const stealers = only === 'threat_model' ? undefined : searchStealers({ q, page }, filters, { signal });
   const threats =
     only === 'stealer_model'
       ? undefined
@@ -226,7 +244,7 @@ export async function searchIoc(
           });
   const [stealerBody, threatBody] = await Promise.all([stealers, threats]);
   return {
-    ...(isSection(stealerBody) ? { stealer_model: stealerBody } : {}),
+    ...(stealerBody ? { stealer_model: stealerBody } : {}),
     ...(isSection(threatBody) ? { threat_model: threatBody } : {}),
   };
 }

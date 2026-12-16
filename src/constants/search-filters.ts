@@ -61,10 +61,44 @@ export const STEALER_FILTERS = [
 export type StealerFilter = (typeof STEALER_FILTERS)[number]['value'];
 
 /**
+ * The web's Password Scheme Filter (`credentials/password-schema`): only records whose password has
+ * a length in the range and the ticked kinds of character. Null is no limit. The keys are the ones
+ * the server reads, sent as `password_schema`.
+ */
+export type PasswordScheme = {
+  minLength: number | null;
+  maxLength: number | null;
+  hasAlphabets: boolean;
+  hasNumbers: boolean;
+  hasSpecialChars: boolean;
+};
+
+export const ANY_PASSWORD: PasswordScheme = {
+  minLength: null,
+  maxLength: null,
+  hasAlphabets: false,
+  hasNumbers: false,
+  hasSpecialChars: false,
+};
+
+export const PASSWORD_CHARACTERS = [
+  { key: 'hasAlphabets', label: 'Letters' },
+  { key: 'hasNumbers', label: 'Numbers' },
+  { key: 'hasSpecialChars', label: 'Special characters' },
+] as const;
+
+/**
  * `daterange` in both is the web date picker's value: "YYYY-MM-DD,YYYY-MM-DD" (first and last day,
  * both included), or "" for any time.
  */
-export type IocFilters = { daterange: string; stealer: StealerFilter };
+export type IocFilters = {
+  daterange: string;
+  stealer: StealerFilter;
+  /** Offered on the Stealerlogs screen only. */
+  password: PasswordScheme;
+  /** Card searches: full card numbers only, not BINs. Stealerlogs screen only. */
+  fullBin: boolean;
+};
 
 export type DeepFilters = { network: Network; daterange: string; platform: Platform };
 
@@ -72,6 +106,6 @@ export type DeepFilters = { network: Network; daterange: string; platform: Platf
 export type SearchFilters = { ioc: IocFilters; deep: DeepFilters };
 
 export const NO_FILTERS: SearchFilters = {
-  ioc: { daterange: '', stealer: 'all' },
+  ioc: { daterange: '', stealer: 'all', password: ANY_PASSWORD, fullBin: false },
   deep: { network: 'all', daterange: '', platform: 'all' },
 };
