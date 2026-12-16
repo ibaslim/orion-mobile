@@ -12,6 +12,7 @@
  * The web also scans the entities set in its settings; the app has no such settings, so only the text.
  */
 import { ENDPOINTS } from '@/constants/endpoints';
+import { wait } from '@/lib/wait';
 import { api } from '@/services/api';
 
 export type DomainScanKind = 'basic' | 'seo' | 'repo';
@@ -132,22 +133,6 @@ const isFailed = (response: unknown) => {
 function progressOf(response: unknown): number | undefined {
   const { progress } = readStatus(response);
   return Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.round(progress))) : undefined;
-}
-
-/** Waits, or stops early (rejecting) when the search is replaced. */
-function wait(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', stop);
-      resolve();
-    }, ms);
-    const stop = () => {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    };
-    signal?.addEventListener('abort', stop, { once: true });
-  });
 }
 
 type ScanOptions = { signal?: AbortSignal; onProgress?: (progress: number) => void };

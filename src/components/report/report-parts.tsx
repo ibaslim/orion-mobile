@@ -2,13 +2,17 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 
+import { AiSummaryCard } from '@/components/report/ai-summary-card';
+import { ExportSheet } from '@/components/report/export-sheet';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { Markdown } from '@/components/ui/markdown';
 import { ICONS } from '@/constants/icons';
+import { useAiSummary } from '@/hooks/use-ai-summary';
 import { toast } from '@/services/toast';
 import type { SymbolIcon } from '@/types/ui';
 import type { ReportList } from '@/utils/report';
+import type { ReportSource } from '@/utils/report-export';
 
 export async function copy(value: string, what: string) {
   try {
@@ -86,9 +90,11 @@ export function Action({
       accessibilityRole="button"
       accessibilityHint={hint}
       onPress={onPress}
-      className="h-10 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface active:bg-surface-muted">
-      <Icon icon={icon} size={16} tone="muted" />
-      <Text className="text-[13px] font-medium text-content">{label}</Text>
+      className="min-h-14 flex-1 items-center justify-center gap-1 rounded-xl px-1 py-2 border border-border bg-surface active:bg-surface-muted">
+      <Icon icon={icon} size={18} tone="muted" />
+      <Text numberOfLines={1} className="text-xs font-medium text-content">
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -275,7 +281,7 @@ function JsonView({ json }: { json: string }) {
         </Pressable>
       ) : null}
       {shortened ? (
-        <Text className="text-xs text-content-muted">Long values are cut short here. Copy JSON gives the whole record.</Text>
+        <Text className="text-xs text-content-muted">Long values are cut short here. Copying gives the whole record.</Text>
       ) : null}
     </View>
   );
@@ -322,43 +328,67 @@ export async function openLink(link: string) {
   }
 }
 
-/** Copy JSON, Open and Share, under a report's title. Opening an `unsafe` link asks first. */
+/**
+ * The report's actions, under its title: Export, AI summary, Open and Share in one
+ * row, with the summary below them once asked for. The raw record has its own copy button. Opening an `unsafe` link asks first.
+ */
 export function ReportActions({
+  source,
+  title,
   link,
-  json,
   what,
   unsafe = false,
 }: {
+  source: ReportSource;
+  title: string;
   link?: string;
-  json: string;
   what: string;
   unsafe?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  // As on the web, a reported site has no text to summarize.
+  const { m_content: content } = source.raw;
+  const summary = useAiSummary(source.type !== 'defacement' && typeof content === 'string' ? content : '');
   return (
-    <View className="flex-row gap-2">
-      <Action
-        icon={ICONS.code}
-        label="Copy JSON"
-        hint="Copies the whole record"
-        onPress={() => void copy(json, 'Report JSON')}
-      />
-      {link ? (
+    <View className="gap-2">
+      <View className="flex-row gap-2">
         <Action
-          icon={ICONS.openExternal}
-          label="Open"
-          hint={canOpen(link) ? `Opens the ${what} in the browser` : 'Copies the link: it can’t open on a phone'}
-          onPress={() => (unsafe && canOpen(link) ? setAsking(true) : void openLink(link))}
+          icon={ICONS.download}
+          label="Export"
+          hint="Exports the report as PDF, JSON or CSV"
+          onPress={() => setExporting(true)}
         />
-      ) : null}
-      {link ? (
-        <Action
-          icon={ICONS.share}
-          label="Share"
-          hint={`Shares the ${what} link`}
-          onPress={() => void shareLink(link)}
-        />
-      ) : null}
+        {summary.available ? (
+          <Action icon={ICONS.ai} label="AI summary" hint="Summarizes the report with AI" onPress={summary.run} />
+        ) : null}
+        {link ? (
+          <Action
+            icon={ICONS.openExternal}
+            label="Open"
+            hint={canOpen(link) ? `Opens the ${what} in the browser` : 'Copies the link: it can’t open on a phone'}
+            onPress={() => (unsafe && canOpen(link) ? setAsking(true) : void openLink(link))}
+          />
+        ) : null}
+        {link ? (
+          <Action
+            icon={ICONS.share}
+            label="Share"
+            hint={`Shares the ${what} link`}
+            onPress={() => void shareLink(link)}
+          />
+        ) : null}
+      </View>
+      {summary.state.status === 'idle' ? null : (
+        <View className="pt-2">
+          <AiSummaryCard
+            state={summary.state}
+            onRetry={summary.run}
+            onCopy={(value, name) => void copy(value, name)}
+          />
+        </View>
+      )}
+      <ExportSheet visible={exporting} onClose={() => setExporting(false)} source={source} title={title} />
       {link && unsafe ? (
         <ConfirmDialog
           visible={asking}

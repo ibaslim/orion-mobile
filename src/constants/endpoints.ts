@@ -24,10 +24,16 @@ export const ENDPOINTS = {
     /** POST. Deletes the signed-in account; needs the current password (spec §3.9). */
     delete: '/api/account/delete',
   },
+  /** GET. The server's public settings: its name, whether AI is on. */
+  settings: '/api/public',
+  ai: {
+    /** POST `{ data: [text] }`, asked again every 2 s while it answers pending. */
+    summarize: '/api/nlp/summarize/ai',
+  },
   search: {
     /** GET ?q=. Suggestions while the user types. */
     autocomplete: '/api/search/autocomplete',
-    /** One record's full report: GET `<report>/<type>/<m_hash>`, the type from `REPORT_LAYOUTS` in services/report.ts. */
+    /** One record's full report: GET `<report>/<type>/<m_hash>`, the type from `REPORT_LAYOUTS` in services/report.ts. `<report>/<type>/stix/<id>` is its STIX bundle. */
     report: '/api/search',
     consolidated: '/api/search/consolidated',
     consolidatedIoc: '/api/search/consolidated/ioc',

@@ -8,10 +8,15 @@ import { GeneralReportView } from '@/components/report/general-report-view';
 import { getErrorMessage, isApiError } from '@/services/api';
 import { getReport, hasReport, REPORT_LAYOUTS } from '@/services/report';
 import { toChatReport, toCompromiseReport, toGeneralReport, type ChatReport, type GeneralReport } from '@/utils/report';
+import type { ReportSource } from '@/utils/report-export';
 
 type State =
   | { status: 'loading' }
-  | { status: 'done'; report: { layout: 'chat'; data: ChatReport } | { layout: 'general'; data: GeneralReport } }
+  | {
+      status: 'done';
+      source: ReportSource;
+      report: { layout: 'chat'; data: ChatReport } | { layout: 'general'; data: GeneralReport };
+    }
   | { status: 'failed'; message: string; missing: boolean };
 
 /** Grey blocks the shape of a report, while it loads. */
@@ -26,9 +31,10 @@ function ReportPlaceholder() {
         <View className="h-7 w-3/4 rounded bg-surface-muted" />
         <View className="h-4 w-1/2 rounded bg-surface-muted" />
         <View className="mt-1 flex-row gap-2">
-          <View className="h-10 flex-1 rounded-xl bg-surface-muted" />
-          <View className="h-10 flex-1 rounded-xl bg-surface-muted" />
-          <View className="h-10 flex-1 rounded-xl bg-surface-muted" />
+          <View className="h-14 flex-1 rounded-xl bg-surface-muted" />
+          <View className="h-14 flex-1 rounded-xl bg-surface-muted" />
+          <View className="h-14 flex-1 rounded-xl bg-surface-muted" />
+          <View className="h-14 flex-1 rounded-xl bg-surface-muted" />
         </View>
       </View>
       <View className="gap-2">
@@ -61,6 +67,7 @@ export default function ReportScreen() {
       .then((raw) =>
         setState({
           status: 'done',
+          source: { type, id, raw },
           report:
             layout === 'chat'
               ? { layout, data: toChatReport(raw) }
@@ -92,9 +99,9 @@ export default function ReportScreen() {
       {shown.status === 'loading' ? <ReportPlaceholder /> : null}
       {shown.status === 'done' ? (
         shown.report.layout === 'chat' ? (
-          <ChatReportView report={shown.report.data} />
+          <ChatReportView report={shown.report.data} source={shown.source} />
         ) : (
-          <GeneralReportView report={shown.report.data} />
+          <GeneralReportView report={shown.report.data} source={shown.source} />
         )
       ) : null}
       {shown.status === 'failed' ? (
