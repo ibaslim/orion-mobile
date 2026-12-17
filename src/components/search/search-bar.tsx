@@ -11,6 +11,8 @@ type SearchBarProps = {
   /** Runs with the trimmed text when the keyboard's search key is pressed. */
   onSubmit: (query: string) => void;
   onClear: () => void;
+  /** Keeps the clear button while the field is empty, e.g. while a search's results are still shown. */
+  alwaysClearable?: boolean;
   placeholder?: string;
   /** Lets the search key submit an empty field (e.g. to search by filters alone). */
   allowEmpty?: boolean;
@@ -24,6 +26,7 @@ export function SearchBar({
   onChangeText,
   onSubmit,
   onClear,
+  alwaysClearable = false,
   placeholder = 'Search',
   allowEmpty = false,
   onFocusChange,
@@ -58,7 +61,7 @@ export function SearchBar({
         selectionColorClassName="accent-primary"
         className="min-h-12 flex-1 px-0 text-base text-content"
       />
-      {value ? (
+      {value || alwaysClearable ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
