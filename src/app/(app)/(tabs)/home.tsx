@@ -1,12 +1,14 @@
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
-import { useContext, useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, Text, View } from 'react-native';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, FlatList, Keyboard, PanResponder, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LICENSE_LABELS } from '@/components/account/account-card';
+import { HomeDrawer } from '@/components/navigation/home-drawer';
+import { MenuHeader } from '@/components/navigation/menu-header';
 import { ActiveFilters } from '@/components/search/active-filters';
-import { ModuleList } from '@/components/search/module-list';
-import { RecentSearches } from '@/components/search/recent-searches';
+import { InsightsPanel } from '@/components/search/insights-panel';
 import { ResultCard, ResultCardPlaceholder } from '@/components/search/result-card';
 import { SearchBar } from '@/components/search/search-bar';
 import { FilterButton } from '@/components/search/filter-button';
@@ -19,16 +21,17 @@ import { SuggestionList } from '@/components/search/suggestion-list';
 import { ThreatScansPanel } from '@/components/search/threat-scans-panel';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Tabs } from '@/components/ui/tabs';
 import { ICONS } from '@/constants/icons';
+import { IOC_REQUIRES, SEARCH_MODES } from '@/constants/modules';
 import { NO_FILTERS, type SearchFilters, type StealerFilter } from '@/constants/search-filters';
 import { useConsolidatedSearch } from '@/hooks/use-consolidated-search';
+import { useInsights } from '@/hooks/use-insights';
 import { useResultWindow } from '@/hooks/use-result-window';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
 import { useSession } from '@/hooks/use-session';
 import { useThreatScans } from '@/hooks/use-threat-scans';
+import { takePendingSearchMode } from '@/lib/pending-search-mode';
 import { getErrorMessage, isApiError } from '@/services/api';
-import { addRecentSearch, clearRecentSearches, loadRecentSearches } from '@/services/recent-searches';
 import { canFilterStealers, type SearchMode } from '@/services/search';
 import { searchKey } from '@/services/search-cache';
 import { toast } from '@/services/toast';
@@ -40,10 +43,9 @@ import { isUnlocked, licenseThatUnlocks, type ModuleRequirement } from '@/utils/
 const keyOf = (result: SearchResult) => result.id;
 // Defined once, so a change elsewhere on Home doesn't redraw every card on screen.
 
-const MODES: readonly { value: SearchMode; label: string }[] = [
-  { value: 'ioc', label: 'IOC' },
-  { value: 'deep', label: 'Deep Search' },
-];
+/** A drag to the right that starts this close to the left edge (dp) opens the menu. */
+const EDGE_WIDTH = 40;
+const EDGE_DRAG = 12;
 
 const PLACEHOLDERS: Record<SearchMode, string> = {
   ioc: 'Email, domain, IP or hash',
@@ -56,9 +58,6 @@ const THREAT_SCANS_ENABLED = false;
 /** Deep Search's threat scans (the web's "Threats Scans Report") come with the scanning right. */
 const SCANS_REQUIRE: ModuleRequirement = { flag: 'scanning' };
 
-/** IOC search looks in stealer logs, which only some licences include (spec §5.2). */
-const IOC_REQUIRES: ModuleRequirement = { module: 'stealer_logs' };
-
 function errorText(error: unknown): { title: string; message: string } {
   if (isApiError(error) && (error.kind === 'network' || error.kind === 'timeout')) {
     return { title: 'You’re offline', message: 'Check your connection and try again.' };
@@ -66,7 +65,7 @@ function errorText(error: unknown): { title: string; message: string } {
   return { title: 'Search didn’t work', message: getErrorMessage(error) };
 }
 
-/** Shown on the IOC tab when the user's licences don't include stealer logs. */
+/** Shown in IOC mode when the user's licences don't include stealer logs. */
 function IocLocked() {
   return (
     <View className="flex-row gap-3 rounded-2xl border border-border bg-surface p-4">
@@ -85,9 +84,9 @@ function IocLocked() {
 }
 
 /**
- * Home: search, in two modes under the search bar. IOC looks an indicator up in stealer logs; Deep
- * Search searches every module the user's licences include (spec §4). Before a search it shows recent
- * searches (and, for Deep Search, the modules); after, the results grouped by section.
+ * Home: search, in the mode picked from the side menu and named in the header. Deep Search, the one it
+ * opens on, searches every module the user's licences include (spec §4); IOC looks an indicator up in
+ * stealer logs. Before a search it shows only the insights; after, the results grouped by section.
  */
 export default function HomeTab() {
   const session = useSession();
@@ -95,11 +94,12 @@ export default function HomeTab() {
   const { scans, startScans, clearScans } = useThreatScans();
   const [mode, setMode] = useState<SearchMode>('deep');
   const [text, setText] = useState('');
-  const [recent, setRecent] = useState<string[]>([]);
   const [selected, setSelected] = useState<SearchSectionKey | null>(null);
   const [typing, setTyping] = useState(false);
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { state: insights, refreshing, retry: retryInsights, refresh: refreshInsights } = useInsights();
 
   const licenses = session.status === 'signed_in' ? session.session.licenses : [];
   const iocLocked = mode === 'ioc' && !isUnlocked(licenses, IOC_REQUIRES);
@@ -108,9 +108,16 @@ export default function HomeTab() {
   const searched = state.status === 'idle' ? '' : state.query;
   const suggestions = useSearchSuggestions(text, mode === 'deep' && typing && text.trim() !== searched);
 
-  useEffect(() => {
-    void loadRecentSearches().then(setRecent);
-  }, []);
+  // Where the drag began is `moveX - dx`: `x0` is only set once the drag has been claimed.
+  const edgePan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, g) =>
+          g.moveX - g.dx < EDGE_WIDTH && g.dx > EDGE_DRAG && g.dx > Math.abs(g.dy) * 2,
+        onPanResponderGrant: () => setMenuOpen(true),
+      }),
+    [],
+  );
 
   /** Whether a search in this mode has something to look for: text, and for IOC the licence. */
   const canSearch = (query: string, inMode: SearchMode) =>
@@ -125,7 +132,6 @@ export default function HomeTab() {
       clearScans();
       return;
     }
-    if (query) setRecent((current) => addRecentSearch(current, query));
     void search(query, inMode, withFilters);
     scanFor(query, inMode);
   };
@@ -136,7 +142,7 @@ export default function HomeTab() {
     else clearScans();
   };
 
-  /** Switching tabs runs the current search again in the other mode, so the results match the tab. */
+  /** Switching mode runs the current search again in the other one, so the results match the header. */
   const changeMode = (next: SearchMode) => {
     if (next === mode) return;
     setMode(next);
@@ -150,6 +156,12 @@ export default function HomeTab() {
       clearScans();
     }
   };
+
+  // Back from a module whose menu picked a search. Run on every render, it finds nothing after the first.
+  useFocusEffect(() => {
+    const picked = takePendingSearchMode();
+    if (picked) changeMode(picked);
+  });
 
   /** New filters apply at once to the text in the field, or wait for the next search when it is empty. */
   /** `query`: the IOC builder's field query to search ("" clears the search), or undefined to keep the text. */
@@ -167,6 +179,22 @@ export default function HomeTab() {
     reset();
     clearScans();
   };
+
+  // A search takes the whole screen, as in the modules: the tab dock leaves until it is cleared, by
+  // the field's clear button or Android's back.
+  const searching = state.status !== 'idle';
+  const navigation = useNavigation();
+  useEffect(() => {
+    navigation.setOptions({ tabBarStyle: searching ? { display: 'none' } : undefined });
+  }, [navigation, searching]);
+  useFocusEffect(() => {
+    if (!searching) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      clear();
+      return true;
+    });
+    return () => back.remove();
+  });
 
   // The list asks for more several times as it nears its end; one request at a time.
   const fetchingMore = useRef(false);
@@ -198,8 +226,10 @@ export default function HomeTab() {
     );
   };
 
-  const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
   const insets = useSafeAreaInsets();
+  const dockHeight = useContext(BottomTabBarHeightContext) ?? 0;
+  /** What the bottom of the screen loses to the dock, or without it to the phone's own buttons. */
+  const bottomSpace = searching ? insets.bottom : dockHeight;
   const sections = state.status === 'done' ? state.sections : [];
   // What was searched, so Threats cards can mark the values that matched it.
   const terms = state.status === 'done' ? searchTerms(state.query) : [];
@@ -239,25 +269,20 @@ export default function HomeTab() {
               onChangeText={setText}
               onSubmit={(query) => run(query)}
               onClear={clear}
+              alwaysClearable={searching}
               placeholder={PLACEHOLDERS[mode]}
               onFocusChange={setTyping}
             />
           </View>
           {iocLocked ? null : <FilterButton count={filterCount(filters, mode)} onPress={() => setFiltersOpen(true)} />}
         </View>
-        <Tabs options={MODES} value={mode} onChange={changeMode} />
         {iocLocked ? null : <ActiveFilters filters={filters} mode={mode} onChange={applyFilters} />}
       </View>
       <SuggestionList suggestions={suggestions} typed={text} onSelect={(query) => run(query)} />
 
       {iocLocked ? <IocLocked /> : null}
 
-      {state.status === 'idle' && !iocLocked ? (
-        <>
-          <RecentSearches searches={recent} onSelect={(query) => run(query)} onClear={() => setRecent(clearRecentSearches())} />
-          {mode === 'deep' ? <ModuleList licenses={licenses} /> : null}
-        </>
-      ) : null}
+      {state.status === 'idle' ? <InsightsPanel state={insights} onRetry={retryInsights} /> : null}
 
       {state.status === 'loading' ? (
         <View accessibilityLabel="Searching" className="gap-3">
@@ -321,7 +346,11 @@ export default function HomeTab() {
   );
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
+    <View {...edgePan.panHandlers} collapsable={false} style={{ paddingTop: insets.top }} className="flex-1 bg-page">
+      <MenuHeader
+        title={SEARCH_MODES.find(({ value }) => value === mode)?.label ?? ''}
+        onMenu={() => setMenuOpen(true)}
+      />
       <FlatList
         ref={list}
         data={rows}
@@ -343,26 +372,36 @@ export default function HomeTab() {
             </View>
           ) : undefined
         }
-        // Pull down to search again past the saved answer.
-        refreshing={false}
+        // Pull down to search again past the saved answer, or for new insights before a search.
+        refreshing={state.status === 'idle' && refreshing}
         onRefresh={
           state.status === 'done'
             ? () => {
                 void search(state.query, state.mode, state.filters, { fresh: true });
                 scanFor(state.query, state.mode);
               }
-            : undefined
+            : state.status === 'idle'
+              ? refreshInsights
+              : undefined
         }
         // Taps on results and buttons work while the keyboard is up; dragging the list closes it.
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: tabBarHeight + 24 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: bottomSpace + 24 }}
       />
 
       <ScrollTopButton
         visible={scrolledDown}
-        bottom={tabBarHeight + 16}
+        bottom={bottomSpace + 16}
         onPress={scrollToTop}
+      />
+
+      <HomeDrawer
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        mode={mode}
+        onSelectMode={changeMode}
+        licenses={licenses}
       />
 
       <SearchFilterSheet

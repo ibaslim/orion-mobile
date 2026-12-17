@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, Keyboard, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SubScreenHeader } from '@/components/navigation/sub-screen';
+import { ModuleHeader } from '@/components/navigation/menu-header';
 import { FilterChips } from '@/components/search/active-filters';
 import { DomainIndex } from '@/components/search/domain-index';
 import { FilterButton } from '@/components/search/filter-button';
@@ -159,7 +159,7 @@ export function StealerScreen() {
 
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
-      <SubScreenHeader title="Stealerlogs" />
+      <ModuleHeader title="Stealerlogs" />
       <FlatList
         ref={list}
         data={rows}

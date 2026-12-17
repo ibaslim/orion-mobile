@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 
+import type { SearchMode } from '@/services/search';
 import type { SearchSectionKey } from '@/types/search';
 import type { SymbolIcon } from '@/types/ui';
 import type { ModuleRequirement } from '@/utils/licenses';
@@ -11,6 +12,15 @@ export type IntelligenceModule = {
   /** The module's screen, once it is built. */
   href?: Href;
 };
+
+/** Home's two searches, as its menu lists them. Deep Search is the one Home opens on. */
+export const SEARCH_MODES: readonly { value: SearchMode; label: string; icon: SymbolIcon }[] = [
+  { value: 'deep', label: 'Deep Search', icon: { sf: 'square.stack.3d.up', md: 'layers' } },
+  { value: 'ioc', label: 'IOC', icon: { sf: 'scope', md: 'fingerprint' } },
+];
+
+/** IOC search looks in stealer logs, which only some licences include (spec §5.2). */
+export const IOC_REQUIRES: ModuleRequirement = { module: 'stealer_logs' };
 
 /**
  * The in-scope modules (spec §6.1), in the spec's order, with what unlocks each (spec §5.2).

@@ -3,7 +3,7 @@ import { FlatList, Keyboard, Text, View, useWindowDimensions } from 'react-nativ
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SubScreenHeader } from '@/components/navigation/sub-screen';
+import { ModuleHeader } from '@/components/navigation/menu-header';
 import { FilterChips } from '@/components/search/active-filters';
 import { FilterButton } from '@/components/search/filter-button';
 import { ModuleFilterSheet } from '@/components/module/module-filter-sheet';
@@ -31,7 +31,7 @@ function RowGap() {
 
 /**
  * A report module's screen (spec §7.1), as the web's result pages: its records, listed as soon as it
- * opens, with a search bar and the web's filters. Opened from Home's module list. A card opens its
+ * opens, with a search bar and the web's filters. Opened from the side menu. A card opens its
  * full report.
  */
 export function ModuleScreen({ module }: { module: ReportModule }) {
@@ -133,7 +133,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
 
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
-      <SubScreenHeader title={module.title} />
+      <ModuleHeader title={module.title} />
       <FlatList
         ref={list}
         data={data?.results ?? []}

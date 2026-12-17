@@ -1,7 +1,7 @@
 import { type BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { BottomTabBarHeightCallbackContext } from 'expo-router/build/layouts/Tabs';
 import { useContext, useEffect, useState } from 'react';
-import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -40,7 +40,8 @@ type TabDockProps = BottomTabBarProps & {
  * resizes to fit the label, so it always travels in the direction of the tap. The pill is one
  * separate element behind the tabs, moved to the frame measured for the selected tab. It sits over
  * the content with no background of its own, and reports its height to the navigator, so screens
- * can leave room for it. Colours are theme tokens, so light and dark follow.
+ * can leave room for it. A screen hides it with `tabBarStyle: { display: 'none' }`: it slides off the
+ * bottom and stays mounted, so the pill keeps its place. Colours are theme tokens, so light and dark follow.
  */
 export function TabDock({ state, descriptors, emitter, navigateToTab, insets, tabs }: TabDockProps) {
   const reduceMotion = useReducedMotion();
@@ -73,6 +74,15 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
     width.set(withTiming(tabWidth, timing));
   }
 
+  const focusedRoute = state.routes[state.index];
+  const hidden = StyleSheet.flatten(descriptors[focusedRoute.key]?.options.tabBarStyle)?.display === 'none';
+  const height = useSharedValue(0);
+  const away = useSharedValue(hidden ? 1 : 0);
+  useEffect(() => {
+    away.set(withTiming(hidden ? 1 : 0, { duration: reduceMotion ? 0 : MOVE_MS, easing: EASE }));
+  }, [away, hidden, reduceMotion]);
+  const dockMotion = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * height.get() }] }));
+
   // The tab that looks selected (white icon) trails the real selection a little, so a white icon is
   // never left alone on the white capsule while the pill is still on its way.
   const [looksSelected, setLooksSelected] = useState(state.index);
@@ -90,12 +100,17 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
   };
 
   return (
-    <View
+    <Animated.View
       // box-none: touches in the gaps beside the capsule reach the screen underneath.
-      pointerEvents="box-none"
-      onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}
+      pointerEvents={hidden ? 'none' : 'box-none'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      onLayout={(event) => {
+        height.set(event.nativeEvent.layout.height);
+        reportHeight?.(event.nativeEvent.layout.height);
+      }}
       className="px-2 pt-2"
-      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom + 8 }}>
+      style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom + 8 }, dockMotion]}>
       <View className="rounded-[32px] border border-border bg-surface" style={dockShadow}>
         {/* No border on this view, so the tabs' measured positions are the pill's positions. */}
         <View accessibilityRole="tablist" className="flex-row items-center justify-between p-1.5">
@@ -156,6 +171,6 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
           })}
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
