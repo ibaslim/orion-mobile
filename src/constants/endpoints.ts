@@ -26,6 +26,8 @@ export const ENDPOINTS = {
   },
   /** GET. The server's public settings: its name, whether AI is on. */
   settings: '/api/public',
+  /** GET. How much each index holds and how it changed: Home before a search. */
+  insight: '/api/insight',
   ai: {
     /** POST `{ data: [text] }`, asked again every 2 s while it answers pending. */
     summarize: '/api/nlp/summarize/ai',

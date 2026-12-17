@@ -8,6 +8,7 @@ import { LICENSE_LABELS } from '@/components/account/account-card';
 import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { MenuHeader } from '@/components/navigation/menu-header';
 import { ActiveFilters } from '@/components/search/active-filters';
+import { InsightsPanel } from '@/components/search/insights-panel';
 import { ResultCard, ResultCardPlaceholder } from '@/components/search/result-card';
 import { SearchBar } from '@/components/search/search-bar';
 import { FilterButton } from '@/components/search/filter-button';
@@ -24,6 +25,7 @@ import { ICONS } from '@/constants/icons';
 import { IOC_REQUIRES, SEARCH_MODES } from '@/constants/modules';
 import { NO_FILTERS, type SearchFilters, type StealerFilter } from '@/constants/search-filters';
 import { useConsolidatedSearch } from '@/hooks/use-consolidated-search';
+import { useInsights } from '@/hooks/use-insights';
 import { useResultWindow } from '@/hooks/use-result-window';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
 import { useSession } from '@/hooks/use-session';
@@ -84,7 +86,7 @@ function IocLocked() {
 /**
  * Home: search, in the mode picked from the side menu and named in the header. Deep Search, the one it
  * opens on, searches every module the user's licences include (spec §4); IOC looks an indicator up in
- * stealer logs. After a search it shows the results grouped by section.
+ * stealer logs. Before a search it shows only the insights; after, the results grouped by section.
  */
 export default function HomeTab() {
   const session = useSession();
@@ -97,6 +99,7 @@ export default function HomeTab() {
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { state: insights, refreshing, retry: retryInsights, refresh: refreshInsights } = useInsights();
 
   const licenses = session.status === 'signed_in' ? session.session.licenses : [];
   const iocLocked = mode === 'ioc' && !isUnlocked(licenses, IOC_REQUIRES);
@@ -279,6 +282,8 @@ export default function HomeTab() {
 
       {iocLocked ? <IocLocked /> : null}
 
+      {state.status === 'idle' ? <InsightsPanel state={insights} onRetry={retryInsights} /> : null}
+
       {state.status === 'loading' ? (
         <View accessibilityLabel="Searching" className="gap-3">
           <ResultCardPlaceholder />
@@ -367,15 +372,17 @@ export default function HomeTab() {
             </View>
           ) : undefined
         }
-        // Pull down to search again past the saved answer.
-        refreshing={false}
+        // Pull down to search again past the saved answer, or for new insights before a search.
+        refreshing={state.status === 'idle' && refreshing}
         onRefresh={
           state.status === 'done'
             ? () => {
                 void search(state.query, state.mode, state.filters, { fresh: true });
                 scanFor(state.query, state.mode);
               }
-            : undefined
+            : state.status === 'idle'
+              ? refreshInsights
+              : undefined
         }
         // Taps on results and buttons work while the keyboard is up; dragging the list closes it.
         keyboardShouldPersistTaps="handled"
