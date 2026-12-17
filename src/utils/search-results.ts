@@ -1102,3 +1102,30 @@ export function toSearchResult(raw: RawSearchResult, section: SearchSectionKey, 
       return toReportResult(raw, section, index);
   }
 }
+
+/** A domain as the web's Domain Index lists it: no scheme, login, path, port or "www.". Undefined for IPs and other text. */
+function indexedDomain(value: string): string | undefined {
+  const domain = value
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//, '')
+    .replace(/^[^@/\s]+@/, '')
+    .split(/[/?#]/)[0]
+    .split(':')[0]
+    .replace(/^\.+|\.+$/g, '')
+    .replace(/^www\./, '');
+  return domain.includes('.') && !/\s/.test(domain) && !/^\d+(\.\d+){3}$/.test(domain) ? domain : undefined;
+}
+
+/** Every domain the stealer records name, once each, A to Z. */
+export function domainsIn(results: SearchResult[]): string[] {
+  const domains = new Set<string>();
+  for (const { body } of results) {
+    if (body.kind !== 'credential') continue;
+    for (const value of body.credential.domains) {
+      const domain = indexedDomain(value);
+      if (domain) domains.add(domain);
+    }
+  }
+  return [...domains].sort();
+}

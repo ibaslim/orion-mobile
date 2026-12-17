@@ -2,6 +2,7 @@
  * Consolidated search (spec §4), typed from a real response: the API documentation's example
  * (`total`, `results`, `doc_id`) doesn't match what the server sends.
  */
+import type { PasswordScheme } from '@/constants/search-filters';
 
 /** What a search asks for. services/search builds each endpoint's body from it and the tab's filters. */
 export interface ConsolidatedSearchRequest {
@@ -68,12 +69,14 @@ export interface StealerIocRequest {
   q: string;
   page: number;
   matchtype: 'or';
-  /** Field syntax: "m_search_all:jon", "m_domain:jon.com && m_email:jon@gmail.com". */
-  ioc: string;
+  /** Field syntax: "m_search_all:jon", "m_domain:jon.com && m_email:jon@gmail.com". Left out to list every record. */
+  ioc?: string;
   entity_filter: Record<string, string[]>;
   must: true;
   /** "YYYY-MM-DD,YYYY-MM-DD"; left out for any time. */
   daterange?: string;
+  /** Stealers only; left out when it asks for nothing. */
+  password_schema?: PasswordScheme;
 }
 
 /** One section. There is no total: only the number of pages, sent as a decimal (e.g. 3.0 or 0.2). */

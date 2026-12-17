@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 
-import type { ExploitLookup } from '@/constants/module-filters';
-import { getExploitSuggestions } from '@/services/module-search';
+import type { FieldLookup } from '@/constants/module-filters';
+import { getFieldSuggestions } from '@/services/module-search';
 
 /** Wait after the last keystroke before asking, so typing a word sends one request, not one per letter. */
 const DEBOUNCE_MS = 250;
 
 /**
- * The server's values for an exploit filter field while `enabled`: those matching `text`, or its
+ * The server's values for a filter field while `enabled`: those matching `text`, or its
  * usual ones when empty, as the web's dropdown lists on opening. Failures just show none.
  */
-export function useFieldSuggestions(field: ExploitLookup, text: string, enabled: boolean): string[] {
+export function useFieldSuggestions(lookup: FieldLookup, text: string, enabled: boolean): string[] {
   const [answer, setAnswer] = useState<{ for: string; values: string[] } | null>(null);
   const query = text.trim();
 
@@ -19,7 +19,7 @@ export function useFieldSuggestions(field: ExploitLookup, text: string, enabled:
     const controller = new AbortController();
     const timer = setTimeout(
       () => {
-        getExploitSuggestions(field, query, { signal: controller.signal })
+        getFieldSuggestions(lookup, query, { signal: controller.signal })
           .then((values) => setAnswer({ for: query, values }))
           .catch(() => undefined);
       },
@@ -29,7 +29,7 @@ export function useFieldSuggestions(field: ExploitLookup, text: string, enabled:
       clearTimeout(timer);
       controller.abort();
     };
-  }, [enabled, field, query]);
+  }, [enabled, lookup, query]);
 
   // Only the answer for the current text: stale ones disappear as soon as the text changes.
   return enabled && answer?.for === query ? answer.values : [];

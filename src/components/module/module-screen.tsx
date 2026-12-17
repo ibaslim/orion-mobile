@@ -15,12 +15,12 @@ import { SuggestionList } from '@/components/search/suggestion-list';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
 import type { ModuleFilters } from '@/constants/module-filters';
-import type { ReportModule } from '@/constants/report-modules';
+import { moduleAt, type ReportModule } from '@/constants/report-modules';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
 import { useModuleSearch } from '@/hooks/use-module-search';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
 import { getErrorMessage } from '@/services/api';
-import { moduleFilterChips } from '@/utils/search-filters';
+import { moduleFilterChips, withSection } from '@/utils/search-filters';
 import type { SearchResult } from '@/utils/search-results';
 
 const keyOf = (result: SearchResult) => result.id;
@@ -45,7 +45,9 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
   const { height: screenHeight } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const suggestions = useSearchSuggestions(text, typing && text.trim() !== query);
-  const chips = moduleFilterChips(filters);
+  /** The module as its open tab has it. */
+  const current = moduleAt(module, filters.section);
+  const chips = moduleFilterChips(current, filters);
 
   const run = (next: string, withFilters: ModuleFilters = filters) => {
     Keyboard.dismiss();
@@ -55,7 +57,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
 
   const section: SearchSection | undefined =
     data && data.results.length > 0
-      ? { key: module.section, title: module.title, heading: query ? 'Results' : module.heading, ...data }
+      ? { key: current.section, title: module.title, heading: query ? 'Results' : current.heading, ...data }
       : undefined;
 
   const header = (
@@ -81,8 +83,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
             options={module.sections}
             value={filters.section}
             scroll={module.sections.length > 4}
-            // A section is a threat type or platform of its own, so those filters don't carry over.
-            onChange={(next) => run(text.trim(), { ...filters, section: next, threatType: 'all', platform: 'all' })}
+            onChange={(next) => run(text.trim(), withSection(module, filters, next))}
           />
         ) : null}
         <FilterChips
@@ -92,7 +93,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
       <SuggestionList suggestions={suggestions} typed={text} onSelect={(next) => run(next)} />
 
       {loading ? (
-        <View accessibilityLabel={`Loading ${module.noun}`} className="gap-3">
+        <View accessibilityLabel={`Loading ${current.noun}`} className="gap-3">
           <ResultCardPlaceholder />
           <ResultCardPlaceholder />
           <ResultCardPlaceholder />
@@ -102,7 +103,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
       {error ? (
         <View className="gap-4 rounded-2xl border border-border bg-surface p-5">
           <View className="gap-1">
-            <Text className="text-base font-semibold text-content">Couldn’t load {module.noun}</Text>
+            <Text className="text-base font-semibold text-content">Couldn’t load {current.noun}</Text>
             <Text className="text-sm leading-5 text-content-muted">{getErrorMessage(error)}</Text>
           </View>
           <Button label="Try again" variant="secondary" onPress={() => search(query, filters, { fresh: true })} />
@@ -112,7 +113,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
       {data && !section ? (
         <View className="gap-1 px-1 pt-4">
           <Text className="text-base font-semibold text-content">
-            No {module.noun}
+            No {current.noun}
             {query ? ` for “${query}”` : ''}
             {chips.length ? ' with these filters' : ''}
           </Text>
@@ -180,7 +181,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
         onPress={() => list.current?.scrollToOffset({ offset: 0, animated: !reduceMotion })}
       />
       <ModuleFilterSheet
-        module={module}
+        module={current}
         visible={filtersOpen}
         filters={filters}
         onClose={() => setFiltersOpen(false)}

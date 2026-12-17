@@ -26,6 +26,8 @@ export const ICONS = {
   copy: { sf: 'doc.on.doc', md: 'content_copy' },
   link: { sf: 'link', md: 'link' },
   share: { sf: 'square.and.arrow.up', md: 'share' },
+  download: { sf: 'square.and.arrow.down', md: 'download' },
+  ai: { sf: 'sparkles', md: 'auto_awesome' },
   openExternal: { sf: 'arrow.up.right.square', md: 'open_in_new' },
   code: { sf: 'curlybraces', md: 'data_object' },
   file: { sf: 'doc', md: 'description' },

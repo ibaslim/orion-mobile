@@ -1,3 +1,4 @@
+import { ENDPOINTS } from '@/constants/endpoints';
 import type { Network } from '@/constants/search-filters';
 
 /**
@@ -91,8 +92,38 @@ export const SOCIAL_PLATFORMS = [
 
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number]['value'];
 
+/** Fields only some modules filter by, each sent under its own name. */
+export type FieldKey =
+  | 'm_severity'
+  | 'm_risk'
+  | 'm_remote_type'
+  | 'm_platform'
+  | 'm_cve'
+  | 'm_cwe'
+  | 'm_product'
+  | 'm_tags'
+  | 'content'
+  | 'family'
+  | 'm_country'
+  | 'content_type'
+  | 'm_reporter';
+
+/** A field with a few fixed values; the empty one means all. */
+export type FieldChoice = { key: FieldKey; title: string; options: readonly { value: string; label: string }[] };
+
+/** A field whose values the server knows: typed, with suggestions. */
+export type FieldLookup = {
+  key: FieldKey;
+  title: string;
+  placeholder: string;
+  /** The values are ids in capitals (CVE, CWE), which say what they are without the title. */
+  capitals?: boolean;
+  /** Where all its values come from, and their name in the answer. Without it, Exploit's suggestions are asked. */
+  from?: { endpoint: string; list: string };
+};
+
 /** The web's Exploit filters with fixed choices (EXPLOIT_STRICT_FILTERS), each sent under its own key. */
-export const EXPLOIT_CHOICES = [
+export const EXPLOIT_CHOICES: readonly FieldChoice[] = [
   {
     key: 'm_severity',
     title: 'Severity',
@@ -147,18 +178,67 @@ export const EXPLOIT_CHOICES = [
       { value: 'unknown', label: 'Unknown' },
     ],
   },
-] as const;
+];
 
 /** The web's Exploit filters whose values the server suggests (EXPLOIT_TEXT_FILTERS). */
-export const EXPLOIT_LOOKUPS = [
+export const EXPLOIT_LOOKUPS: readonly FieldLookup[] = [
   { key: 'm_cve', title: 'CVE', placeholder: 'CVE-2024-12345', capitals: true },
   { key: 'm_cwe', title: 'CWE', placeholder: 'CWE-79', capitals: true },
-  { key: 'm_product', title: 'Product', placeholder: 'Product name', capitals: false },
-  { key: 'm_tags', title: 'Tag', placeholder: 'rce, poc or exploit', capitals: false },
-] as const;
+  { key: 'm_product', title: 'Product', placeholder: 'Product name' },
+  { key: 'm_tags', title: 'Tag', placeholder: 'rce, poc or exploit' },
+];
 
-export type ExploitLookup = (typeof EXPLOIT_LOOKUPS)[number]['key'];
-export type ExploitField = (typeof EXPLOIT_CHOICES)[number]['key'] | ExploitLookup;
+/** Actors & Malware's All tab (APT_INTEL_CONTENT_FILTER). */
+export const ACTOR_CHOICES: readonly FieldChoice[] = [
+  {
+    key: 'content',
+    title: 'Content type',
+    options: [
+      { value: '', label: 'All' },
+      { value: 'apt', label: 'APT' },
+      { value: 'malware', label: 'Malware' },
+      { value: 'defacement', label: 'Compromise Monitoring' },
+    ],
+  },
+];
+
+/** Its APT tab (threat_intel_apt_filters). */
+export const APT_LOOKUPS: readonly FieldLookup[] = [
+  {
+    key: 'family',
+    title: 'Family',
+    placeholder: 'Malware family',
+    from: { endpoint: ENDPOINTS.search.aptOptions, list: 'families' },
+  },
+  {
+    key: 'm_country',
+    title: 'Country',
+    placeholder: 'Country',
+    from: { endpoint: ENDPOINTS.search.aptOptions, list: 'countries' },
+  },
+];
+
+/** Its Malware tab (threat_intel_malware_filters). */
+export const MALWARE_LOOKUPS: readonly FieldLookup[] = [
+  {
+    key: 'm_country',
+    title: 'Country',
+    placeholder: 'Country',
+    from: { endpoint: ENDPOINTS.search.malwareOptions, list: 'countries' },
+  },
+  {
+    key: 'content_type',
+    title: 'Content type',
+    placeholder: 'File type',
+    from: { endpoint: ENDPOINTS.search.malwareOptions, list: 'content_types' },
+  },
+  {
+    key: 'm_reporter',
+    title: 'Reporter',
+    placeholder: 'Who reported it',
+    from: { endpoint: ENDPOINTS.search.malwareOptions, list: 'reporters' },
+  },
+];
 
 export type ModuleFilters = {
   /** The module's open tab (`ReportModule.sections`). Not in the filter sheet, so it has no chip. */
@@ -171,8 +251,8 @@ export type ModuleFilters = {
   safe: SafeSearch;
   threatType: ThreatType;
   platform: SocialPlatform;
-  /** Exploit's own filters, by the field they are sent as. Unset ones are missing. */
-  exploit: Partial<Record<ExploitField, string>>;
+  /** The open module's own fields (`ReportModule.choices` and `lookups`). Unset ones are missing. */
+  fields: Partial<Record<FieldKey, string>>;
 };
 
 export const NO_MODULE_FILTERS: ModuleFilters = {
@@ -184,5 +264,5 @@ export const NO_MODULE_FILTERS: ModuleFilters = {
   safe: 'yes',
   threatType: 'all',
   platform: 'all',
-  exploit: {},
+  fields: {},
 };

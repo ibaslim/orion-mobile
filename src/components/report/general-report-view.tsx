@@ -11,6 +11,7 @@ import {
   ReportActions,
 } from '@/components/report/report-parts';
 import { displayAddress, type GeneralReport, type ReportStatus } from '@/utils/report';
+import type { ReportSource } from '@/utils/report-export';
 
 const STATUS_DOT: Record<ReportStatus['tone'], string> = {
   good: 'bg-emerald-500',
@@ -32,11 +33,11 @@ function TextBlock({ title, text }: { title: string; text: string }) {
 
 /**
  * A general report (leak, generic, market, exploit, APT, malware), as the web's `report_general`: the content-type pills, the
- * title and its address, Share / Open / Copy JSON, the description and web reference, the details
+ * title and its address, the actions (Export, AI summary, Open, Share), the description and web reference, the details
  * (Published on, Network, Last checked on, Status), the code snippet, the Metadata tabs and the raw
  * record.
  */
-export function GeneralReportView({ report }: { report: GeneralReport }) {
+export function GeneralReportView({ report, source }: { report: GeneralReport; source: ReportSource }) {
   const { url, facts } = report;
   return (
     <View className="gap-8">
@@ -66,7 +67,13 @@ export function GeneralReportView({ report }: { report: GeneralReport }) {
             <Text className="text-[13px] text-content-muted">Address not available</Text>
           )}
         </View>
-        <ReportActions link={url} json={report.json} what="page" unsafe={report.unsafe} />
+        <ReportActions
+          source={source}
+          title={report.title}
+          link={url}
+          what="page"
+          unsafe={report.unsafe}
+        />
       </View>
 
       {report.description ? (

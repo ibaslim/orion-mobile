@@ -77,7 +77,8 @@ const COMMENT_KEYS = new Set([
 /** A list shows at most this many values, as on the web. */
 const LIST_LIMIT = 100;
 
-const str = (value: unknown): string => {
+/** A field as text: repaired and trimmed, objects as JSON, nothing as an empty string. */
+export const fieldText = (value: unknown): string => {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string') return repaired(value).trim();
   if (typeof value === 'object') return JSON.stringify(value);
@@ -86,10 +87,11 @@ const str = (value: unknown): string => {
 
 /** Something worth a row: not empty, not an empty list. */
 const present = (value: unknown): boolean =>
-  Array.isArray(value) ? value.some((item) => str(item) !== '') : str(value) !== '';
+  Array.isArray(value) ? value.some((item) => fieldText(item) !== '') : fieldText(value) !== '';
 
-const joined = (value: unknown): string =>
-  Array.isArray(value) ? value.map(str).filter(Boolean).join(', ') : str(value);
+/** A field as one line of text: a list is joined with commas. */
+export const joined = (value: unknown): string =>
+  Array.isArray(value) ? value.map(fieldText).filter(Boolean).join(', ') : fieldText(value);
 
 /** "m_sender_username" → "Sender Username"; short names stay capitals ("IP"), as the web's `formatKeyLabel`. */
 export function keyLabel(key: string): string {
@@ -123,7 +125,7 @@ function channelTitle(name: string, url: string): string {
 
 /** "Dec 7, 2026", read in UTC as the web does; text that isn't a date is shown as sent. */
 function dateLabel(value: unknown): string | undefined {
-  const raw = str(Array.isArray(value) ? value[0] : value);
+  const raw = fieldText(Array.isArray(value) ? value[0] : value);
   if (!raw) return undefined;
   const date = new Date(raw);
   return Number.isNaN(date.getTime())
@@ -133,7 +135,7 @@ function dateLabel(value: unknown): string | undefined {
 
 /** The web hides forum message ids that are really page slugs (long, or URL-encoded). */
 function messageId(raw: RawReport): string | undefined {
-  const id = str(raw.m_message_id);
+  const id = fieldText(raw.m_message_id);
   if (!id) return undefined;
   const encoded = /%[0-9a-f]{2}/i.test(id);
   let decoded = id;
@@ -194,8 +196,8 @@ function comments(value: unknown): string[] {
         c.name ??
         c.from;
       const when = c.m_date ?? c.date ?? c.datetime ?? c.created_at ?? c.timestamp ?? c.time ?? c.m_time;
-      const meta = [who, when].map(str).filter(Boolean).join(' - ');
-      return [meta ? `${meta}: ${str(text)}` : str(text)];
+      const meta = [who, when].map(fieldText).filter(Boolean).join(' - ');
+      return [meta ? `${meta}: ${fieldText(text)}` : fieldText(text)];
     }
     return [...COMMENT_KEYS].flatMap((key) => comments(c[key]));
   }
@@ -216,12 +218,12 @@ function metadataLists(raw: RawReport, content: string): ReportList[] {
       .filter(Boolean);
     lists.push({ key: 'm_content', label: 'Content', values: lines.slice(0, LIST_LIMIT), prose: true });
   }
-  const summary = Array.isArray(raw.m_summary) ? str(raw.m_summary[0]) : '';
+  const summary = Array.isArray(raw.m_summary) ? fieldText(raw.m_summary[0]) : '';
   if (summary) lists.push({ key: 'm_summary', label: 'Summary', values: [summary], prose: true });
   for (const key of Object.keys(raw)) {
     const value = raw[key];
     if (!Array.isArray(value) || value.length === 0 || HIDDEN.has(key) || key === 'm_summary') continue;
-    const values = (COMMENT_KEYS.has(key) ? comments(value) : value.map(str)).filter(Boolean).slice(0, LIST_LIMIT);
+    const values = (COMMENT_KEYS.has(key) ? comments(value) : value.map(fieldText)).filter(Boolean).slice(0, LIST_LIMIT);
     if (values.length) lists.push({ key, label: keyLabel(key), values, prose: false });
   }
   if (!content.trim()) {
@@ -291,13 +293,13 @@ const SECTION_LENGTH = 550;
 export function toChatReport(raw: RawReport): ChatReport {
   const content = typeof raw.m_content === 'string' ? raw.m_content : '';
   const types = (Array.isArray(raw.m_content_type) ? raw.m_content_type : [raw.m_content_type])
-    .map(str)
+    .map(fieldText)
     .filter(Boolean);
   const isCode = types.some((type) => type.includes('code'));
-  const channelUrl = str(raw.m_channel_url) || undefined;
+  const channelUrl = fieldText(raw.m_channel_url) || undefined;
   const clip = (text: string) => (text.length > SECTION_LENGTH ? `${text.slice(0, SECTION_LENGTH)}…` : text);
   return {
-    title: clip(channelTitle(str(raw.m_channel_name), channelUrl ?? '')),
+    title: clip(channelTitle(fieldText(raw.m_channel_name), channelUrl ?? '')),
     channelUrl,
     tags: [
       ...new Set(
@@ -313,7 +315,7 @@ export function toChatReport(raw: RawReport): ChatReport {
           .join('\n') || undefined
       : undefined,
     sections: isCode ? [] : contentSections(content).map(clip),
-    link: str(raw.m_message_sharable_link) || undefined,
+    link: fieldText(raw.m_message_sharable_link) || undefined,
     facts: reportFacts(raw),
     lists: metadataLists(raw, content),
     // The embedding is thousands of numbers that mean nothing to read and slow the view down.
@@ -366,7 +368,7 @@ function statusOf(value: string): ReportStatus {
 
 /** A generic page's crawl status, as the web colours it: active green, stale amber, anything else red. */
 function crawlStatus(value: unknown): ReportStatus {
-  const label = str(value) || 'inactive';
+  const label = fieldText(value) || 'inactive';
   return { label, tone: label === 'active' ? 'good' : label === 'stale' ? 'warn' : 'bad' };
 }
 
@@ -404,7 +406,7 @@ export function displayAddress(url: string): string {
  */
 function generalLists(raw: RawReport, content: string, markdown: boolean): ReportList[] {
   const lists: ReportList[] = [];
-  const sections = Array.isArray(raw.m_section) ? raw.m_section.map(str).filter(Boolean) : [];
+  const sections = Array.isArray(raw.m_section) ? raw.m_section.map(fieldText).filter(Boolean) : [];
   if (content.trim()) {
     const lines = content
       .split('\n')
@@ -426,11 +428,11 @@ function generalLists(raw: RawReport, content: string, markdown: boolean): Repor
     const value = raw[key];
     let values: string[];
     if (Array.isArray(value)) {
-      values = (COMMENT_KEYS.has(key) ? comments(value) : value.map(str)).filter(Boolean);
+      values = (COMMENT_KEYS.has(key) ? comments(value) : value.map(fieldText)).filter(Boolean);
     } else if (value === null || value === undefined || typeof value === 'object') {
       continue;
     } else {
-      values = [str(value)].filter(Boolean);
+      values = [fieldText(value)].filter(Boolean);
     }
     if (values.length) lists.push({ key, label: keyLabel(key), values: values.slice(0, LIST_LIMIT), prose: false });
   }
@@ -450,8 +452,8 @@ export function toGeneralReport(raw: RawReport, type: string): GeneralReport {
   const exploit = type === 'exploit';
   const content = typeof raw.m_content === 'string' ? repaired(raw.m_content) : '';
   const summary = typeof raw.m_important_content === 'string' ? repaired(raw.m_important_content) : '';
-  const url = str(raw.m_url) || str(raw.m_source_url) || str(raw.m_base_url) || undefined;
-  const rawTitle = str(raw.m_title);
+  const url = fieldText(raw.m_url) || fieldText(raw.m_source_url) || fieldText(raw.m_base_url) || undefined;
+  const rawTitle = fieldText(raw.m_title);
   const title = rawTitle
     ? looksLikeUrl(rawTitle)
       ? displayAddress(rawTitle)
@@ -461,17 +463,17 @@ export function toGeneralReport(raw: RawReport, type: string): GeneralReport {
       : '';
   const source = summary || content;
   const cutAtSource = !!summary && content.length > summary.length && content.startsWith(summary);
-  const reportDate = [raw.m_date, raw.m_published_date, raw.m_first_seen].map(str).find(Boolean) ?? '';
-  const statusDate = str(raw.m_creation_date) || str(raw.m_update_date) || reportDate;
-  const code = Array.isArray(raw.m_code_snippet) ? raw.m_code_snippet.map(str).join('\n') : str(raw.m_code_snippet);
-  const reference = str(raw.m_ref_html);
+  const reportDate = [raw.m_date, raw.m_published_date, raw.m_first_seen].map(fieldText).find(Boolean) ?? '';
+  const statusDate = fieldText(raw.m_creation_date) || fieldText(raw.m_update_date) || reportDate;
+  const code = Array.isArray(raw.m_code_snippet) ? raw.m_code_snippet.map(fieldText).join('\n') : fieldText(raw.m_code_snippet);
+  const reference = fieldText(raw.m_ref_html);
   return {
     title: previewText(title || 'Title not available', 150),
     description: source.trim() ? previewText(exploit ? markdownPreview(source) : source, 650, cutAtSource) : undefined,
     webReference: reference ? previewText(reference, 650) : undefined,
     url,
     tags: (Array.isArray(raw.m_content_type) ? raw.m_content_type : [raw.m_content_type])
-      .map(str)
+      .map(fieldText)
       .filter(Boolean)
       .map((tag) => tag.replace(/_/g, ' ')),
     facts: [
@@ -492,13 +494,13 @@ export function toGeneralReport(raw: RawReport, type: string): GeneralReport {
  * server; then the Metadata tabs and the raw record. The web's takedown request isn't ported.
  */
 export function toCompromiseReport(raw: RawReport): GeneralReport {
-  const url = str(raw.m_url) || undefined;
+  const url = fieldText(raw.m_url) || undefined;
   const types = joined(raw.m_ioc_type);
-  const source = str(Array.isArray(raw.m_source_url) ? raw.m_source_url[0] : raw.m_source_url);
+  const source = fieldText(Array.isArray(raw.m_source_url) ? raw.m_source_url[0] : raw.m_source_url);
   const facts: [string, string | undefined][] = [
     ['Saved on', dateLabel(raw.m_date)],
     ...(types ? [] : ([['Defacer', joined(raw.m_attacker)]] as [string, string][])),
-    ['Team', str(raw.m_team)],
+    ['Team', fieldText(raw.m_team)],
     types ? ['IOC type', types.replace(/_/g, ' ')] : ['Web server', joined(raw.m_web_server)],
     ['Breach', source && displayAddress(source)],
     ['IP', joined(raw.m_ip)],

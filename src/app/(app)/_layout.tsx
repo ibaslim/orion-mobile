@@ -1,6 +1,9 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { clearExports } from '@/services/report-export';
 
 /**
  * Signed-in area. The main tabs live in (tabs); screens opened from them (security, preferences) are
@@ -10,6 +13,13 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
   const insets = useSafeAreaInsets();
+
+  // Exported reports can hold leaked data: none outlive the app's run or the session.
+  useEffect(() => {
+    clearExports();
+    return clearExports;
+  }, []);
+
   return (
     <View className="flex-1">
       <Stack screenOptions={{ headerShown: false }} />

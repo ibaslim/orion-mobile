@@ -12,13 +12,14 @@ import {
   shortUrl,
 } from '@/components/report/report-parts';
 import type { ChatReport } from '@/utils/report';
+import type { ReportSource } from '@/utils/report-export';
 
 /**
- * A social or chat report, as the web's: the channel and its pills, Share / Open / Copy JSON, the
+ * A social or chat report, as the web's: the channel and its pills, the actions (Export, AI summary, Open, Share), the
  * post (paragraphs, or mono when it is code), the labelled facts, the Metadata lists and the raw
  * record.
  */
-export function ChatReportView({ report }: { report: ChatReport }) {
+export function ChatReportView({ report, source }: { report: ChatReport; source: ReportSource }) {
   const { link } = report;
 
   const facts = [...(link ? [{ label: 'Post link', value: link }] : []), ...report.facts];
@@ -49,7 +50,7 @@ export function ChatReportView({ report }: { report: ChatReport }) {
             </Pressable>
           ) : null}
         </View>
-        <ReportActions link={link} json={report.json} what="post" />
+        <ReportActions source={source} title={report.title} link={link} what="post" />
       </View>
 
       {report.code ? (

@@ -1,4 +1,14 @@
 import { ENDPOINTS } from '@/constants/endpoints';
+import {
+  ACTOR_CHOICES,
+  APT_LOOKUPS,
+  EXPLOIT_CHOICES,
+  EXPLOIT_LOOKUPS,
+  MALWARE_LOOKUPS,
+  type FieldChoice,
+  type FieldLookup,
+} from '@/constants/module-filters';
+import type { ReportType } from '@/services/report';
 import type { SearchSectionKey } from '@/types/search';
 
 /**
@@ -16,22 +26,44 @@ export type ReportModule = {
   section: SearchSectionKey;
   /** Other kinds its records may be, by their `rank_index`; each then uses its own card and report. */
   recordSections?: readonly SearchSectionKey[];
+  /** The type its reports open as, when not the one its cards have in Deep Search. */
+  reportType?: ReportType;
   /** The list's heading before a search. */
   heading: string;
   placeholder: string;
   /** What its records are called in messages, e.g. "No reports". */
   noun: string;
   /** Filters beyond search by, network and creation date, which every one of these modules has. */
-  extraFilters: readonly ('contentType' | 'safe' | 'threatType' | 'platform' | 'exploit')[];
-  /** Its sections, as tabs under the search bar (the web's sidebar sub-items), sent as `category`. `all` sends nothing. */
-  sections?: readonly { value: string; label: string }[];
+  extraFilters: readonly ('contentType' | 'safe' | 'threatType' | 'platform')[];
+  /** Its own filter fields: those with fixed values, then those the server suggests values for. */
+  choices?: readonly FieldChoice[];
+  lookups?: readonly FieldLookup[];
+  /** Its sections, as tabs under the search bar (the web's sidebar sub-items), sent as `category`. `all` sends nothing. The first is open at the start. */
+  sections?: readonly ModuleSection[];
+  /** What the open section is sent as, when not its own value. */
+  category?: string;
   /** The open section is sent as `content` too. */
   sectionIsContent?: boolean;
+  /** Network type isn't offered. */
+  noNetwork?: boolean;
   /** Semantic isn't offered under "Search by". */
   noSemantic?: boolean;
   /** Each page is put newest first, as the server doesn't sort it. */
   newestFirst?: boolean;
 };
+
+/** A tab of a module. `use` is what differs from the module while it is open. */
+export type ModuleSection = {
+  value: string;
+  label: string;
+  use?: Partial<Omit<ReportModule, 'key' | 'title' | 'sections'>>;
+};
+
+/** The module as its open section has it. */
+export function moduleAt(module: ReportModule, section: string): ReportModule {
+  const use = module.sections?.find((item) => item.value === section)?.use;
+  return use ? { ...module, ...use } : module;
+}
 
 /** The web's Strategic page. It never asks for fewer than 50 results. */
 export const GENERAL_MODULE: ReportModule = {
@@ -137,11 +169,76 @@ export const EXPLOIT_MODULE: ReportModule = {
   heading: 'Exploits',
   placeholder: 'CVE, product or keyword',
   noun: 'exploits',
-  extraFilters: ['exploit'],
+  extraFilters: [],
+  choices: EXPLOIT_CHOICES,
+  lookups: EXPLOIT_LOOKUPS,
   sections: [
     { value: 'all', label: 'All' },
     { value: 'cve', label: 'CVE' },
     { value: 'tools', label: 'Tools' },
     { value: 'zeroday', label: 'Zero-day' },
+  ],
+};
+
+/**
+ * The web's Actors and Malware pages (APT Intel), which never ask for fewer than 100 results. All
+ * mixes APT, malware and compromise records, each shown as the web's APT card. Compromised Actors is
+ * really Compromise Monitoring's Hacked list, so it uses that endpoint, card and report. The APT and
+ * Malware tabs have their own filters, without a network type.
+ */
+export const ACTORS_MODULE: ReportModule = {
+  key: 'actors',
+  title: 'Actors and Malware',
+  endpoint: ENDPOINTS.search.aptIntel,
+  body: { platform_result_count: 100 },
+  section: 'apt_model',
+  heading: 'Records',
+  placeholder: 'Actor, family, hash or country',
+  noun: 'records',
+  extraFilters: [],
+  choices: ACTOR_CHOICES,
+  sections: [
+    { value: 'all', label: 'All' },
+    { value: 'apt', label: 'APT', use: { noNetwork: true, choices: undefined, lookups: APT_LOOKUPS } },
+    { value: 'malware', label: 'Malware', use: { noNetwork: true, choices: undefined, lookups: MALWARE_LOOKUPS } },
+    {
+      value: 'compromised-actors',
+      label: 'Compromised',
+      use: {
+        endpoint: ENDPOINTS.search.defacement,
+        body: {},
+        category: 'hacked',
+        sectionIsContent: true,
+        section: 'defacement_model',
+        choices: undefined,
+        noSemantic: true,
+        newestFirst: true,
+      },
+    },
+  ],
+};
+
+/**
+ * The web's News Feed pages. They search the breach endpoint, like Data Breach, with the section as
+ * `category`; there is no All. Reports open from here as `news`, not `breach` as in Deep Search.
+ */
+export const FEED_MODULE: ReportModule = {
+  key: 'feed',
+  title: 'News and Feed',
+  endpoint: ENDPOINTS.search.breach,
+  body: {},
+  section: 'news_model',
+  reportType: 'news',
+  heading: 'News',
+  placeholder: 'Headline, company or keyword',
+  noun: 'news',
+  extraFilters: [],
+  sections: [
+    { value: 'news', label: 'News' },
+    {
+      value: 'tracking',
+      label: 'Tracking',
+      use: { section: 'tracking_model', heading: 'Tracked breaches', noun: 'tracked breaches' },
+    },
   ],
 };
