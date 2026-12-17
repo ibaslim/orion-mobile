@@ -34,10 +34,21 @@ export const shortUrl = (url: string) =>
 export function canOpen(url: string): boolean {
   if (!/^https?:\/\//i.test(url)) return false;
   try {
-    return !/\.(onion|i2p)$/i.test(new URL(url).hostname);
+    // Lower case first: React Native's URL finds no host after an upper-case "HTTPS://".
+    return !/\.(onion|i2p)\.?$/.test(new URL(url.toLowerCase()).hostname);
   } catch {
     return false;
   }
+}
+
+/**
+ * A record's address as the browser needs it. Feeds often send it bare ("example.com/login"), which
+ * gets "https://" as on the web. Tor and I2P addresses, and text that isn't an address, stay as sent.
+ */
+function browserLink(link: string): string {
+  const bare = /^[^\s/?#@:]+\.[^\s/?#@:]+(:\d+)?([/?#]|$)/.test(link);
+  const full = bare ? `https://${link}` : link;
+  return canOpen(full) ? full : link;
 }
 
 /** A Metadata value is cut here on screen (tapping copies it whole): forum posts hold whole pages. */
@@ -324,12 +335,13 @@ export async function openLink(link: string) {
   try {
     await Linking.openURL(link);
   } catch {
-    void copy(link, 'Link');
+    await Clipboard.setStringAsync(link).catch(() => undefined);
+    toast.warning('Couldn’t open the browser, so the link was copied');
   }
 }
 
 /**
- * The report's actions, under its title: Export, AI summary, Open and Share in one
+ * The report's actions, under its title: Export, AI summary, Open (Copy for a dark web link) and Share in one
  * row, with the summary below them once asked for. The raw record has its own copy button. Opening an `unsafe` link asks first.
  */
 export function ReportActions({
@@ -347,6 +359,9 @@ export function ReportActions({
 }) {
   const [asking, setAsking] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const target = link ? browserLink(link) : '';
+  /** Tor and I2P links can't open in a phone browser: the button copies them, and says so. */
+  const opens = canOpen(target);
   // As on the web, a reported site has no text to summarize.
   const { m_content: content } = source.raw;
   const summary = useAiSummary(source.type !== 'defacement' && typeof content === 'string' ? content : '');
@@ -364,10 +379,10 @@ export function ReportActions({
         ) : null}
         {link ? (
           <Action
-            icon={ICONS.openExternal}
-            label="Open"
-            hint={canOpen(link) ? `Opens the ${what} in the browser` : 'Copies the link: it can’t open on a phone'}
-            onPress={() => (unsafe && canOpen(link) ? setAsking(true) : void openLink(link))}
+            icon={opens ? ICONS.openExternal : ICONS.copy}
+            label={opens ? 'Open' : 'Copy'}
+            hint={opens ? `Opens the ${what} in the browser` : 'Copies the link: it can’t open on a phone'}
+            onPress={() => (unsafe && opens ? setAsking(true) : void openLink(target))}
           />
         ) : null}
         {link ? (
@@ -397,7 +412,7 @@ export function ReportActions({
           message="It was reported as hacked or malicious. Opening it could harm your device or expose your IP address."
           confirmLabel="Open site"
           tone="danger"
-          onConfirm={() => void openLink(link)}
+          onConfirm={() => void openLink(target)}
         />
       ) : null}
     </View>
