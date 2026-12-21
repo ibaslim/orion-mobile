@@ -65,6 +65,22 @@ export interface Session {
    * e.g. after a demo sign-in or a session stored by an older build.
    */
   twoFactorEnabled?: boolean;
+  /** Extra rights such as `case_management`, from the tenant data. Undefined until it loads. */
+  permissions?: string[];
+  /** Where the user's tenant stands, from the tenant data. Undefined until it loads. */
+  tenant?: TenantAccess;
+}
+
+/** The parts of the tenant data access depends on (`services/tenant-access.ts`). */
+export interface TenantAccess {
+  isPrimary: boolean;
+  /** Null for a tenant that isn't under another one. */
+  parentTenantId: string | null;
+  subscriptionRequired: boolean;
+  /** Lower case, e.g. `active` or `trialing`; null when there is none. */
+  subscriptionStatus: string | null;
+  /** Set once a subscription has ended. Optional: data stored by an older build lacks it. */
+  subscriptionExpiresAt?: string | null;
 }
 
 /** Step 1 of turning on 2FA: the secret to add to an authenticator app (spec §3.10). */

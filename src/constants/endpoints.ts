@@ -24,6 +24,8 @@ export const ENDPOINTS = {
     /** POST. Deletes the signed-in account; needs the current password (spec §3.9). */
     delete: '/api/account/delete',
   },
+  /** POST `{}`. The web's session data: permissions and where the tenant stands. Also holds tenant secrets: read only what `utils/tenant-node.ts` reads. */
+  tenantNode: '/api/get/tenant/node',
   /** GET. The server's public settings: its name, whether AI is on. */
   settings: '/api/public',
   /** GET. How much each index holds and how it changed: Home before a search. */

@@ -11,7 +11,7 @@ import {
   RETRY_BACKOFF_BASE_MS,
   RETRY_BACKOFF_MAX_MS,
 } from '@/constants/api';
-import { ApiError, codeForStatus, fallbackMessage, parseErrorBody } from '@/services/api/errors';
+import { ApiError, codeForResponse, fallbackMessage, parseErrorBody } from '@/services/api/errors';
 import type { HttpMethod, QueryParams, RequestOptions } from '@/types/api';
 
 /** A body sent as `application/x-www-form-urlencoded` (FastAPI `OAuth2PasswordRequestForm`). */
@@ -89,7 +89,7 @@ async function send<T>(method: HttpMethod, url: string, body: unknown, options: 
   }
 
   if (!response.ok) {
-    const code = codeForStatus(response.status);
+    const code = codeForResponse(response.status, data, response.headers.get('X-Subscription-Error'));
     const { message, fieldErrors } = parseErrorBody(data);
     throw new ApiError({
       kind: 'http',

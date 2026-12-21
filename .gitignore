@@ -46,6 +46,8 @@ example
 # local-only project notes
 /CLAUDE.md
 /Orion_Intelligence_Mobile_App_Spec.md
+/appdesign.xlsx
+/docs/ui-ux-spec.md
 # a real API response with leaked personal data: never commit it
 /consolidated search result.md
 

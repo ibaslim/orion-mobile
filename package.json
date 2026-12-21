@@ -53,7 +53,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "brand-assets": "node scripts/generate-brand-assets.js --force"
+    "brand-assets": "node scripts/generate-brand-assets.js --force",
+    "check:access": "node --test-reporter=spec scripts/check-access.js"
   },
   "private": true
 }

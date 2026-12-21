@@ -20,6 +20,12 @@ export type ApiErrorCode =
   | 'BAD_REQUEST'
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
+  /** 402: the organisation's subscription isn't active. */
+  | 'SUBSCRIPTION_REQUIRED'
+  /** 402: the organisation's subscription has run out. */
+  | 'SUBSCRIPTION_EXPIRED'
+  /** 403 with `access_blocked`: the organisation's access is blocked; the body's `detail` says why. */
+  | 'ACCESS_BLOCKED'
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'VALIDATION'
@@ -93,6 +99,8 @@ export function codeForStatus(status: number): ApiErrorCode {
       return 'BAD_REQUEST';
     case 401:
       return 'UNAUTHORIZED';
+    case 402:
+      return 'SUBSCRIPTION_REQUIRED';
     case 403:
       return 'FORBIDDEN';
     case 404:
@@ -110,6 +118,21 @@ export function codeForStatus(status: number): ApiErrorCode {
     default:
       return status >= 500 ? 'SERVER_ERROR' : 'UNKNOWN';
   }
+}
+
+/**
+ * The code for a failed response. The status alone decides, except where the web app reads more:
+ * a 402 is an expired subscription when the `X-Subscription-Error` header says so, and a 403 whose
+ * body has `access_blocked: true` is a blocked organisation rather than a missing right.
+ */
+export function codeForResponse(status: number, body: unknown, subscriptionError: string | null): ApiErrorCode {
+  if (status === 402 && subscriptionError?.trim().toUpperCase() === 'SUBSCRIPTION_EXPIRED') {
+    return 'SUBSCRIPTION_EXPIRED';
+  }
+  if (status === 403 && body && typeof body === 'object' && (body as Record<string, unknown>).access_blocked === true) {
+    return 'ACCESS_BLOCKED';
+  }
+  return codeForStatus(status);
 }
 
 interface FastApiValidationItem {
@@ -157,6 +180,9 @@ const FALLBACK_MESSAGES: Record<ApiErrorCode, string> = {
   BAD_REQUEST: 'The request could not be processed.',
   UNAUTHORIZED: 'Your session has expired. Please sign in again.',
   FORBIDDEN: "You don't have access to this.",
+  SUBSCRIPTION_REQUIRED: 'Your organisation’s subscription isn’t active. Ask your administrator to renew it.',
+  SUBSCRIPTION_EXPIRED: 'Your organisation’s subscription has expired. Ask your administrator to renew it.',
+  ACCESS_BLOCKED: 'Your organisation’s access is blocked. Contact your administrator.',
   NOT_FOUND: 'We couldn’t find what you were looking for.',
   CONFLICT: 'This conflicts with an existing record.',
   VALIDATION: 'Some of the details you entered are invalid.',
