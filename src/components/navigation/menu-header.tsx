@@ -5,11 +5,13 @@ import { Pressable, Text, View } from 'react-native';
 import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
-import { useSession } from '@/hooks/use-session';
+import { useAccessPreview } from '@/lib/access-preview';
 import { setPendingSearchMode } from '@/lib/pending-search-mode';
 
 /** The menu button and the screen's name, on Home and the modules. */
 export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => void }) {
+  // Development builds only: a reminder that the menus and locks are another user type's.
+  const preview = useAccessPreview();
   return (
     <View className="flex-row items-center gap-2 px-3 py-2">
       <Pressable
@@ -24,6 +26,18 @@ export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => voi
       <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-lg font-semibold text-content">
         {title}
       </Text>
+      {__DEV__ && preview ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Previewing access as ${preview.label}`}
+          onPress={() => router.push('/preferences/access-preview')}
+          className="max-w-40 flex-row items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 active:opacity-60">
+          <Icon icon={ICONS.eye} size={12} tone="muted" />
+          <Text numberOfLines={1} className="text-xs text-content-muted">
+            {preview.label}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -33,7 +47,6 @@ export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => voi
  * No drag from the left edge here: that is the phone's own swipe back to Home.
  */
 export function ModuleHeader({ title }: { title: string }) {
-  const session = useSession();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -45,7 +58,6 @@ export function ModuleHeader({ title }: { title: string }) {
           setPendingSearchMode(mode);
           router.dismissTo('/home');
         }}
-        licenses={session.status === 'signed_in' ? session.session.licenses : []}
       />
     </>
   );

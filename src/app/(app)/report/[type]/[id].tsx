@@ -2,11 +2,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { AccessNotice } from '@/components/access/access-notice';
 import { SubScreen } from '@/components/navigation/sub-screen';
 import { ChatReportView } from '@/components/report/chat-report-view';
 import { GeneralReportView } from '@/components/report/general-report-view';
+import { useAccessUser } from '@/hooks/use-access';
 import { getErrorMessage, isApiError } from '@/services/api';
 import { getReport, hasReport, REPORT_LAYOUTS } from '@/services/report';
+import { subscriptionAccess } from '@/utils/access';
 import { toChatReport, toCompromiseReport, toGeneralReport, type ChatReport, type GeneralReport } from '@/utils/report';
 import type { ReportSource } from '@/utils/report-export';
 
@@ -47,12 +50,23 @@ function ReportPlaceholder() {
   );
 }
 
+/** A report needs a running subscription; a locked one says why and asks the server nothing. */
+export default function ReportRoute() {
+  const access = subscriptionAccess(useAccessUser());
+  if (access.allowed) return <ReportScreen />;
+  return (
+    <SubScreen title="Report">
+      <AccessNotice name="This report" denial={access} />
+    </SubScreen>
+  );
+}
+
 /**
  * A search result's full report, opened from its card: `/report/<type>/<id>`. The record is
  * fetched fresh (GET /api/search/<type>/<id>), as the web's report pages do, and drawn in the web's
  * layout for its type: the chat report (social, chat) or the general report (APT, malware).
  */
-export default function ReportScreen() {
+function ReportScreen() {
   const { type, id } = useLocalSearchParams<{ type: string; id: string }>();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
