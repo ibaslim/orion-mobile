@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { ResultCard, ResultCardPlaceholder } from '@/components/search/result-card';
 import { Chip, sectionCount } from '@/components/search/section-chips';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
 import type { SearchSectionKey } from '@/types/search';
@@ -195,7 +196,7 @@ export function LoadMoreFooter({
       ) : counted ? (
         <Text className="text-center text-sm text-content-muted">No More Results</Text>
       ) : null}
-      {counted ? <Text className="text-center text-xs tabular-nums text-content-muted">{progress}</Text> : null}
+      {counted ? <Text className="text-center text-xs text-content-muted">{progress}</Text> : null}
     </View>
   );
 }

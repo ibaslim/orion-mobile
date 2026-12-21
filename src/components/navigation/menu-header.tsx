@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useAccessPreview } from '@/lib/access-preview';
 import { setPendingSearchMode } from '@/lib/pending-search-mode';

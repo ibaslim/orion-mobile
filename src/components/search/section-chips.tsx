@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
 import type { SearchSectionKey } from '@/types/search';
 
@@ -23,7 +24,7 @@ export function Chip({ label, count, selected, onPress }: { label: string; count
       className={`flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 ${selected ? 'border-primary bg-primary' : 'border-border bg-surface active:bg-surface-muted'}`}>
       <Text className={`text-sm font-medium ${selected ? 'text-on-primary' : 'text-content'}`}>{label}</Text>
       {count ? (
-        <Text className={`text-sm tabular-nums ${selected ? 'text-on-primary' : 'text-content-muted'}`}>{count}</Text>
+        <Text className={`text-sm ${selected ? 'text-on-primary' : 'text-content-muted'}`}>{count}</Text>
       ) : null}
     </Pressable>
   );

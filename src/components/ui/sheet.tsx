@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Keyboard, Modal, PanResponder, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -11,6 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { Text } from '@/components/ui/text';
 import { ToastHost } from '@/components/ui/toast-host';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 

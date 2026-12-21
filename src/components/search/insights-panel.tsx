@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { INSIGHT_SECTIONS, type InsightSection } from '@/constants/insights';
 import type { InsightsState } from '@/hooks/use-insights';
 import type { InsightMetric, Insights } from '@/types/insights';
 
 /** The change columns, the same width in every row and section so the figures line up down the page. */
-const CHANGE_COLUMN = 'w-[52px] text-right text-xs tabular-nums text-content-muted';
+const CHANGE_COLUMN = 'w-[52px] text-right text-xs text-content-muted';
 /** Large system text still grows, but not so far that the number columns run into each other. */
 const MAX_SCALE = 1.2;
 
@@ -49,9 +50,9 @@ function CountRow({ label, metric, share }: { label: string; metric: InsightMetr
       <View className="flex-row items-center gap-1">
         <View className="flex-1 gap-0.5">
           <Text className="text-sm text-content">{label}</Text>
-          {percent ? <Text className="text-xs tabular-nums text-content-muted">{percent}</Text> : null}
+          {percent ? <Text className="text-xs text-content-muted">{percent}</Text> : null}
         </View>
-        <Text maxFontSizeMultiplier={MAX_SCALE} className="text-sm font-medium tabular-nums text-content">
+        <Text maxFontSizeMultiplier={MAX_SCALE} className="text-sm font-medium text-content">
           {formatValue(metric.value)}
         </Text>
         <Changes metric={metric} />
@@ -69,7 +70,7 @@ function Fact({ label, metric }: { label: string; metric: InsightMetric }) {
   return (
     <View accessible accessibilityLabel={`${label}, ${formatValue(metric.value)}`} className="w-1/2 gap-0.5 pr-3">
       <Text className="text-xs text-content-muted">{label}</Text>
-      <Text className="text-sm font-medium tabular-nums text-content">{formatValue(metric.value)}</Text>
+      <Text className="text-sm font-medium text-content">{formatValue(metric.value)}</Text>
     </View>
   );
 }
@@ -107,7 +108,7 @@ function Section({ section, metrics }: { section: InsightSection; metrics: Insig
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
-              className="text-[28px] font-semibold leading-9 tabular-nums text-content">
+              className="text-[28px] font-semibold leading-9 text-content">
               {formatValue(documents.value)}
             </Text>
             <Text className="text-xs text-content-muted">Documents</Text>

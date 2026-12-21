@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { FieldIcon, fieldBoxClassName } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
+import { TextInput } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 
 type SearchBarProps = {

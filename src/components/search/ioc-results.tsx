@@ -1,8 +1,9 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { ResultCardPlaceholder } from "@/components/search/result-card";
 import { sectionCount } from "@/components/search/section-chips";
 import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
 import { ICONS } from "@/constants/icons";
 import {
   STEALER_FILTERS,
@@ -66,7 +67,7 @@ function DatasetSwitch({
               {option.label}
             </Text>
             <Text
-              className={`text-[13px] tabular-nums ${on ? "text-sky-700 dark:text-sky-400" : "text-content-muted"}`}
+              className={`text-[13px] ${on ? "text-sky-700 dark:text-sky-400" : "text-content-muted"}`}
             >
               {option.count}
             </Text>
@@ -210,7 +211,7 @@ export function IocHeader({
             >
               {open.heading}
             </Text>
-            <Text className="text-xs tabular-nums text-content-muted">
+            <Text className="text-xs text-content-muted">
               Result count {sectionCount(open)}
             </Text>
           </View>

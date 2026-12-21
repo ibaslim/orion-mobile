@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { Platform, Pressable, View, type KeyboardTypeOptions } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { copy } from '@/components/report/report-parts';
 import { FieldError, fieldBoxClassName } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
+import { Text, TextInput } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { DROPDOWN_IN } from '@/constants/motion';
 import {

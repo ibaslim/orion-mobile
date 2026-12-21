@@ -1,6 +1,7 @@
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { SearchFilters } from '@/constants/search-filters';
 import type { SearchMode } from '@/services/search';

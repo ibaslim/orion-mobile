@@ -1,7 +1,7 @@
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, Keyboard, PanResponder, Text, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, PanResponder, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccessNotice } from '@/components/access/access-notice';
@@ -20,6 +20,7 @@ import { SectionChips } from '@/components/search/section-chips';
 import { SuggestionList } from '@/components/search/suggestion-list';
 import { ThreatScansPanel } from '@/components/search/threat-scans-panel';
 import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { SEARCH_MODES } from '@/constants/modules';
 import { NO_FILTERS, type SearchFilters, type StealerFilter } from '@/constants/search-filters';
 import { useAccessUser } from '@/hooks/use-access';

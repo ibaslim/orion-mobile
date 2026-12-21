@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { DROPDOWN_IN } from '@/constants/motion';
 import {
@@ -183,7 +184,7 @@ export function DateRangePicker({
                       className={`h-8 items-center justify-center rounded-lg ${
                         edge ? 'bg-primary' : inRange ? 'bg-sky-100 dark:bg-sky-900/50' : 'active:bg-surface-muted'
                       }`}>
-                      <Text className={`text-[13px] tabular-nums ${tone}`}>{cell.date.getDate()}</Text>
+                      <Text className={`text-[13px] ${tone}`}>{cell.date.getDate()}</Text>
                     </Pressable>
                   </View>
                 );

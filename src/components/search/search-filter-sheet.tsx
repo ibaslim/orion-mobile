@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Keyboard, ScrollView, Text, View } from 'react-native';
+import { Keyboard, ScrollView, View } from 'react-native';
 
 import { IocQueryBuilder } from '@/components/search/ioc-query-builder';
 import { Chip } from '@/components/search/section-chips';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { FieldError } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
+import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import {
   NETWORKS,

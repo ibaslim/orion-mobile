@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
+import { Text } from '@/components/ui/text';
 import { ToastHost } from '@/components/ui/toast-host';
 
 export type ConfirmDialogProps = {
