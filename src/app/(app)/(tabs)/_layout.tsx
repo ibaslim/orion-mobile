@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router';
 import { TabDock } from '@/components/navigation/tab-dock';
 import { APP_TABS } from '@/constants/app-tabs';
 
-/** The main tabs. The floating TabDock is the bar; screens opened from a tab sit above it in the stack. */
+/** The main tabs. TabDock is the bar; screens opened from a tab sit above it in the stack. */
 export const unstable_settings = { anchor: 'home' };
 
 export default function TabsLayout() {

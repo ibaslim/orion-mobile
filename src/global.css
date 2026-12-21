@@ -74,8 +74,6 @@
       --color-border: #e2e8f0; /* slate-200 */
       --color-overlay: rgba(15, 23, 42, 0.45);
       --color-on-primary: #ffffff; /* the primary button's text, 5.8:1 */
-      --color-btn-primary-glow: rgba(14, 165, 233, 0.32);
-      --color-btn-highlight: rgba(255, 255, 255, 0.35);
 
       /* Toasts (src/components/ui/toast.tsx) */
       --color-toast: #ffffff;
@@ -105,8 +103,6 @@
       --color-border: #1e293b; /* slate-800 */
       --color-overlay: rgba(0, 0, 0, 0.6);
       --color-on-primary: #020617; /* slate-950: white is too faint on sky-400 */
-      --color-btn-primary-glow: rgba(56, 189, 248, 0.4);
-      --color-btn-highlight: rgba(255, 255, 255, 0.14);
 
       --color-toast: #1f2937;
       --color-toast-success: #4ade80;
