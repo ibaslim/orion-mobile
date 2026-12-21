@@ -1,12 +1,13 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Icon, type IconTone } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
-import type { SymbolIcon } from '@/types/ui';
+import type { AppIcon } from '@/types/ui';
 
 export type NoticeTone = 'info' | 'success' | 'error';
 
-const tones: Record<NoticeTone, { icon: SymbolIcon; iconTone: IconTone; border: string; text: string }> = {
+const tones: Record<NoticeTone, { icon: AppIcon; iconTone: IconTone; border: string; text: string }> = {
   info: { icon: ICONS.shield, iconTone: 'muted', border: 'border-field-border', text: 'text-content-muted' },
   success: { icon: ICONS.check, iconTone: 'primary', border: 'border-field-border', text: 'text-content' },
   error: { icon: ICONS.error, iconTone: 'danger', border: 'border-field-error', text: 'text-field-error' },

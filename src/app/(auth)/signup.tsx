@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AuthScreen } from '@/components/auth/auth-screen';
 import { FormPasswordField, FormTextField } from '@/components/form/form-fields';
 import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useApiForm } from '@/hooks/use-api-form';
 import { useCooldown } from '@/hooks/use-cooldown';
@@ -47,16 +48,16 @@ export default function SignupScreen() {
   if (sent) {
     return (
       <AuthScreen
-        title="Check your email"
+        title="Check Your Email"
         description={`We sent a verification link to ${sent.email}. Open it to activate your account.`}>
         <View className="gap-2">
           <Button
-            label={cooldown.active ? `Resend in ${cooldown.remaining}s` : 'Resend email'}
+            label={cooldown.active ? `Resend in ${cooldown.remaining}s` : 'Resend Email'}
             variant="secondary"
             onPress={() => void handleResend()}
             disabled={cooldown.active}
           />
-          <Button label="Back to sign in" variant="link" onPress={() => router.replace('/login')} />
+          <Button label="Back to Sign In" variant="link" onPress={() => router.replace('/login')} />
         </View>
       </AuthScreen>
     );
@@ -64,9 +65,8 @@ export default function SignupScreen() {
 
   return (
     <AuthScreen
-      title="Create an account"
+      title="Sign Up"
       description="Use your company email. Accounts are checked before they can sign in.">
-
       <View className="gap-4">
         <FormTextField
           control={form.control}
@@ -107,23 +107,23 @@ export default function SignupScreen() {
         />
       </View>
 
-      <View className="gap-1">
-        <Button
-          label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Create account'}
-          onPress={handleSignup}
-          loading={form.isSubmitting}
-          disabled={form.rateLimited}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Already have an account? Sign in"
-          onPress={() => router.replace('/login')}
-          className="min-h-12 items-center justify-center active:opacity-60">
-          <Text className="text-base text-content-muted">
-            Already have an account? <Text className="font-semibold text-sky-700 dark:text-sky-400">Sign in</Text>
-          </Text>
-        </Pressable>
-      </View>
+      <Button
+        label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Sign Up'}
+        onPress={handleSignup}
+        loading={form.isSubmitting}
+        disabled={form.rateLimited}
+      />
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Already have an account? Sign in"
+        onPress={() => router.replace('/login')}
+        className="min-h-12 items-center justify-center active:opacity-60">
+        <Text className="text-sm font-medium text-content-muted">
+          {'Already have an account?  '}
+          <Text className="font-bold text-sky-700 dark:text-sky-400">Sign In</Text>
+        </Text>
+      </Pressable>
     </AuthScreen>
   );
 }

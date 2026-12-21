@@ -9,11 +9,12 @@
  */
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 
 import { FieldError } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
+import { Text, TextInput } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { toast } from '@/services/toast';
 
@@ -56,7 +57,7 @@ export function FormOtpField<T extends FieldValues>({ control, name, label, leng
 
   return (
     <View className="gap-3">
-      {label ? <Text className="px-0.5 text-[13px] font-bold text-field-label">{label}</Text> : null}
+      {label ? <Text className="text-sm font-semibold text-field-label">{label}</Text> : null}
 
       <View className="flex-row gap-2.5">
         {Array.from({ length }, (_, index) => {
@@ -67,7 +68,7 @@ export function FormOtpField<T extends FieldValues>({ control, name, label, leng
               key={index}
               className={`h-14 flex-1 items-center justify-center rounded-xl border bg-field ${border}`}>
               <Text
-                className={`text-2xl font-semibold tabular-nums ${error ? 'text-field-error' : 'text-content'}`}>
+                className={`text-2xl font-bold ${error ? 'text-field-error' : 'text-content'}`}>
                 {code[index] ?? ''}
               </Text>
             </View>
@@ -104,7 +105,7 @@ export function FormOtpField<T extends FieldValues>({ control, name, label, leng
         className="flex-row items-center gap-2 self-end rounded-lg px-2 py-1 active:bg-surface-muted">
         <Icon icon={ICONS.copy} size={16} tone="primary" />
         {/* The link colour of Button: sky-500 text is too light on a light background. */}
-        <Text className="text-sm font-medium text-sky-700 dark:text-sky-400">Paste code</Text>
+        <Text className="text-sm font-bold text-sky-700 dark:text-sky-400">Paste code</Text>
       </Pressable>
 
       {error ? <FieldError message={error} /> : null}

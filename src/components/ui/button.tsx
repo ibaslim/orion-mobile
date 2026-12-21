@@ -1,8 +1,9 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
 import { Icon, type IconTone } from '@/components/ui/icon';
-import type { SymbolIcon } from '@/types/ui';
+import { Text } from '@/components/ui/text';
+import type { AppIcon } from '@/types/ui';
 
 /** `danger`: a destructive action, e.g. turning off 2FA. */
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'link';
@@ -14,17 +15,17 @@ const surfaces: Record<ButtonVariant, string> = {
   link: 'px-2 active:opacity-60',
 };
 
-// Primary text is dark on the sky accent, which keeps contrast in both themes.
+// `on-primary` is white on the light theme's blue and dark on the dark theme's paler one.
 const texts: Record<ButtonVariant, string> = {
-  primary: 'font-semibold text-slate-950',
+  primary: 'font-bold text-on-primary',
   danger: 'font-semibold text-on-danger',
   secondary: 'font-medium text-content',
-  link: 'font-medium text-sky-700 dark:text-sky-400',
+  link: 'font-bold text-sky-700 dark:text-sky-400',
 };
 
 // The spinner takes the same colour as the label, so it reads on every variant.
 const spinnerTones: Record<ButtonVariant, string> = {
-  primary: '--color-slate-950',
+  primary: '--color-on-primary',
   danger: '--color-on-danger',
   secondary: '--color-content',
   link: '--color-primary',
@@ -41,7 +42,7 @@ const iconTones: Record<ButtonVariant, IconTone> = {
 export type ButtonProps = {
   label: string;
   /** Shown before the label, e.g. ICONS.signOut. The spinner takes its place while loading. */
-  icon?: SymbolIcon;
+  icon?: AppIcon;
   /** Without a handler the button is shown disabled, e.g. for an action that is not wired yet. */
   onPress?: () => void;
   variant?: ButtonVariant;
@@ -68,7 +69,7 @@ export function Button({ label, icon, onPress, variant = 'primary', disabled, lo
         ) : icon ? (
           <Icon icon={icon} size={18} tone={iconTones[variant]} />
         ) : null}
-        <Text className={`text-base ${texts[variant]}`}>{label}</Text>
+        <Text className={`${variant === 'link' ? 'text-sm' : 'text-base'} ${texts[variant]}`}>{label}</Text>
       </View>
     </Pressable>
   );

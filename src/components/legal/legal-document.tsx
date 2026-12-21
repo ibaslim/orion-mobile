@@ -1,12 +1,13 @@
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { LegalBlock, LegalDocument as LegalDocumentData, LegalText } from '@/content/legal';
 import { toast } from '@/services/toast';
-import type { SymbolIcon } from '@/types/ui';
+import type { AppIcon } from '@/types/ui';
 
 const LINK = 'font-medium text-sky-700 dark:text-sky-400';
 const BODY = 'text-[15px] leading-6 text-content';
@@ -61,7 +62,7 @@ function Bullet({ children }: { children: ReactNode }) {
 }
 
 /** One line of a contact card: an icon centred on the first line of its text. */
-function ContactRow({ icon, children }: { icon: SymbolIcon; children: ReactNode }) {
+function ContactRow({ icon, children }: { icon: AppIcon; children: ReactNode }) {
   return (
     <View className="flex-row gap-3">
       <View className="pt-[3px]">
@@ -137,7 +138,7 @@ export function LegalDocument({ document }: { document: LegalDocumentData }) {
     <View className="gap-8">
       <View className="gap-2">
         <Text className="text-[15px] leading-6 text-content-muted">{document.description}</Text>
-        <Text className="text-sm tabular-nums text-content-muted">Updated {document.updated}</Text>
+        <Text className="text-sm text-content-muted">Updated {document.updated}</Text>
       </View>
 
       <View className="gap-3 rounded-2xl border border-border bg-surface p-5">
@@ -157,7 +158,7 @@ export function LegalDocument({ document }: { document: LegalDocumentData }) {
       {document.sections.map((section) => (
         <View key={section.number} className="gap-3">
           <View className="flex-row items-baseline gap-3">
-            <Text className="font-mono text-sm tabular-nums text-content-muted">{section.number}</Text>
+            <Text className="font-mono text-sm text-content-muted">{section.number}</Text>
             <Text accessibilityRole="header" className="flex-1 text-lg font-semibold text-content">
               {section.title}
             </Text>

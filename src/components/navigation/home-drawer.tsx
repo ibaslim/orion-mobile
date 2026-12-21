@@ -1,23 +1,24 @@
 import { router, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LICENSE_LABELS } from '@/components/account/account-card';
 import { LogoMark } from '@/components/logo-mark';
 import { Drawer } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { MODULES, SEARCH_MODES } from '@/constants/modules';
 import { useAccessUser } from '@/hooks/use-access';
 import type { SearchMode } from '@/services/search';
-import type { SymbolIcon } from '@/types/ui';
+import type { AppIcon } from '@/types/ui';
 import { isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
 import type { ModuleRequirement } from '@/utils/licenses';
 
 type RowProps = {
   title: string;
-  icon: SymbolIcon;
+  icon: AppIcon;
   /** What opens it, when it is locked: the licence that adds it, or an active subscription. */
   lockedBy?: string;
   selected?: boolean;

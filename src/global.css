@@ -8,25 +8,28 @@
  * On the web these colours read CSS variables (--accent-*, --tone-*) so the accent can be themed
  * at runtime. Here they are plain values:
  *   - slate-*  uses the web's fallback values exactly.
- *   - sky-*    is the web's accent. The web config gives no fallback, so this uses Tailwind's
- *              default sky palette. Replace these with the web's --accent-* values.
+ *   - sky-*    is the accent (the web's name for it). The values are the Figma design's blue:
+ *              700 is the design's #1763C6, the other steps are lighter and darker tones of it.
  *
  * Animations from the web config (animate-*) are not available here: Uniwind does not run CSS
  * keyframes on native. Build them with react-native-reanimated; timings are listed at the end.
  */
 @theme {
-  /* sky = web accent (--accent-50 ... --accent-950) */
-  --color-sky-50: #f0f9ff;
-  --color-sky-100: #e0f2fe;
-  --color-sky-200: #bae6fd;
-  --color-sky-300: #7dd3fc;
-  --color-sky-400: #38bdf8;
-  --color-sky-500: #0ea5e9;
-  --color-sky-600: #0284c7;
-  --color-sky-700: #0369a1;
-  --color-sky-800: #075985;
-  --color-sky-900: #0c4a6e;
-  --color-sky-950: #082f49;
+  /* The Figma design's font, loaded from src/constants/fonts.ts. Applied by components/ui/text.tsx. */
+  --font-sans: 'Schibsted Grotesk';
+
+  /* sky = accent, from the Figma design (700 is the brand blue) */
+  --color-sky-50: #f0f6fe;
+  --color-sky-100: #deebfc;
+  --color-sky-200: #c2daf9;
+  --color-sky-300: #97c0f5;
+  --color-sky-400: #66a3ef;
+  --color-sky-500: #3f86e4;
+  --color-sky-600: #2471d6;
+  --color-sky-700: #1763c6;
+  --color-sky-800: #174f9c;
+  --color-sky-900: #17427c;
+  --color-sky-950: #112a4d;
 
   /* slate = web tones (--tone-*, fallbacks from tailwind.config.ts) */
   --color-slate-50: rgb(248 250 252);
@@ -50,16 +53,16 @@
 @layer theme {
   :root {
     @variant light {
-      --color-content: #0f172a; /* slate-900: main text */
-      --color-content-muted: #64748b; /* slate-500: placeholders, hints */
+      --color-content: #0e1a2e; /* main text */
+      --color-content-muted: #56647a; /* placeholders, hints */
       --color-surface-muted: #f1f5f9; /* slate-100: disabled fields, pressed icon buttons */
-      --color-primary: #0ea5e9; /* sky-500: focused field border, cursor */
+      --color-primary: #1763c6; /* sky-700: main buttons, focused field border, cursor */
 
       /* Form fields (src/components/ui/field.tsx) */
       --color-field: #ffffff;
-      --color-field-border: #dde2ea;
-      --color-field-icon: #8b95a7;
-      --color-field-label: #1f2937;
+      --color-field-border: #8693a6;
+      --color-field-icon: #56647a;
+      --color-field-label: #0e1a2e;
       --color-field-error: #dc2626; /* invalid field border, error text and icon */
       --color-danger: #dc2626; /* red-600: destructive buttons */
       --color-on-danger: #ffffff; /* 4.8:1 on red-600 */
@@ -70,7 +73,7 @@
       --color-surface: #ffffff;
       --color-border: #e2e8f0; /* slate-200 */
       --color-overlay: rgba(15, 23, 42, 0.45);
-      --color-on-primary: #020617; /* slate-950: the primary button's text */
+      --color-on-primary: #ffffff; /* the primary button's text, 5.8:1 */
       --color-btn-primary-glow: rgba(14, 165, 233, 0.32);
       --color-btn-highlight: rgba(255, 255, 255, 0.35);
 
@@ -85,7 +88,7 @@
       --color-content: #f1f5f9; /* slate-100 */
       --color-content-muted: #94a3b8; /* slate-400 */
       --color-surface-muted: #1e293b; /* slate-800 */
-      --color-primary: #38bdf8; /* sky-400: sky-500 is too dim on the dark field */
+      --color-primary: #66a3ef; /* sky-400: the brand blue is too dim on dark surfaces */
 
       --color-field: #182233;
       --color-field-border: #2b3649;
@@ -101,7 +104,7 @@
       --color-surface: #0f172a; /* slate-900 */
       --color-border: #1e293b; /* slate-800 */
       --color-overlay: rgba(0, 0, 0, 0.6);
-      --color-on-primary: #020617;
+      --color-on-primary: #020617; /* slate-950: white is too faint on sky-400 */
       --color-btn-primary-glow: rgba(56, 189, 248, 0.4);
       --color-btn-highlight: rgba(255, 255, 255, 0.14);
 

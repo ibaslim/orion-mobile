@@ -1,12 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
 import { router } from 'expo-router';
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
-import type { SymbolIcon } from '@/types/ui';
+import { Text } from '@/components/ui/text';
+import type { AppIcon } from '@/types/ui';
 import { ICONS } from '@/constants/icons';
 import { hasReport } from '@/services/report';
 import { toast } from '@/services/toast';
@@ -158,7 +159,7 @@ function CompromiseBody({ body, date }: { body: BodyOf<'compromise'>; date?: Dat
     <View className="gap-2">
       <View className="flex-row items-center justify-between gap-3">
         <Signal tone={body.malicious ? 'danger' : 'neutral'} label={`IOC Threat · ${body.threat ?? 'Unknown'}`} />
-        {date ? <Text className="text-[13px] tabular-nums text-content-muted">{formatDate(date)}</Text> : null}
+        {date ? <Text className="text-[13px] text-content-muted">{formatDate(date)}</Text> : null}
       </View>
       <View className="gap-0.5 border-t border-border pt-1.5">
         {body.fields.map((field) => (
@@ -291,7 +292,7 @@ function PostBody({ body, url }: { body: BodyOf<'post'>; url?: string }) {
 }
 
 /** Icons for a post's facts, so its footer reads as a row of stats rather than labels. */
-const POST_STAT_ICONS: Record<string, SymbolIcon> = {
+const POST_STAT_ICONS: Record<string, AppIcon> = {
   'Message Date': ICONS.calendar,
   Views: ICONS.eye,
 };
@@ -309,7 +310,7 @@ function PostStats({ meta, action }: { meta: Field[]; action?: ReactNode }) {
           accessibilityLabel={`${field.label}: ${field.value}`}
           className="flex-row items-center gap-1.5">
           {POST_STAT_ICONS[field.label] ? <Icon icon={POST_STAT_ICONS[field.label]} size={14} tone="muted" /> : null}
-          <Text className="text-[13px] tabular-nums text-content-muted">
+          <Text className="text-[13px] text-content-muted">
             {field.label === 'Message Date' && field.value === 'Not available' ? 'No date' : field.value}
           </Text>
         </View>
@@ -385,7 +386,7 @@ function ExploitBody({ body, date, url }: { body: BodyOf<'exploit'>; date?: Date
     <View className="gap-2.5">
       <View className="flex-row items-center gap-3">
         {body.risk && body.severity ? <Signal tone={SEVERITY_TONE[body.severity]} label={body.risk} /> : null}
-        <Text className="flex-1 text-[13px] tabular-nums text-content-muted">{date ? formatDate(date) : 'No date'}</Text>
+        <Text className="flex-1 text-[13px] text-content-muted">{date ? formatDate(date) : 'No date'}</Text>
         {url ? <CopyLinkButton url={url} /> : null}
       </View>
       <View className="gap-1">
@@ -430,7 +431,7 @@ function ExploitFacts({ body, action }: { body: BodyOf<'exploit'>; action?: Reac
   return (
     <FooterRow action={action}>
       <Text className="text-[13px] text-content-muted">
-        Evidence <Text className="tabular-nums text-content">{body.evidence}</Text>
+        Evidence <Text className="text-content">{body.evidence}</Text>
       </Text>
       <Text className="text-[13px] text-content-muted">
         PoC <Text className="text-content">{body.poc ? 'Yes' : 'No'}</Text>
@@ -543,7 +544,7 @@ function RecordDetails({
         onPress={() => setOpen((value) => !value)}
         className="-mx-2 flex-row items-center gap-2 rounded-lg px-2 py-1 active:bg-surface-muted">
         <Text className="text-[13px] font-medium text-content">Record details</Text>
-        <Text className="flex-1 text-[13px] tabular-nums text-content-muted">
+        <Text className="flex-1 text-[13px] text-content-muted">
           {fields > 0 ? `${fields} ${fields === 1 ? 'value' : 'values'}` : ''}
         </Text>
         <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>
@@ -571,7 +572,7 @@ function RecordDetails({
                       <Text className={`text-[13px] ${on ? 'font-medium text-content' : 'text-content-muted'}`}>
                         {item.label}
                       </Text>
-                      <Text className="text-xs tabular-nums text-content-muted">{item.values.length}</Text>
+                      <Text className="text-xs text-content-muted">{item.values.length}</Text>
                     </Pressable>
                   );
                 })}
@@ -688,10 +689,10 @@ function CredentialBody({
           className={`shrink font-mono text-[15px] font-medium ${isMatch(headline, terms) ? MATCH_TEXT : 'text-content'}`}>
           {headline}
         </Text>
-        {more > 0 ? <Text className="text-[13px] tabular-nums text-content-muted">+{more} more</Text> : null}
+        {more > 0 ? <Text className="text-[13px] text-content-muted">+{more} more</Text> : null}
         <Text
           accessibilityLabel={`Confidence ${score} percent`}
-          className="ml-auto text-xs tabular-nums text-content-muted">
+          className="ml-auto text-xs text-content-muted">
           Confidence {score}%
         </Text>
       </View>
@@ -785,7 +786,7 @@ function Footer({ result, action }: { result: SearchResult; action?: ReactNode }
           {field.label === 'Network' && result.darknet ? (
             <View accessible={false} className="size-1.5 rounded-full bg-toast-warning" />
           ) : null}
-          <Text className="text-[13px] tabular-nums text-content">{field.value}</Text>
+          <Text className="text-[13px] text-content">{field.value}</Text>
         </View>
       ))}
     </FooterRow>
@@ -854,7 +855,7 @@ export function ResultCard({
             {result.tags.slice(0, 4).map((tag) => (
               <Pill key={tag} label={tag} />
             ))}
-            {topDate ? <Text className="text-xs tabular-nums text-content-muted">{topDate}</Text> : null}
+            {topDate ? <Text className="text-xs text-content-muted">{topDate}</Text> : null}
           </View>
           {url && body.kind !== 'post' ? (
             <CopyLinkButton url={url} />

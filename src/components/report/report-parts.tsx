@@ -1,16 +1,17 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
 import { AiSummaryCard } from '@/components/report/ai-summary-card';
 import { ExportSheet } from '@/components/report/export-sheet';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { Markdown } from '@/components/ui/markdown';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useAiSummary } from '@/hooks/use-ai-summary';
 import { toast } from '@/services/toast';
-import type { SymbolIcon } from '@/types/ui';
+import type { AppIcon } from '@/types/ui';
 import type { ReportList } from '@/utils/report';
 import type { ReportSource } from '@/utils/report-export';
 
@@ -91,7 +92,7 @@ export function Action({
   hint,
   onPress,
 }: {
-  icon: SymbolIcon;
+  icon: AppIcon;
   label: string;
   hint: string;
   onPress: () => void;
@@ -173,7 +174,7 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
                   <Text className={`text-[13px] ${on ? 'font-medium text-content' : 'text-content-muted'}`}>
                     {item.label}
                   </Text>
-                  <Text className="text-xs tabular-nums text-content-muted">{item.values.length}</Text>
+                  <Text className="text-xs text-content-muted">{item.values.length}</Text>
                 </Pressable>
               );
             })}

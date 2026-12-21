@@ -1,5 +1,6 @@
 import '@/global.css';
 
+import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -8,6 +9,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useUniwind } from 'uniwind';
 
 import { ToastHost } from '@/components/ui/toast-host';
+import { APP_FONTS } from '@/constants/fonts';
 import { useNavigationTheme } from '@/hooks/use-navigation-theme';
 import { useSession } from '@/hooks/use-session';
 import { restoreSession } from '@/services/api';
@@ -24,6 +26,8 @@ export default function RootLayout() {
   const { theme } = useUniwind();
   const navigationTheme = useNavigationTheme();
   const [themeLoaded, setThemeLoaded] = useState(false);
+  // If the font can't load, the app still opens, in the system font.
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
 
   useEffect(() => {
     // The saved theme is applied before the first screen draws, so there is no flash of the wrong one.
@@ -34,8 +38,8 @@ export default function RootLayout() {
     return stopTenantAccess;
   }, []);
 
-  // Nothing is shown until the theme and the stored session are restored, so a signed-in user never sees sign-in first.
-  if (!themeLoaded || session.status === 'loading') return <View className="flex-1 bg-page" />;
+  // Nothing is shown until the font, the theme and the stored session are restored, so a signed-in user never sees sign-in first.
+  if (!(fontsLoaded || fontError) || !themeLoaded || session.status === 'loading') return <View className="flex-1 bg-page" />;
 
   const signedIn = session.status === 'signed_in';
 

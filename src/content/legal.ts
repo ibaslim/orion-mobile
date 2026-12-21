@@ -45,7 +45,7 @@ const DISCLOSURE_FORM: LegalLink = {
 export const LEGAL_ROUTES = { terms: '/legal/terms', privacy: '/legal/privacy' } as const;
 
 /** The copyright line at the foot of the sign-in screens and the Account tab. */
-export const COPYRIGHT_LINE = 'Copyright © 2025 · Powered by Orion Intelligence';
+export const COPYRIGHT_LINE = 'Copyright © 2026. Powered by Orion Intelligence';
 
 export const TERMS: LegalDocument = {
   title: 'Terms of Service',

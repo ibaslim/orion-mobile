@@ -1,22 +1,33 @@
 import type { Href } from 'expo-router';
+import Biohazard from 'lucide-react-native/icons/biohazard';
+import Bug from 'lucide-react-native/icons/bug';
+import Database from 'lucide-react-native/icons/database';
+import FileText from 'lucide-react-native/icons/file-text';
+import FingerprintPattern from 'lucide-react-native/icons/fingerprint-pattern';
+import KeyRound from 'lucide-react-native/icons/key-round';
+import Layers from 'lucide-react-native/icons/layers';
+import MessagesSquare from 'lucide-react-native/icons/messages-square';
+import Newspaper from 'lucide-react-native/icons/newspaper';
+import ShieldAlert from 'lucide-react-native/icons/shield-alert';
+import Store from 'lucide-react-native/icons/store';
 
 import type { SearchMode } from '@/services/search';
 import type { SearchSectionKey } from '@/types/search';
-import type { SymbolIcon } from '@/types/ui';
+import type { AppIcon } from '@/types/ui';
 import type { ModuleRequirement } from '@/utils/licenses';
 
 export type IntelligenceModule = {
   title: string;
-  icon: SymbolIcon;
+  icon: AppIcon;
   requires: ModuleRequirement;
   /** The module's screen, once it is built. */
   href?: Href;
 };
 
 /** Home's two searches, as its menu lists them. Deep Search is the one Home opens on. Who gets each: `searchAccess` in utils/access.ts. */
-export const SEARCH_MODES: readonly { value: SearchMode; label: string; icon: SymbolIcon }[] = [
-  { value: 'deep', label: 'Deep Search', icon: { sf: 'square.stack.3d.up', md: 'layers' } },
-  { value: 'ioc', label: 'IOC', icon: { sf: 'scope', md: 'fingerprint' } },
+export const SEARCH_MODES: readonly { value: SearchMode; label: string; icon: AppIcon }[] = [
+  { value: 'deep', label: 'Deep Search', icon: Layers },
+  { value: 'ioc', label: 'IOC', icon: FingerprintPattern },
 ];
 
 /** Actors & Malware, as a module and as Deep Search's extra apt-intel request. */
@@ -30,55 +41,55 @@ export const ACTORS_REQUIRE: ModuleRequirement = { flag: 'apt_intel' };
 export const MODULES: readonly IntelligenceModule[] = [
   {
     title: 'General Intelligence',
-    icon: { sf: 'doc.text.magnifyingglass', md: 'article' },
+    icon: FileText,
     requires: { module: 'general' },
     href: '/module/general',
   },
   {
     title: 'Data Breach',
-    icon: { sf: 'externaldrive.badge.exclamationmark', md: 'database' },
+    icon: Database,
     requires: { module: 'breach' },
     href: '/module/breach',
   },
   {
     title: 'Marketplace',
-    icon: { sf: 'cart', md: 'storefront' },
+    icon: Store,
     requires: { module: 'marketplace' },
     href: '/module/marketplace',
   },
   {
     title: 'Compromise Monitoring',
-    icon: { sf: 'exclamationmark.shield', md: 'gpp_maybe' },
+    icon: ShieldAlert,
     requires: { module: 'defacement' },
     href: '/module/compromise',
   },
   {
     title: 'Social',
-    icon: { sf: 'bubble.left.and.bubble.right', md: 'forum' },
+    icon: MessagesSquare,
     requires: { module: 'social' },
     href: '/module/social',
   },
   {
     title: 'Exploit',
-    icon: { sf: 'ladybug', md: 'bug_report' },
+    icon: Bug,
     requires: { module: 'exploit' },
     href: '/module/exploit',
   },
   {
     title: 'Actors and Malware',
-    icon: { sf: 'person.crop.circle.badge.exclamationmark', md: 'coronavirus' },
+    icon: Biohazard,
     requires: ACTORS_REQUIRE,
     href: '/module/actors',
   },
   {
     title: 'News and Feed',
-    icon: { sf: 'newspaper', md: 'newspaper' },
+    icon: Newspaper,
     requires: { module: 'feed' },
     href: '/module/feed',
   },
   {
     title: 'Stealerlogs',
-    icon: { sf: 'key.horizontal', md: 'key' },
+    icon: KeyRound,
     requires: { module: 'stealer_logs' },
     href: '/module/stealerlogs',
   },
