@@ -220,9 +220,16 @@ async function doRefresh(): Promise<string | null> {
       await clearSession('expired');
       return null;
     }
-    // The refresh payload doesn't say whether 2FA is on: keep what the app already knew.
-    const known = state.status === 'signed_in' ? state.session.twoFactorEnabled : undefined;
-    const grant = { ...parsed, session: { ...parsed.session, twoFactorEnabled: known } };
+    // The refresh payload has no 2FA status or tenant data: keep what the app already knew.
+    const known: Partial<Session> =
+      state.status === 'signed_in'
+        ? {
+            twoFactorEnabled: state.session.twoFactorEnabled,
+            permissions: state.session.permissions,
+            tenant: state.session.tenant,
+          }
+        : {};
+    const grant = { ...parsed, session: { ...parsed.session, ...known } };
     await storeGrant(grant);
     setState({ status: 'signed_in', session: grant.session });
     return grant.accessToken;

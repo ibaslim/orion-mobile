@@ -4,7 +4,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Keyboard, PanResponder, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LICENSE_LABELS } from '@/components/account/account-card';
+import { AccessNotice } from '@/components/access/access-notice';
 import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { MenuHeader } from '@/components/navigation/menu-header';
 import { ActiveFilters } from '@/components/search/active-filters';
@@ -20,15 +20,13 @@ import { SectionChips } from '@/components/search/section-chips';
 import { SuggestionList } from '@/components/search/suggestion-list';
 import { ThreatScansPanel } from '@/components/search/threat-scans-panel';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { ICONS } from '@/constants/icons';
-import { IOC_REQUIRES, SEARCH_MODES } from '@/constants/modules';
+import { SEARCH_MODES } from '@/constants/modules';
 import { NO_FILTERS, type SearchFilters, type StealerFilter } from '@/constants/search-filters';
+import { useAccessUser } from '@/hooks/use-access';
 import { useConsolidatedSearch } from '@/hooks/use-consolidated-search';
 import { useInsights } from '@/hooks/use-insights';
 import { useResultWindow } from '@/hooks/use-result-window';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
-import { useSession } from '@/hooks/use-session';
 import { useThreatScans } from '@/hooks/use-threat-scans';
 import { takePendingSearchMode } from '@/lib/pending-search-mode';
 import { getErrorMessage, isApiError } from '@/services/api';
@@ -36,9 +34,10 @@ import { canFilterStealers, type SearchMode } from '@/services/search';
 import { searchKey } from '@/services/search-cache';
 import { toast } from '@/services/toast';
 import type { SearchSectionKey } from '@/types/search';
+import { isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
 import { filterCount } from '@/utils/search-filters';
 import { searchTerms, type SearchResult } from '@/utils/search-results';
-import { isUnlocked, licenseThatUnlocks, type ModuleRequirement } from '@/utils/licenses';
+import type { ModuleRequirement } from '@/utils/licenses';
 
 const keyOf = (result: SearchResult) => result.id;
 // Defined once, so a change elsewhere on Home doesn't redraw every card on screen.
@@ -65,34 +64,16 @@ function errorText(error: unknown): { title: string; message: string } {
   return { title: 'Search didn’t work', message: getErrorMessage(error) };
 }
 
-/** Shown in IOC mode when the user's licences don't include stealer logs. */
-function IocLocked() {
-  return (
-    <View className="flex-row gap-3 rounded-2xl border border-border bg-surface p-4">
-      <View className="pt-0.5">
-        <Icon icon={ICONS.locked} size={16} tone="muted" />
-      </View>
-      <View className="flex-1 gap-1">
-        <Text className="text-[15px] font-medium text-content">IOC search isn’t in your licence</Text>
-        <Text className="text-sm leading-5 text-content-muted">
-          It looks up indicators in stealer logs, which come with {LICENSE_LABELS[licenseThatUnlocks(IOC_REQUIRES)]}{' '}
-          or Enterprise.
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 /**
  * Home: search, in the mode picked from the side menu and named in the header. Deep Search, the one it
  * opens on, searches every module the user's licences include (spec §4); IOC looks an indicator up in
  * stealer logs. Before a search it shows only the insights; after, the results grouped by section.
  */
 export default function HomeTab() {
-  const session = useSession();
+  const user = useAccessUser();
   const { state, loadingMore, refining, search, loadMore, refineStealers, reset } = useConsolidatedSearch();
   const { scans, startScans, clearScans } = useThreatScans();
-  const [mode, setMode] = useState<SearchMode>('deep');
+  const [chosenMode, setMode] = useState<SearchMode>('deep');
   const [text, setText] = useState('');
   const [selected, setSelected] = useState<SearchSectionKey | null>(null);
   const [typing, setTyping] = useState(false);
@@ -101,12 +82,22 @@ export default function HomeTab() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { state: insights, refreshing, retry: retryInsights, refresh: refreshInsights } = useInsights();
 
-  const licenses = session.status === 'signed_in' ? session.session.licenses : [];
-  const iocLocked = mode === 'ioc' && !isUnlocked(licenses, IOC_REQUIRES);
+  // Only the searches the user's licences include are offered, Deep Search first. With none, Home
+  // shows the insights alone, as the web's homepage does without its search bar.
+  const offered = SEARCH_MODES.map(({ value }) => value).filter((value) => isSearchOffered(user, value));
+  const hasSearch = offered.length > 0;
+  const mode: SearchMode = offered.includes(chosenMode) ? chosenMode : (offered[0] ?? chosenMode);
+
+  // An offered search can still be locked by the subscription: it then says why. The insights stay open.
+  const access: Record<SearchMode, AccessDecision> = {
+    ioc: searchAccess(user, 'ioc'),
+    deep: searchAccess(user, 'deep'),
+  };
+  const locked = access[mode].allowed ? null : access[mode];
 
   // Suggestions are for Deep Search, while the field has focus and its text isn't what was last searched.
   const searched = state.status === 'idle' ? '' : state.query;
-  const suggestions = useSearchSuggestions(text, mode === 'deep' && typing && text.trim() !== searched);
+  const suggestions = useSearchSuggestions(text, mode === 'deep' && !locked && typing && text.trim() !== searched);
 
   // Where the drag began is `moveX - dx`: `x0` is only set once the drag has been claimed.
   const edgePan = useMemo(
@@ -119,9 +110,8 @@ export default function HomeTab() {
     [],
   );
 
-  /** Whether a search in this mode has something to look for: text, and for IOC the licence. */
-  const canSearch = (query: string, inMode: SearchMode) =>
-    query !== '' && (inMode !== 'ioc' || isUnlocked(licenses, IOC_REQUIRES));
+  /** Whether a search in this mode has something to look for and is allowed to. */
+  const canSearch = (query: string, inMode: SearchMode) => query !== '' && access[inMode].allowed;
 
   const run = (query: string, inMode: SearchMode = mode, withFilters: SearchFilters = filters) => {
     Keyboard.dismiss();
@@ -138,7 +128,7 @@ export default function HomeTab() {
 
   /** When scans are on, each Deep Search also starts its threat scans, as on the web; IOC has none. */
   const scanFor = (query: string, inMode: SearchMode) => {
-    if (THREAT_SCANS_ENABLED && inMode === 'deep' && isUnlocked(licenses, SCANS_REQUIRE)) startScans(query);
+    if (THREAT_SCANS_ENABLED && inMode === 'deep' && moduleAccess(user, SCANS_REQUIRE).allowed) startScans(query);
     else clearScans();
   };
 
@@ -179,6 +169,15 @@ export default function HomeTab() {
     reset();
     clearScans();
   };
+
+  // The tenant data can arrive after a search ran: a lock that appears then clears its results.
+  const clearLocked = locked !== null && state.status !== 'idle';
+  useEffect(() => {
+    if (clearLocked) {
+      reset();
+      clearScans();
+    }
+  }, [clearLocked, reset, clearScans]);
 
   // A search takes the whole screen, as in the modules: the tab dock leaves until it is cleared, by
   // the field's clear button or Android's back.
@@ -261,26 +260,31 @@ export default function HomeTab() {
 
   const header = (
     <View className="gap-5 pb-3">
-      <View className="gap-3">
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <SearchBar
-              value={text}
-              onChangeText={setText}
-              onSubmit={(query) => run(query)}
-              onClear={clear}
-              alwaysClearable={searching}
-              placeholder={PLACEHOLDERS[mode]}
-              onFocusChange={setTyping}
-            />
+      {/* No search at all: nothing here. A locked one has no bar: the notice says why, in its place. */}
+      {!hasSearch ? null : locked ? (
+        <AccessNotice name={mode === 'ioc' ? 'IOC search' : 'Deep Search'} denial={locked} />
+      ) : (
+        <>
+          <View className="gap-3">
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <SearchBar
+                  value={text}
+                  onChangeText={setText}
+                  onSubmit={(query) => run(query)}
+                  onClear={clear}
+                  alwaysClearable={searching}
+                  placeholder={PLACEHOLDERS[mode]}
+                  onFocusChange={setTyping}
+                />
+              </View>
+              <FilterButton count={filterCount(filters, mode)} onPress={() => setFiltersOpen(true)} />
+            </View>
+            <ActiveFilters filters={filters} mode={mode} onChange={applyFilters} />
           </View>
-          {iocLocked ? null : <FilterButton count={filterCount(filters, mode)} onPress={() => setFiltersOpen(true)} />}
-        </View>
-        {iocLocked ? null : <ActiveFilters filters={filters} mode={mode} onChange={applyFilters} />}
-      </View>
-      <SuggestionList suggestions={suggestions} typed={text} onSelect={(query) => run(query)} />
-
-      {iocLocked ? <IocLocked /> : null}
+          <SuggestionList suggestions={suggestions} typed={text} onSelect={(query) => run(query)} />
+        </>
+      )}
 
       {state.status === 'idle' ? <InsightsPanel state={insights} onRetry={retryInsights} /> : null}
 
@@ -348,7 +352,7 @@ export default function HomeTab() {
   return (
     <View {...edgePan.panHandlers} collapsable={false} style={{ paddingTop: insets.top }} className="flex-1 bg-page">
       <MenuHeader
-        title={SEARCH_MODES.find(({ value }) => value === mode)?.label ?? ''}
+        title={hasSearch ? (SEARCH_MODES.find(({ value }) => value === mode)?.label ?? '') : 'Home'}
         onMenu={() => setMenuOpen(true)}
       />
       <FlatList
@@ -401,7 +405,6 @@ export default function HomeTab() {
         onClose={() => setMenuOpen(false)}
         mode={mode}
         onSelectMode={changeMode}
-        licenses={licenses}
       />
 
       <SearchFilterSheet

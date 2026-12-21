@@ -8,16 +8,17 @@ import { LogoMark } from '@/components/logo-mark';
 import { Drawer } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
-import { IOC_REQUIRES, MODULES, SEARCH_MODES } from '@/constants/modules';
+import { MODULES, SEARCH_MODES } from '@/constants/modules';
+import { useAccessUser } from '@/hooks/use-access';
 import type { SearchMode } from '@/services/search';
-import type { LicenseName } from '@/types/auth';
 import type { SymbolIcon } from '@/types/ui';
-import { isUnlocked, licenseThatUnlocks, type ModuleRequirement } from '@/utils/licenses';
+import { isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
+import type { ModuleRequirement } from '@/utils/licenses';
 
 type RowProps = {
   title: string;
   icon: SymbolIcon;
-  /** The licence that adds it, when the user's don't. */
+  /** What opens it, when it is locked: the licence that adds it, or an active subscription. */
   lockedBy?: string;
   selected?: boolean;
   /** Left out when the row can't be opened. */
@@ -65,20 +66,25 @@ type HomeDrawerProps = {
   /** The search Home has open. Left out inside a module, where the module's own row is marked. */
   mode?: SearchMode;
   onSelectMode: (mode: SearchMode) => void;
-  licenses: readonly LicenseName[];
 };
 
 /**
  * The menu on Home and in the modules: which search Home runs, then the modules, each with its own
  * screen. From one module to another the screen is replaced, so back always returns to Home. Locked modules
- * name the licence that adds them (spec §5.2). IOC can be chosen while locked: Home then explains it.
+ * name the licence that adds them (spec §5.2). Searches the user's licences don't include aren't listed;
+ * one locked by the subscription can still be chosen, and Home then shows why in place of its search bar.
  */
-export function HomeDrawer({ visible, onClose, mode, onSelectMode, licenses }: HomeDrawerProps) {
+export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerProps) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const inModule = MODULES.some(({ href }) => href === pathname);
-  const lockedBy = (requires: ModuleRequirement) =>
-    isUnlocked(licenses, requires) ? undefined : LICENSE_LABELS[licenseThatUnlocks(requires)];
+  const user = useAccessUser();
+  const lockLabel = (access: AccessDecision) => {
+    if (access.allowed) return undefined;
+    return access.reason === 'license' ? LICENSE_LABELS[access.needs] : 'Active subscription';
+  };
+  const lockedBy = (requires: ModuleRequirement) => lockLabel(moduleAccess(user, requires));
+  const searches = SEARCH_MODES.filter(({ value }) => isSearchOffered(user, value));
 
   return (
     <Drawer visible={visible} onClose={onClose}>
@@ -88,33 +94,35 @@ export function HomeDrawer({ visible, onClose, mode, onSelectMode, licenses }: H
       </View>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 24 }}>
-        <Group title="Search">
-          {SEARCH_MODES.map(({ value, label, icon }) => (
-            <DrawerRow
-              key={value}
-              title={label}
-              icon={icon}
-              selected={value === mode}
-              lockedBy={value === 'ioc' ? lockedBy(IOC_REQUIRES) : undefined}
-              onPress={() => {
-                onClose();
-                onSelectMode(value);
-              }}
-            />
-          ))}
-        </Group>
+        {searches.length > 0 ? (
+          <Group title="Search">
+            {searches.map(({ value, label, icon }) => (
+              <DrawerRow
+                key={value}
+                title={label}
+                icon={icon}
+                selected={value === mode}
+                lockedBy={lockLabel(searchAccess(user, value))}
+                onPress={() => {
+                  onClose();
+                  onSelectMode(value);
+                }}
+              />
+            ))}
+          </Group>
+        ) : null}
         <Group title="Modules">
           {MODULES.map(({ title, icon, requires, href }) => {
-            const license = lockedBy(requires);
+            const lock = lockedBy(requires);
             return (
               <DrawerRow
                 key={title}
                 title={title}
                 icon={icon}
                 selected={href === pathname}
-                lockedBy={license}
+                lockedBy={lock}
                 onPress={
-                  href && !license
+                  href && !lock
                     ? () => {
                         onClose();
                         if (href === pathname) return;

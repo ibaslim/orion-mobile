@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { NO_FILTERS, type SearchFilters } from '@/constants/search-filters';
-import { SEARCH_SECTIONS } from '@/constants/modules';
+import { ACTORS_REQUIRE, SEARCH_SECTIONS } from '@/constants/modules';
+import { useAccessUser } from '@/hooks/use-access';
 import { isApiError } from '@/services/api';
 import {
   searchAptIntel,
@@ -13,6 +14,7 @@ import {
 } from '@/services/search';
 import type { ConsolidatedSearchResponse, SearchSectionKey } from '@/types/search';
 import { clearSearchCache, readCachedSearch, saveCachedSearch, searchKey } from '@/services/search-cache';
+import { moduleAccess } from '@/utils/access';
 import { toSearchResult, type SearchResult } from '@/utils/search-results';
 
 export type SearchSection = {
@@ -136,6 +138,9 @@ const isAborted = (error: unknown) => isApiError(error) && error.kind === 'abort
  * section's results, plus those of any section that was on the same page.
  */
 export function useConsolidatedSearch() {
+  const user = useAccessUser();
+  /** Whether Deep Search also asks apt-intel: only with the licence for it. The platform admin always does. */
+  const withAptIntel = user.role === 'admin' || moduleAccess(user, ACTORS_REQUIRE).allowed;
   const [state, setState] = useState<SearchState>({ status: 'idle' });
   const [loadingMore, setLoadingMore] = useState<SearchSectionKey | null>(null);
   /** The Stealers tab is being fetched again for a new Stealers row choice. */
@@ -193,7 +198,7 @@ export function useConsolidatedSearch() {
     const aptController = new AbortController();
     aptRequest.current = aptController;
     const aptIntel =
-      mode === 'deep'
+      mode === 'deep' && withAptIntel
         ? searchAptIntel(query, filters.deep, { signal: aptController.signal }).catch(() => null)
         : undefined;
 

@@ -46,7 +46,8 @@ const RULES: Record<LicenseName, LicenseRule> = {
 export type ModuleRequirement = { module: LicenseModule } | { flag: LicenseFlag } | 'enterprise';
 
 function licenseGrants(license: LicenseName, requirement: ModuleRequirement): boolean {
-  const rule = RULES[license];
+  const rule: LicenseRule | undefined = RULES[license];
+  if (!rule) return false;
   if (rule.modules === 'all') return true;
   if (requirement === 'enterprise') return false;
   if ('module' in requirement) return rule.modules.includes(requirement.module);

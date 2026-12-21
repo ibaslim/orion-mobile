@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ICONS } from '@/constants/icons';
 import { COPYRIGHT_LINE, LEGAL_ROUTES } from '@/content/legal';
 import { useSession } from '@/hooks/use-session';
+import { useAccessPreview } from '@/lib/access-preview';
 import { logout } from '@/services/auth';
 
 /** Shown in the About section. */
@@ -20,6 +21,7 @@ export default function AccountTab() {
   const state = useSession();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const session = state.status === 'signed_in' ? state.session : null;
+  const preview = useAccessPreview();
 
   return (
     <PlaceholderTab>
@@ -28,6 +30,17 @@ export default function AccountTab() {
       <SecurityCard session={session} />
 
       <PreferencesCard />
+
+      {/* Development builds only: see the app as another user type would. */}
+      {__DEV__ ? (
+        <SettingsSection title="Development">
+          <SettingsLink
+            label="Preview access as"
+            value={preview ? preview.label : 'Your account'}
+            href="/preferences/access-preview"
+          />
+        </SettingsSection>
+      ) : null}
 
       <SettingsSection title="About">
         <SettingsInfo label="Version" value={APP_VERSION} />

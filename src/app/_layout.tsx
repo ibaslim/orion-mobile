@@ -11,6 +11,7 @@ import { ToastHost } from '@/components/ui/toast-host';
 import { useNavigationTheme } from '@/hooks/use-navigation-theme';
 import { useSession } from '@/hooks/use-session';
 import { restoreSession } from '@/services/api';
+import { watchTenantAccess } from '@/services/tenant-access';
 import { loadThemePreference } from '@/services/theme';
 
 /**
@@ -27,7 +28,10 @@ export default function RootLayout() {
   useEffect(() => {
     // The saved theme is applied before the first screen draws, so there is no flash of the wrong one.
     loadThemePreference().finally(() => setThemeLoaded(true));
+    // Follows the session from the start, so the restored one gets its tenant data too.
+    const stopTenantAccess = watchTenantAccess();
     void restoreSession();
+    return stopTenantAccess;
   }, []);
 
   // Nothing is shown until the theme and the stored session are restored, so a signed-in user never sees sign-in first.
