@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlatList, Keyboard, Text, View } from 'react-native';
+import { FlatList, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModuleHeader } from '@/components/navigation/menu-header';
@@ -13,6 +13,7 @@ import { SearchFilterSheet } from '@/components/search/search-filter-sheet';
 import { LoadMoreFooter, SectionHeading } from '@/components/search/search-results';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
+import { Text } from '@/components/ui/text';
 import { NO_FILTERS, STEALER_FILTERS, type IocFilters, type SearchFilters } from '@/constants/search-filters';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
 import { useResultWindow } from '@/hooks/use-result-window';

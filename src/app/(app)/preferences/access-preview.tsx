@@ -1,10 +1,11 @@
 import { Redirect } from 'expo-router';
 import { Fragment } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { SettingsDivider, SettingsSection } from '@/components/account/settings-section';
 import { SubScreen } from '@/components/navigation/sub-screen';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ACCESS_PRESETS, type AccessPreset } from '@/constants/access-presets';
 import { ICONS } from '@/constants/icons';
 import { setAccessPreview, useAccessPreview } from '@/lib/access-preview';

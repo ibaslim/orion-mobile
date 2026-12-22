@@ -79,6 +79,7 @@ The app uses native modules that Expo Go doesn't include (`react-native-keyboard
 | `npm run lint` | Lint with eslint-config-expo |
 | `npx tsc --noEmit` | Typecheck |
 | `npm run brand-assets` | Regenerate every icon, splash and favicon from the logo |
+| `npm run check:access` | Check the role and licence rules against the access matrix |
 | `npx expo-doctor` | Check dependencies and config |
 
 ## Building an Android APK
@@ -115,7 +116,7 @@ src/
   global.css    Tailwind entry and design tokens
 assets/         Logo, generated icons and splash images, backgrounds
 plugins/        Expo config plugins (brand assets and Android build settings)
-scripts/        Brand asset generator
+scripts/        Brand asset generator and the access rules check
 ```
 
 Import with the path aliases `@/` (`src/`) and `@/assets/` (`assets/`), not relative `../` paths.

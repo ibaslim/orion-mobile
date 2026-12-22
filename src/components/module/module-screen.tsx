@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FlatList, Keyboard, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Keyboard, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { LoadMoreFooter, SectionHeading } from '@/components/search/search-resul
 import { SuggestionList } from '@/components/search/suggestion-list';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
+import { Text } from '@/components/ui/text';
 import type { ModuleFilters } from '@/constants/module-filters';
 import { moduleAt, type ReportModule } from '@/constants/report-modules';
 import type { SearchSection } from '@/hooks/use-consolidated-search';

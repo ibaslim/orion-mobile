@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { SearchBar } from '@/components/search/search-bar';
 import { groupThousands } from '@/components/search/section-chips';
 import { Icon } from '@/components/ui/icon';
 import { Sheet } from '@/components/ui/sheet';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { domainsIn, type SearchResult } from '@/utils/search-results';
 
@@ -34,7 +35,7 @@ export function DomainIndex({ results, onSelect }: { results: SearchResult[]; on
         className="min-h-12 flex-row items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 active:bg-surface-muted">
         <Text className="text-[15px] font-medium text-content">Domain index</Text>
         <View className="flex-row items-center gap-1">
-          <Text className="text-[13px] tabular-nums text-content-muted">{count}</Text>
+          <Text className="text-[13px] text-content-muted">{count}</Text>
           <Icon icon={ICONS.chevronRight} size={18} tone="muted" />
         </View>
       </Pressable>

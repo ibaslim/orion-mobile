@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { TwoFactorLock } from '@/components/account/two-factor-lock';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { TWO_FACTOR_ROLES } from '@/constants/roles';
 import { useApiForm } from '@/hooks/use-api-form';
@@ -36,7 +37,7 @@ function groupSecret(secret: string): string {
 function StepHeading({ step, title }: { step: string; title: string }) {
   return (
     <View className="flex-row items-baseline gap-3">
-      <Text className="font-mono text-sm tabular-nums text-content-muted">{step}</Text>
+      <Text className="font-mono text-sm text-content-muted">{step}</Text>
       <Text accessibilityRole="header" className="flex-1 text-base font-medium text-content">
         {title}
       </Text>
@@ -80,7 +81,7 @@ function EnrolmentCard({ setup, account, onCopy }: { setup: TwoFactorSetup; acco
       <View className="flex-row items-center gap-2 self-stretch">
         <View className="flex-1 gap-1">
           <Text className="text-sm text-content-muted">Setup key</Text>
-          <Text selectable className="font-mono text-base tabular-nums tracking-wider text-content">
+          <Text selectable className="font-mono text-base tracking-wider text-content">
             {groupSecret(setup.secret)}
           </Text>
         </View>

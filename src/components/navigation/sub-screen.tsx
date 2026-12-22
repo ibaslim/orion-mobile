@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FormScrollView } from '@/components/ui/form-scroll-view';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 
 /** The back chevron and title. On its own for a screen that scrolls its own list. */

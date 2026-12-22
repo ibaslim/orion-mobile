@@ -5,12 +5,13 @@ import { Icon, type IconTone } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import type { AppIcon } from '@/types/ui';
 
-/** `danger`: a destructive action, e.g. turning off 2FA. */
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'link';
+/** `danger`: a destructive action, e.g. deleting the account. `dangerOutline`: a quieter one, e.g. signing out. */
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'dangerOutline' | 'link';
 
 const surfaces: Record<ButtonVariant, string> = {
   primary: 'bg-primary active:opacity-80',
   danger: 'bg-danger active:opacity-80',
+  dangerOutline: 'border border-field-border bg-field active:bg-surface-muted',
   secondary: 'border border-field-border bg-field active:bg-surface-muted',
   link: 'px-2 active:opacity-60',
 };
@@ -19,6 +20,7 @@ const surfaces: Record<ButtonVariant, string> = {
 const texts: Record<ButtonVariant, string> = {
   primary: 'font-bold text-on-primary',
   danger: 'font-semibold text-on-danger',
+  dangerOutline: 'font-bold text-danger',
   secondary: 'font-medium text-content',
   link: 'font-bold text-sky-700 dark:text-sky-400',
 };
@@ -27,6 +29,7 @@ const texts: Record<ButtonVariant, string> = {
 const spinnerTones: Record<ButtonVariant, string> = {
   primary: '--color-on-primary',
   danger: '--color-on-danger',
+  dangerOutline: '--color-danger',
   secondary: '--color-content',
   link: '--color-primary',
 };
@@ -35,6 +38,7 @@ const spinnerTones: Record<ButtonVariant, string> = {
 const iconTones: Record<ButtonVariant, IconTone> = {
   primary: 'onPrimary',
   danger: 'onDanger',
+  dangerOutline: 'danger',
   secondary: 'default',
   link: 'primary',
 };

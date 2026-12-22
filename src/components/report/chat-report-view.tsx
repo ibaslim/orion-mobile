@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   CodeBlock,
@@ -11,6 +11,7 @@ import {
   ReportActions,
   shortUrl,
 } from '@/components/report/report-parts';
+import { Text } from '@/components/ui/text';
 import type { ChatReport } from '@/utils/report';
 import type { ReportSource } from '@/utils/report-export';
 

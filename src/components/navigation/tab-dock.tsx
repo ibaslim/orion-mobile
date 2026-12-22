@@ -77,7 +77,7 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
                   adjustsFontSizeToFit
                   minimumFontScale={0.8}
                   maxFontSizeMultiplier={1.2}
-                  className={`text-xs ${focused ? 'font-bold text-primary' : 'font-medium text-content-muted'}`}>
+                  className={`self-stretch text-center text-[11px] ${focused ? 'font-bold text-primary' : 'font-medium text-content-muted'}`}>
                   {title}
                 </Text>
               </Pressable>

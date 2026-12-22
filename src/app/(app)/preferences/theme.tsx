@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { SubScreen } from '@/components/navigation/sub-screen';
+import { Text } from '@/components/ui/text';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 
 /** Picks light, dark or the phone's setting. The choice applies across the app at once. */

@@ -1,7 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { SubScreen } from '@/components/navigation/sub-screen';
 import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 
 /** Generates a recovery key. Not wired yet, so the action is disabled. */
 export default function RecoveryKeyScreen() {

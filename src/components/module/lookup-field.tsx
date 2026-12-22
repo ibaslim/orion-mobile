@@ -1,6 +1,7 @@
-import { Keyboard, Pressable, Text, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import type { FieldLookup } from '@/constants/module-filters';
 import { ICONS } from '@/constants/icons';

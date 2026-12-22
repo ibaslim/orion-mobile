@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AccessNotice } from '@/components/access/access-notice';
 import { SubScreen } from '@/components/navigation/sub-screen';
 import { ChatReportView } from '@/components/report/chat-report-view';
 import { GeneralReportView } from '@/components/report/general-report-view';
+import { Text } from '@/components/ui/text';
 import { useAccessUser } from '@/hooks/use-access';
 import { getErrorMessage, isApiError } from '@/services/api';
 import { getReport, hasReport, REPORT_LAYOUTS } from '@/services/report';

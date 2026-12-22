@@ -1,8 +1,9 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
 import { Icon } from '@/components/ui/icon';
 import { Markdown } from '@/components/ui/markdown';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { AiSummaryState } from '@/hooks/use-ai-summary';
 

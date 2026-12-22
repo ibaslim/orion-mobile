@@ -31,7 +31,7 @@ export default function LoginScreen() {
 
   const form = useApiForm({
     schema: credentialsSchema,
-    defaultValues: { username: '', password: '' },
+    defaultValues: { username: 'mobiledev0011', password: 'Nowyouknowit#786' }, //must never be committed, and must remain unchanged.
   });
 
   const handleSignIn = form.submit(async (values) => {

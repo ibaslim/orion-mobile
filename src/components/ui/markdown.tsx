@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { parseMarkdown, type Block, type ListItem, type Span } from '@/utils/markdown';
 
@@ -145,7 +146,7 @@ function Item({ item, ...handlers }: { item: ListItem } & Handlers) {
     <View className="flex-row gap-2">
       <Text
         accessibilityLabel={checked === undefined ? undefined : checked ? 'Done' : 'Not done'}
-        className="min-w-4 text-sm leading-6 tabular-nums text-content-muted">
+        className="min-w-4 text-sm leading-6 text-content-muted">
         {checked === undefined ? marker : checked ? '☑' : '☐'}
       </Text>
       <View className="flex-1 gap-2">

@@ -63,9 +63,11 @@
       --color-field-border: #8693a6;
       --color-field-icon: #56647a;
       --color-field-label: #0e1a2e;
-      --color-field-error: #dc2626; /* invalid field border, error text and icon */
-      --color-danger: #dc2626; /* red-600: destructive buttons */
-      --color-on-danger: #ffffff; /* 4.8:1 on red-600 */
+      --color-field-error: #b3261e; /* invalid field border, error text and icon */
+      --color-danger: #b3261e; /* destructive buttons and links, as the error colour */
+      --color-on-danger: #ffffff; /* 6.5:1 */
+      --color-success: #205c46; /* "Enabled" badge text and the account avatar's initial, 6.6:1 on its surface */
+      --color-success-surface: #ddede4; /* "Enabled" badge */
 
       --color-page: #f8fafc; /* slate-50: the screen background, also used by navigation */
 
@@ -95,6 +97,8 @@
       --color-field-error: #f87171; /* red-400: red-600 is too dark to read on dark surfaces */
       --color-danger: #f87171; /* red-400, as the error colour */
       --color-on-danger: #020617; /* slate-950: white is too faint on red-400 */
+      --color-success: #86efac; /* green-300 */
+      --color-success-surface: #14352a;
 
       --color-page: #020617; /* slate-950 */
 

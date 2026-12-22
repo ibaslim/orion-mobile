@@ -107,7 +107,7 @@ export function TwoFactorLock({ enabled, size = 88 }: { enabled: boolean; size?:
   // see-through mid-way and the shackle's legs never show through the body.
   const onLayer = useAnimatedStyle(() => ({ opacity: lit.get() }));
 
-  const accent = color(primary, '#0ea5e9');
+  const accent = color(primary, '#1763c6');
   const mutedInk = color(muted, '#64748b');
 
   return (
