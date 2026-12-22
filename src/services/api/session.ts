@@ -26,6 +26,7 @@ import {
 import { ENDPOINTS } from '@/constants/endpoints';
 import { BLOCKED_ROLES } from '@/constants/roles';
 import { SECURE_STORAGE_KEYS } from '@/constants/storage-keys';
+import { lowerCurtain, raiseCurtain } from '@/lib/curtain';
 import { readSecret, removeSecret, writeSecret } from '@/lib/secure-storage';
 import { ApiError, fallbackMessage } from '@/services/api/errors';
 import { httpRequest } from '@/services/api/http';
@@ -143,7 +144,13 @@ async function doRestore(): Promise<void> {
 /** Signs in with a token grant. Callers check blocked roles and forced resets first. */
 export async function startSession(grant: TokenGrant): Promise<void> {
   generation++;
-  await storeGrant(grant);
+  // The screen is covered while the token is stored, and the signed-in area is then built out of sight.
+  try {
+    await Promise.all([storeGrant(grant), raiseCurtain()]);
+  } catch (error) {
+    lowerCurtain();
+    throw error;
+  }
   setState({ status: 'signed_in', session: grant.session });
 }
 

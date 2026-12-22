@@ -64,7 +64,8 @@ export default function AccountTab() {
         title="Sign out?"
         message="You’ll need your password to sign in again."
         confirmLabel="Sign out"
-        onConfirm={logout}
+        // Not awaited: the dialog goes as the curtain closes.
+        onConfirm={() => void logout()}
       />
 
       <Text className="text-center text-xs text-content-muted">{COPYRIGHT_LINE}</Text>

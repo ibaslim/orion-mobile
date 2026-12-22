@@ -7,9 +7,12 @@ import { FormScrollView } from '@/components/ui/form-scroll-view';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
+import { useLowerCurtain } from '@/hooks/use-lower-curtain';
 
 /** The back chevron and title. On its own for a screen that scrolls its own list. */
 export function SubScreenHeader({ title }: { title: string }) {
+  // The app can open straight on one of these, from a link.
+  useLowerCurtain();
   return (
     <View className="flex-row items-center gap-2 px-3 py-2">
       <Pressable

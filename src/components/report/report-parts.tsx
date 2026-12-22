@@ -4,6 +4,8 @@ import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-nat
 
 import { AiSummaryCard } from '@/components/report/ai-summary-card';
 import { ExportSheet } from '@/components/report/export-sheet';
+import { Appear } from '@/components/ui/appear';
+import { Chevron } from '@/components/ui/chevron';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { Markdown } from '@/components/ui/markdown';
@@ -153,13 +155,13 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
         <View className="flex-1">
           <Heading title="Metadata" hint="Detected entities, extracted sections and structured attributes" />
         </View>
-        <View className="pt-0.5" style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>
-          <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
+        <View className="pt-0.5">
+          <Chevron open={open} />
         </View>
       </Pressable>
 
       {open ? (
-        <View className="gap-3">
+        <Appear from={-6} className="gap-3">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-1.5">
             {lists.map((item) => {
               const on = item.key === list.key;
@@ -228,7 +230,7 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
               }}
             />
           ) : null}
-        </View>
+        </Appear>
       ) : null}
     </View>
   );
@@ -312,11 +314,13 @@ export function RawRecord({ json }: { json: string }) {
         <View className="flex-1">
           <Heading title="Raw record" hint="The report as the server sent it, in JSON" />
         </View>
-        <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>
-          <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
-        </View>
+        <Chevron open={open} />
       </Pressable>
-      {open ? <JsonView json={json} /> : null}
+      {open ? (
+        <Appear from={-6}>
+          <JsonView json={json} />
+        </Appear>
+      ) : null}
     </View>
   );
 }

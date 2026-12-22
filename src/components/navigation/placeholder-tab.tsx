@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui/text';
+import { useLowerCurtain } from '@/hooks/use-lower-curtain';
 
 type PlaceholderTabProps = {
   /** Heading at the top. Leave out for a screen that starts with its own content. */
@@ -16,6 +17,7 @@ type PlaceholderTabProps = {
 export function PlaceholderTab({ title, description, children }: PlaceholderTabProps) {
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
   const insets = useSafeAreaInsets();
+  useLowerCurtain();
 
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50 dark:bg-slate-950">

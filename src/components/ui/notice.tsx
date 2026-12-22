@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { Appear } from '@/components/ui/appear';
 import { Icon, type IconTone } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
@@ -17,7 +18,8 @@ const tones: Record<NoticeTone, { icon: AppIcon; iconTone: IconTone; border: str
 export function Notice({ tone = 'info', children }: { tone?: NoticeTone; children: string }) {
   const style = tones[tone];
   return (
-    <View
+    <Appear
+      from={-4}
       accessibilityLiveRegion="polite"
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
       className={`flex-row items-start gap-2.5 rounded-xl border bg-field px-3.5 py-3 ${style.border}`}>
@@ -25,6 +27,6 @@ export function Notice({ tone = 'info', children }: { tone?: NoticeTone; childre
         <Icon icon={style.icon} size={18} tone={style.iconTone} />
       </View>
       <Text className={`flex-1 text-[15px] leading-5 ${style.text}`}>{children}</Text>
-    </View>
+    </Appear>
   );
 }

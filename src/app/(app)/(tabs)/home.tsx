@@ -9,7 +9,7 @@ import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { MenuHeader } from '@/components/navigation/menu-header';
 import { ActiveFilters } from '@/components/search/active-filters';
 import { InsightsPanel } from '@/components/search/insights-panel';
-import { ResultCard, ResultCardPlaceholder } from '@/components/search/result-card';
+import { ResultCardPlaceholder, ResultRow } from '@/components/search/result-card';
 import { SearchBar } from '@/components/search/search-bar';
 import { FilterButton } from '@/components/search/filter-button';
 import { IocHeader, resolveIocTab } from '@/components/search/ioc-results';
@@ -19,6 +19,7 @@ import { SearchFilterSheet } from '@/components/search/search-filter-sheet';
 import { SectionChips } from '@/components/search/section-chips';
 import { SuggestionList } from '@/components/search/suggestion-list';
 import { ThreatScansPanel } from '@/components/search/threat-scans-panel';
+import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { SEARCH_MODES } from '@/constants/modules';
@@ -29,7 +30,6 @@ import { useInsights } from '@/hooks/use-insights';
 import { useResultWindow } from '@/hooks/use-result-window';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
 import { useThreatScans } from '@/hooks/use-threat-scans';
-import { takePendingSearchMode } from '@/lib/pending-search-mode';
 import { getErrorMessage, isApiError } from '@/services/api';
 import { canFilterStealers, type SearchMode } from '@/services/search';
 import { searchKey } from '@/services/search-cache';
@@ -147,12 +147,6 @@ export default function HomeTab() {
       clearScans();
     }
   };
-
-  // Back from a module whose menu picked a search. Run on every render, it finds nothing after the first.
-  useFocusEffect(() => {
-    const picked = takePendingSearchMode();
-    if (picked) changeMode(picked);
-  });
 
   /** New filters apply at once to the text in the field, or wait for the next search when it is empty. */
   /** `query`: the IOC builder's field query to search ("" clears the search), or undefined to keep the text. */
@@ -298,20 +292,20 @@ export default function HomeTab() {
       ) : null}
 
       {state.status === 'error' ? (
-        <View className="gap-4 rounded-2xl border border-border bg-surface p-5">
+        <Appear className="gap-4 rounded-2xl border border-border bg-surface p-5">
           <View className="gap-1">
             <Text className="text-base font-semibold text-content">{errorText(state.error).title}</Text>
             <Text className="text-sm leading-5 text-content-muted">{errorText(state.error).message}</Text>
           </View>
           <Button label="Try again" variant="secondary" onPress={() => void search(state.query, state.mode, state.filters)} />
-        </View>
+        </Appear>
       ) : null}
 
       {/* As on the web, the report shows once the results have loaded. */}
       {state.status === 'done' && state.mode === 'deep' && scans.status !== 'idle' ? <ThreatScansPanel report={scans} /> : null}
 
       {state.status === 'done' && sections.length === 0 && !iocResults ? (
-        <View className="gap-1 px-1 pt-4">
+        <Appear className="gap-1 px-1 pt-4">
           <Text className="text-base font-semibold text-content">
             {state.mode === 'ioc' ? 'No stealer or threat records' : 'No results'}
             {state.query ? ` for “${state.query}”` : ''}
@@ -326,7 +320,7 @@ export default function HomeTab() {
                 ? 'Check the indicator, or try Deep Search for a wider search.'
                 : 'Try a different spelling or fewer words.'}
           </Text>
-        </View>
+        </Appear>
       ) : null}
 
       {iocTab && state.status === 'done' ? (
@@ -344,7 +338,15 @@ export default function HomeTab() {
           {sections.length > 1 ? (
             <SectionChips sections={sections} selected={openSection ? openSection.key : null} onSelect={setSelected} />
           ) : null}
-          {openSection ? <SectionHeading section={openSection} /> : <AllResults sections={sections} onOpenSection={setSelected} />}
+          {openSection ? (
+            <Appear key={openSection.key}>
+              <SectionHeading section={openSection} />
+            </Appear>
+          ) : (
+            <Appear key="all">
+              <AllResults sections={sections} onOpenSection={setSelected} />
+            </Appear>
+          )}
         </>
       ) : null}
     </View>
@@ -361,7 +363,7 @@ export default function HomeTab() {
         data={rows}
         {...listProps}
         keyExtractor={keyOf}
-        renderItem={({ item }) => <ResultCard result={item} terms={terms} />}
+        renderItem={({ item, index }) => <ResultRow index={index} result={item} terms={terms} />}
         ItemSeparatorComponent={RowGap}
         ListHeaderComponent={header}
         ListFooterComponent={

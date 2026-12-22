@@ -13,6 +13,9 @@ import { credentialsSchema } from '@/schemas/auth';
 import { login } from '@/services/auth';
 import { toast } from '@/services/toast';
 
+/** After the screen has settled in, so loading code never competes with an animation. */
+const WARM_UP_MS = 1000;
+
 /** Messages carried over from the screen that finished a flow, e.g. `/login?notice=password-updated`. */
 const NOTICES: Record<string, string> = {
   'password-updated': 'Password updated. Sign in with your new password.',
@@ -29,6 +32,12 @@ export default function LoginScreen() {
     if (noticeText) toast.success(noticeText);
   }, [noticeText]);
 
+  // Home's code is loaded while the user types, so signing in doesn't wait for it.
+  useEffect(() => {
+    const timer = setTimeout(() => void import('@/app/(app)/(tabs)/home').catch(() => undefined), WARM_UP_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   const form = useApiForm({
     schema: credentialsSchema,
     defaultValues: { username: 'mobiledev0011', password: 'Nowyouknowit#786' }, //must never be committed, and must remain unchanged.
@@ -37,9 +46,9 @@ export default function LoginScreen() {
   const handleSignIn = form.submit(async (values) => {
     const result = await login(values);
 
-    if (result.status === 'authenticated') {
-      router.replace('/');
-    } else if (result.status === 'two_factor_required') {
+    // Signed in: the root layout's guard opens Home.
+    if (result.status === 'authenticated') return;
+    if (result.status === 'two_factor_required') {
       setPendingTwoFactor(result.challenge);
       router.push('/two-factor');
     } else {

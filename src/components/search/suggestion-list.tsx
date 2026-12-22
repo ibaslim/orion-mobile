@@ -1,5 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 
+import { Appear } from '@/components/ui/appear';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
@@ -31,7 +32,7 @@ export function SuggestionList({
   if (suggestions.length === 0) return null;
 
   return (
-    <View accessibilityLabel="Suggestions" className="rounded-2xl border border-border bg-surface px-2">
+    <Appear from={-6} accessibilityLabel="Suggestions" className="rounded-2xl border border-border bg-surface px-2">
       {suggestions.map((suggestion, index) => (
         <Pressable
           key={suggestion}
@@ -45,6 +46,6 @@ export function SuggestionList({
           </Text>
         </Pressable>
       ))}
-    </View>
+    </Appear>
   );
 }

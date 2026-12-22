@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { COPYRIGHT_LINE, LEGAL_ROUTES } from '@/content/legal';
+import { useLowerCurtain } from '@/hooks/use-lower-curtain';
 
 export type AuthScreenProps = {
   title: string;
@@ -26,6 +27,7 @@ export type AuthScreenProps = {
  */
 export function AuthScreen({ title, description, step, onBack, children }: AuthScreenProps) {
   const insets = useSafeAreaInsets();
+  useLowerCurtain();
 
   return (
     // The background is drawn by the auth layout, so this frame stays transparent.

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 /** How far the thumb travels: the 44 track, less the 20 thumb and 3 on each side. */
@@ -24,6 +24,9 @@ export function Toggle({ label, hint, value, onValueChange }: ToggleProps) {
   }, [reduceMotion, value, x]);
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
+  // The accent fades in over the grey as the thumb crosses.
+  const track = useAnimatedStyle(() => ({ opacity: x.get() / TRAVEL }));
+
   return (
     <Pressable
       accessibilityRole="switch"
@@ -32,7 +35,8 @@ export function Toggle({ label, hint, value, onValueChange }: ToggleProps) {
       accessibilityState={{ checked: value }}
       hitSlop={12}
       onPress={() => onValueChange(!value)}
-      className={`h-[26px] w-11 justify-center rounded-full px-[3px] ${value ? 'bg-primary' : 'bg-content-muted'}`}>
+      className="h-[26px] w-11 justify-center overflow-hidden rounded-full bg-content-muted px-[3px]">
+      <Animated.View className="bg-primary" style={[StyleSheet.absoluteFill, track]} />
       <Animated.View className="size-5 rounded-full bg-on-primary" style={thumb} />
     </Pressable>
   );

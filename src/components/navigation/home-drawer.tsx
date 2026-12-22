@@ -1,5 +1,5 @@
-import { router, usePathname } from 'expo-router';
-import type { ReactNode } from 'react';
+import { router } from 'expo-router';
+import { useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -64,21 +64,19 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 type HomeDrawerProps = {
   visible: boolean;
   onClose: () => void;
-  /** The search Home has open. Left out inside a module, where the module's own row is marked. */
-  mode?: SearchMode;
+  /** The search Home has open. */
+  mode: SearchMode;
   onSelectMode: (mode: SearchMode) => void;
 };
 
 /**
- * The menu on Home and in the modules: which search Home runs, then the modules, each with its own
- * screen. From one module to another the screen is replaced, so back always returns to Home. Locked modules
+ * The menu on Home: which search Home runs, then the modules, each with its own
+ * screen. Modules have a back button instead of this menu. Locked modules
  * name the licence that adds them (spec §5.2). Searches the user's licences don't include aren't listed;
  * one locked by the subscription can still be chosen, and Home then shows why in place of its search bar.
  */
 export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerProps) {
   const insets = useSafeAreaInsets();
-  const pathname = usePathname();
-  const inModule = MODULES.some(({ href }) => href === pathname);
   const user = useAccessUser();
   const lockLabel = (access: AccessDecision) => {
     if (access.allowed) return undefined;
@@ -87,8 +85,21 @@ export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerP
   const lockedBy = (requires: ModuleRequirement) => lockLabel(moduleAccess(user, requires));
   const searches = SEARCH_MODES.filter(({ value }) => isSearchOffered(user, value));
 
+  // What was picked runs once the menu has slid away: a screen opening at the same time would make both
+  // stutter.
+  const picked = useRef<(() => void) | null>(null);
+  const closeThen = (action: () => void) => {
+    picked.current = action;
+    onClose();
+  };
+  const onClosed = () => {
+    const action = picked.current;
+    picked.current = null;
+    action?.();
+  };
+
   return (
-    <Drawer visible={visible} onClose={onClose}>
+    <Drawer visible={visible} onClose={onClose} onClosed={onClosed}>
       <View style={{ paddingTop: insets.top + 12 }} className="flex-row items-center gap-3 px-6 pb-4">
         <LogoMark size={28} />
         <Text className="flex-1 text-base font-semibold text-content">Orion Intelligence</Text>
@@ -104,10 +115,7 @@ export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerP
                 icon={icon}
                 selected={value === mode}
                 lockedBy={lockLabel(searchAccess(user, value))}
-                onPress={() => {
-                  onClose();
-                  onSelectMode(value);
-                }}
+                onPress={() => closeThen(() => onSelectMode(value))}
               />
             ))}
           </Group>
@@ -120,16 +128,10 @@ export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerP
                 key={title}
                 title={title}
                 icon={icon}
-                selected={href === pathname}
                 lockedBy={lock}
                 onPress={
                   href && !lock
-                    ? () => {
-                        onClose();
-                        if (href === pathname) return;
-                        if (inModule) router.replace(href);
-                        else router.push(href);
-                      }
+                    ? () => closeThen(() => router.push(href))
                     : undefined
                 }
               />

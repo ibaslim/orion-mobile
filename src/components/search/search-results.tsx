@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { ResultCard, ResultCardPlaceholder } from '@/components/search/result-card';
+import { ResultCard, ResultCardPlaceholder, ResultRow } from '@/components/search/result-card';
 import { Chip, sectionCount } from '@/components/search/section-chips';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -62,9 +62,14 @@ function Expandable({ results }: { results: SearchResult[] }) {
   const shown = results.slice(0, expanded ? EXPANDED_COUNT : PREVIEW_COUNT);
   return (
     <>
-      {shown.map((result) => (
-        <ResultCard key={result.id} result={result} />
-      ))}
+      {shown.map((result, index) =>
+        // The first cards arrive with their panel; those "See More" adds fade in.
+        index < PREVIEW_COUNT ? (
+          <ResultCard key={result.id} result={result} />
+        ) : (
+          <ResultRow key={result.id} index={index - PREVIEW_COUNT} result={result} />
+        ),
+      )}
       {results.length > PREVIEW_COUNT ? (
         <View className="items-center">
           <Button label={expanded ? 'See Less' : 'See More'} variant="link" onPress={() => setExpanded((open) => !open)} />

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { Appear } from '@/components/ui/appear';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
@@ -23,12 +24,12 @@ export function FieldIcon({ icon, focused, error }: FieldBoxState & { icon: AppI
 /** The error line under a field: the icon and the message, in the danger colour. */
 export function FieldError({ message }: { message: string }) {
   return (
-    <View className="flex-row gap-1.5" accessibilityLiveRegion="polite">
+    <Appear from={-4} className="flex-row gap-1.5" accessibilityLiveRegion="polite">
       <View className="pt-px">
         <Icon icon={ICONS.error} size={15} tone="danger" />
       </View>
       <Text className="flex-1 text-[13px] text-field-error">{message}</Text>
-    </View>
+    </Appear>
   );
 }
 

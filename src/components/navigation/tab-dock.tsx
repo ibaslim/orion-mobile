@@ -1,20 +1,41 @@
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { SystemBarStrip } from '@/components/navigation/system-bar-strip';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import type { AppTab } from '@/constants/app-tabs';
+import { EASE_OUT } from '@/constants/motion';
+import type { AppIcon } from '@/types/ui';
 
-const EASE = Easing.out(Easing.cubic);
 const MOVE_MS = 220;
 
 type TabDockProps = BottomTabBarProps & {
   /** The app's tabs (constants/app-tabs.ts), matched to the routes by name. */
   tabs: readonly AppTab[];
 };
+
+/** The tab's icon. The one just chosen grows into place. */
+function TabIcon({ icon, focused }: { icon: AppIcon; focused: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const wasFocused = useRef(focused);
+  useEffect(() => {
+    if (focused && !wasFocused.current && !reduceMotion) {
+      scale.set(0.8);
+      scale.set(withTiming(1, { duration: MOVE_MS, easing: EASE_OUT }));
+    }
+    wasFocused.current = focused;
+  }, [focused, reduceMotion, scale]);
+  const motion = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <Animated.View style={motion}>
+      <Icon icon={icon} size={24} tone={focused ? 'primary' : 'muted'} />
+    </Animated.View>
+  );
+}
 
 /**
  * The tab bar, from the Figma design: full width along the bottom, an icon over a label for every
@@ -31,7 +52,7 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
   const height = useSharedValue(0);
   const away = useSharedValue(hidden ? 1 : 0);
   useEffect(() => {
-    away.set(withTiming(hidden ? 1 : 0, { duration: reduceMotion ? 0 : MOVE_MS, easing: EASE }));
+    away.set(withTiming(hidden ? 1 : 0, { duration: reduceMotion ? 0 : MOVE_MS, easing: EASE_OUT }));
   }, [away, hidden, reduceMotion]);
   const dockMotion = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * height.get() }] }));
 
@@ -70,7 +91,7 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
                 onPress={onPress}
                 onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
                 className="flex-1 items-center gap-1 pb-3 pt-2.5 active:opacity-60">
-                <Icon icon={tab.icon} size={24} tone={focused ? 'primary' : 'muted'} />
+                <TabIcon icon={tab.icon} focused={focused} />
                 {/* Shrinks rather than cuts off "Notifications" on narrow phones or with large text. */}
                 <Text
                   numberOfLines={1}

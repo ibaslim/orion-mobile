@@ -33,9 +33,9 @@ export default function TwoFactorScreen() {
       throw error;
     }
     clearPendingTwoFactor();
-    if (result.status === 'authenticated') {
-      router.replace('/');
-    } else if (result.status === 'password_reset_required') {
+    // Signed in: the root layout's guard opens Home.
+    if (result.status === 'authenticated') return;
+    if (result.status === 'password_reset_required') {
       setPendingResetToken(result.resetToken);
       router.replace('/update-password');
     } else {

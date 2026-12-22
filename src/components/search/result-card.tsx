@@ -4,11 +4,15 @@ import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
 import { router } from 'expo-router';
 
+import { Appear } from '@/components/ui/appear';
+import { Chevron } from '@/components/ui/chevron';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
+import { Pulse } from '@/components/ui/pulse';
 import { Text } from '@/components/ui/text';
 import type { AppIcon } from '@/types/ui';
 import { ICONS } from '@/constants/icons';
+import { STAGGER_MS } from '@/constants/motion';
 import { hasReport } from '@/services/report';
 import { toast } from '@/services/toast';
 import {
@@ -547,13 +551,11 @@ function RecordDetails({
         <Text className="flex-1 text-[13px] text-content-muted">
           {fields > 0 ? `${fields} ${fields === 1 ? 'value' : 'values'}` : ''}
         </Text>
-        <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>
-          <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
-        </View>
+        <Chevron open={open} />
       </Pressable>
 
       {open ? (
-        <View className="gap-4">
+        <Appear from={-6} className="gap-4">
           {group ? (
             <View className="gap-2">
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-1.5">
@@ -595,7 +597,7 @@ function RecordDetails({
             </View>
           ) : null}
           {children}
-        </View>
+        </Appear>
       ) : null}
     </View>
   );
@@ -905,19 +907,36 @@ export function ResultCard({
   return <View className="gap-3 rounded-2xl border border-border bg-surface p-4">{content}</View>;
 }
 
+/** Cards that fade in as a list first shows; the rest are drawn off screen, before they are scrolled to. */
+const APPEARING_ROWS = 6;
+
+/** A card as a row of a results list: the first few come in one after the other. */
+export function ResultRow({ index, ...props }: { index: number; result: SearchResult; terms?: readonly string[] }) {
+  // Decided once: the row's place changes as cards are added above it, and that must not rebuild it.
+  const [delay] = useState(index < APPEARING_ROWS ? index * STAGGER_MS : null);
+  if (delay === null) return <ResultCard {...props} />;
+  return (
+    <Appear delay={delay}>
+      <ResultCard {...props} />
+    </Appear>
+  );
+}
+
 /** A grey card the shape of a result, shown while results load. */
 export function ResultCardPlaceholder() {
   return (
-    <View accessible={false} className="gap-3 rounded-2xl border border-border bg-surface p-4">
-      <View className="flex-row gap-2">
-        <View className="h-6 w-20 rounded-full bg-surface-muted" />
-        <View className="h-6 w-14 rounded-full bg-surface-muted" />
-      </View>
-      <View className="gap-2">
-        <View className="h-4 w-4/5 rounded bg-surface-muted" />
-        <View className="h-3 w-full rounded bg-surface-muted" />
-        <View className="h-3 w-3/4 rounded bg-surface-muted" />
-      </View>
+    <View accessible={false} className="rounded-2xl border border-border bg-surface p-4">
+      <Pulse className="gap-3">
+        <View className="flex-row gap-2">
+          <View className="h-6 w-20 rounded-full bg-surface-muted" />
+          <View className="h-6 w-14 rounded-full bg-surface-muted" />
+        </View>
+        <View className="gap-2">
+          <View className="h-4 w-4/5 rounded bg-surface-muted" />
+          <View className="h-3 w-full rounded bg-surface-muted" />
+          <View className="h-3 w-3/4 rounded bg-surface-muted" />
+        </View>
+      </Pulse>
     </View>
   );
 }

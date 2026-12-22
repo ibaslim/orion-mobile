@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { SystemBarStrip } from '@/components/navigation/system-bar-strip';
+import { useScreenAnimation } from '@/hooks/use-screen-animation';
 import { clearExports } from '@/services/report-export';
 
 /**
@@ -12,6 +13,7 @@ import { clearExports } from '@/services/report-export';
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
+  const screenAnimation = useScreenAnimation();
   // Exported reports can hold leaked data: none outlive the app's run or the session.
   useEffect(() => {
     clearExports();
@@ -20,7 +22,7 @@ export default function AppLayout() {
 
   return (
     <Stack
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: screenAnimation }}
       // The tabs draw their own strip, behind the tab bar.
       screenLayout={({ children, route }) => (
         <View className="flex-1">

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
+import { Pulse } from '@/components/ui/pulse';
 import { Text } from '@/components/ui/text';
 import { INSIGHT_SECTIONS, type InsightSection } from '@/constants/insights';
 import type { InsightsState } from '@/hooks/use-insights';
@@ -140,7 +142,7 @@ function Section({ section, metrics }: { section: InsightSection; metrics: Insig
 
 function Placeholder() {
   return (
-    <View accessible accessibilityLabel="Loading insights" className="gap-4">
+    <Pulse accessible accessibilityLabel="Loading insights" className="gap-4">
       <View className="h-4 w-24 rounded bg-surface-muted" />
       <View className="h-8 w-44 rounded bg-surface-muted" />
       {[0, 1, 2, 3, 4].map((row) => (
@@ -152,19 +154,19 @@ function Placeholder() {
           <View className="h-1.5 rounded-full bg-surface-muted" />
         </View>
       ))}
-    </View>
+    </Pulse>
   );
 }
 
 function Message({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <View className="gap-4 rounded-2xl border border-border bg-surface p-5">
+    <Appear className="gap-4 rounded-2xl border border-border bg-surface p-5">
       <View className="gap-1">
         <Text className="text-base font-semibold text-content">{title}</Text>
         <Text className="text-sm leading-5 text-content-muted">{text}</Text>
       </View>
       {children}
-    </View>
+    </Appear>
   );
 }
 
@@ -186,10 +188,10 @@ export function InsightsPanel({ state, onRetry }: { state: InsightsState; onRetr
     return <Message title="No insights yet" text="The server has no figures to show. You can still search." />;
   }
   return (
-    <View className="gap-8">
+    <Appear className="gap-8">
       {INSIGHT_SECTIONS.map((section) => (
         <Section key={section.group} section={section} metrics={state.insights[section.group]} />
       ))}
-    </View>
+    </Appear>
   );
 }

@@ -1,8 +1,10 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useCSSVariable } from 'uniwind';
 
 import { Icon, type IconTone } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { EASE_OUT, QUICK_MS } from '@/constants/motion';
 import type { AppIcon } from '@/types/ui';
 
 /** `danger`: a destructive action, e.g. deleting the account. `dangerOutline`: a quieter one, e.g. signing out. */
@@ -59,22 +61,34 @@ export function Button({ label, icon, onPress, variant = 'primary', disabled, lo
   const spinnerColor = useCSSVariable(spinnerTones[variant]);
   const inactive = disabled || loading || !onPress;
 
+  // It gives a little under the finger.
+  const reduceMotion = useReducedMotion();
+  const pressed = useSharedValue(0);
+  const press = (to: number) => {
+    if (!reduceMotion) pressed.set(withTiming(to, { duration: to ? QUICK_MS / 2 : QUICK_MS, easing: EASE_OUT }));
+  };
+  const motion = useAnimatedStyle(() => ({ transform: [{ scale: 1 - pressed.get() * 0.03 }] }));
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, busy: loading }}
-      disabled={inactive}
-      onPress={onPress}
-      className={`min-h-12 items-center justify-center rounded-xl ${surfaces[variant]} ${inactive && !loading ? 'opacity-60' : ''}`}>
-      <View className="flex-row items-center gap-2">
-        {loading ? (
-          <ActivityIndicator size="small" color={typeof spinnerColor === 'string' ? spinnerColor : undefined} />
-        ) : icon ? (
-          <Icon icon={icon} size={18} tone={iconTones[variant]} />
-        ) : null}
-        <Text className={`${variant === 'link' ? 'text-sm' : 'text-base'} ${texts[variant]}`}>{label}</Text>
-      </View>
-    </Pressable>
+    <Animated.View style={motion}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: inactive, busy: loading }}
+        disabled={inactive}
+        onPress={onPress}
+        onPressIn={() => press(1)}
+        onPressOut={() => press(0)}
+        className={`min-h-12 items-center justify-center rounded-xl ${surfaces[variant]} ${inactive && !loading ? 'opacity-60' : ''}`}>
+        <View className="flex-row items-center gap-2">
+          {loading ? (
+            <ActivityIndicator size="small" color={typeof spinnerColor === 'string' ? spinnerColor : undefined} />
+          ) : icon ? (
+            <Icon icon={icon} size={18} tone={iconTones[variant]} />
+          ) : null}
+          <Text className={`${variant === 'link' ? 'text-sm' : 'text-base'} ${texts[variant]}`}>{label}</Text>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
