@@ -73,7 +73,6 @@ export default function SignupScreen() {
           name="username"
           label="Username"
           placeholder="e.g. jane_doe"
-          hint="Start with a letter, then use letters, numbers, _ or -."
           icon={ICONS.user}
           autoCapitalize="none"
           autoCorrect={false}
@@ -99,7 +98,6 @@ export default function SignupScreen() {
           name="password"
           label="Password"
           placeholder="Create a password"
-          hint="At least 8 characters, with upper and lower case, a number and a symbol."
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="go"
