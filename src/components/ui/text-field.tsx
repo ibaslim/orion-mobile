@@ -1,14 +1,15 @@
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { View, type TextInputProps } from 'react-native';
 
 import { FieldFrame, FieldIcon, fieldBoxClassName } from '@/components/ui/field';
-import type { FieldMeta, SymbolIcon } from '@/types/ui';
+import { TextInput } from '@/components/ui/text';
+import type { FieldMeta, AppIcon } from '@/types/ui';
 
 export type TextFieldProps = Omit<TextInputProps, 'editable'> &
   FieldMeta & {
     ref?: Ref<ComponentRef<typeof TextInput>>;
     /** Icon at the start of the field, e.g. ICONS.mail for an email field. */
-    icon?: SymbolIcon;
+    icon?: AppIcon;
     /** Shown inside the box after the text, e.g. a button. */
     trailing?: ReactNode;
   };
@@ -52,7 +53,7 @@ export function TextField({
           cursorColorClassName="accent-primary"
           selectionColorClassName="accent-primary"
           // px-0: Android pads a text input on both sides, which doubled the gap after the icon.
-          className={`flex-1 px-0 text-base text-content ${multiline ? 'min-h-24 py-3' : 'min-h-12'} ${className ?? ''}`}
+          className={`flex-1 px-0 text-base font-medium text-content ${multiline ? 'min-h-24 py-3' : 'min-h-12'} ${className ?? ''}`}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);

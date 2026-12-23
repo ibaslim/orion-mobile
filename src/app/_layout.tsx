@@ -1,29 +1,44 @@
 import '@/global.css';
 
+import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useUniwind } from 'uniwind';
 
+import { Curtain } from '@/components/navigation/curtain';
 import { ToastHost } from '@/components/ui/toast-host';
+import { APP_FONTS } from '@/constants/fonts';
 import { useNavigationTheme } from '@/hooks/use-navigation-theme';
-import { useSession } from '@/hooks/use-session';
+import { useScreenAnimation } from '@/hooks/use-screen-animation';
+import { useSessionStatus } from '@/hooks/use-session';
+import { limitCurtain } from '@/lib/curtain';
 import { restoreSession } from '@/services/api';
 import { watchTenantAccess } from '@/services/tenant-access';
 import { loadThemePreference } from '@/services/theme';
 
+// The phone's splash stays until the curtain, its copy inside the app, is drawn. The curtain then
+// stays until the first screen is there, so nothing half-built is ever seen.
+void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ fade: false, duration: 1 });
+
 /**
  * Guarded layout. Each group is a route only while its condition holds: the signed-in area when
  * there is a session, the auth screens when there is not. Signing in or out changes the condition,
- * and the router moves to the group that is still allowed.
+ * and `redirectTo` takes the user straight to the other group (without it the router goes by way of
+ * "/", an empty screen).
  */
 export default function RootLayout() {
-  const session = useSession();
+  // Only the status: the session itself changes with every refresh, which would redraw the whole app.
+  const status = useSessionStatus();
   const { theme } = useUniwind();
   const navigationTheme = useNavigationTheme();
+  const screenAnimation = useScreenAnimation();
   const [themeLoaded, setThemeLoaded] = useState(false);
+  // If the font can't load, the app still opens, in the system font.
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
 
   useEffect(() => {
     // The saved theme is applied before the first screen draws, so there is no flash of the wrong one.
@@ -34,10 +49,13 @@ export default function RootLayout() {
     return stopTenantAccess;
   }, []);
 
-  // Nothing is shown until the theme and the stored session are restored, so a signed-in user never sees sign-in first.
-  if (!themeLoaded || session.status === 'loading') return <View className="flex-1 bg-page" />;
+  // Nothing is built until the font, the theme and the stored session are restored, so a signed-in user never sees sign-in first.
+  const ready = (fontsLoaded || !!fontError) && themeLoaded && status !== 'loading';
+  useEffect(() => {
+    if (ready) limitCurtain();
+  }, [ready]);
 
-  const signedIn = session.status === 'signed_in';
+  const signedIn = status === 'signed_in';
 
   return (
     // KeyboardProvider tracks the keyboard for FormScrollView (keeps focused fields above it).
@@ -45,20 +63,23 @@ export default function RootLayout() {
     <KeyboardProvider>
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-        {/* No native headers: each screen draws its own. */}
-        <Stack screenOptions={{ headerShown: false }}>
-          {/* "/" only redirects, so it is shown whichever group is open. */}
-          <Stack.Screen name="index" />
-          {/* Legal pages open from sign-in and from the Account tab, so they sit outside both guards. */}
-          <Stack.Screen name="legal/terms" />
-          <Stack.Screen name="legal/privacy" />
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(app)" />
-          </Stack.Protected>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="(auth)" />
-          </Stack.Protected>
-        </Stack>
+        {ready ? (
+          // No native headers: each screen draws its own.
+          <Stack screenOptions={{ headerShown: false, animation: screenAnimation }}>
+            {/* "/" only redirects, so it is shown whichever group is open. */}
+            <Stack.Screen name="index" options={{ animation: 'none' }} />
+            {/* Legal pages open from sign-in and from the Account tab, so they sit outside both guards. */}
+            <Stack.Screen name="legal/terms" />
+            <Stack.Screen name="legal/privacy" />
+            <Stack.Protected guard={signedIn} redirectTo="/login">
+              <Stack.Screen name="(app)" options={{ animation: 'fade' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={!signedIn} redirectTo="/home">
+              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+            </Stack.Protected>
+          </Stack>
+        ) : null}
+        <Curtain />
         <ToastHost />
       </ThemeProvider>
     </KeyboardProvider>

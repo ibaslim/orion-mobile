@@ -25,7 +25,7 @@ export default function VerifyEmailScreen() {
 
   return (
     <AuthScreen
-      title="Verify your email"
+      title="Verify Your Email"
       description="Enter the password you chose at sign-up to activate your account."
       onBack={goBackOrToLogin}>
 
@@ -33,7 +33,7 @@ export default function VerifyEmailScreen() {
         control={form.control}
         name="password"
         label="Password"
-        placeholder="The password you chose at sign-up"
+        placeholder="Your password"
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="go"
@@ -41,7 +41,7 @@ export default function VerifyEmailScreen() {
       />
 
       <Button
-        label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Verify email'}
+        label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Verify Email'}
         onPress={handleVerify}
         loading={form.isSubmitting}
         disabled={form.rateLimited}

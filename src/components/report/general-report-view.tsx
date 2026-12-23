@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   CodeBlock,
@@ -10,6 +10,7 @@ import {
   RawRecord,
   ReportActions,
 } from '@/components/report/report-parts';
+import { Text } from '@/components/ui/text';
 import { displayAddress, type GeneralReport, type ReportStatus } from '@/utils/report';
 import type { ReportSource } from '@/utils/report-export';
 

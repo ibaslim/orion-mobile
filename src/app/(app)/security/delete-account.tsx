@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { LICENSE_LABELS, ROLE_LABELS } from '@/components/account/account-card';
+import { AccountCard } from '@/components/account/account-card';
 import { FormPasswordField } from '@/components/form/form-fields';
 import { SubScreen } from '@/components/navigation/sub-screen';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Notice } from '@/components/ui/notice';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { ACCOUNT_DELETION_ROLES } from '@/constants/roles';
 import { useApiForm } from '@/hooks/use-api-form';
@@ -22,38 +23,17 @@ const TITLE = 'Delete account';
 const CONSEQUENCES = ['Deleted permanently', 'Signed out on this device', 'Can’t be undone'] as const;
 
 /**
- * The account that is about to go, as its identity card: initial, username, role and licences, with
- * the one red mark on the screen saying it will be deleted.
+ * The account that is about to go: the Account tab's profile card, with the one red mark on the
+ * screen saying it will be deleted.
  */
 function AccountToDelete({ session }: { session: Session }) {
-  const licences = session.licenses.map((license) => LICENSE_LABELS[license]).join(', ');
-
   return (
-    <View className="gap-4 rounded-2xl border border-border bg-surface p-5">
-      <View className="flex-row items-center gap-3">
-        <View className="size-12 items-center justify-center rounded-full bg-surface-muted">
-          <Text className="text-lg font-semibold text-content-muted">{session.username.charAt(0).toUpperCase()}</Text>
-        </View>
-        <View className="flex-1 gap-0.5">
-          <Text numberOfLines={1} className="text-base font-medium text-content">
-            {session.username}
-          </Text>
-          <Text className="text-sm text-content-muted">{ROLE_LABELS[session.role]}</Text>
-        </View>
+    <AccountCard session={session}>
+      <View className="flex-row items-center justify-end gap-2">
+        <View className="size-2 rounded-full bg-danger" />
+        <Text className="text-sm font-medium text-danger">Will be deleted</Text>
       </View>
-
-      <View className="h-px bg-border" />
-
-      <View className="flex-row items-center justify-between gap-4">
-        <Text numberOfLines={1} className="flex-1 text-sm text-content-muted">
-          {licences || 'No licences'}
-        </Text>
-        <View className="flex-row items-center gap-2">
-          <View className="size-2 rounded-full bg-danger" />
-          <Text className="text-sm font-medium text-danger">Will be deleted</Text>
-        </View>
-      </View>
-    </View>
+    </AccountCard>
   );
 }
 

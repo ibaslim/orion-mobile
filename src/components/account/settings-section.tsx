@@ -1,21 +1,30 @@
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
-import { useCSSVariable } from 'uniwind';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { Toggle } from '@/components/ui/toggle';
 import { ICONS } from '@/constants/icons';
 
-/** A titled group of settings in one surface. Rows inside are split by a SettingsDivider. */
+/**
+ * A titled group of settings, as in the Figma design (`figma_designs/Settings viewport.svg`): the title
+ * above one rounded card. Rows inside are split by a SettingsDivider, inset by the card's padding.
+ */
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View className="gap-2">
-      <Text accessibilityRole="header" className="px-1 text-xs font-semibold tracking-wide text-content-muted">
-        {title.toUpperCase()}
+    <View className="gap-3">
+      <Text accessibilityRole="header" className="px-0.5 text-sm font-semibold text-content-muted">
+        {title}
       </Text>
-      <View className="rounded-2xl border border-border bg-surface px-5">{children}</View>
+      <SettingsCard>{children}</SettingsCard>
     </View>
   );
+}
+
+/** The card a SettingsSection draws its rows in, also used on its own (the account card). */
+export function SettingsCard({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <View className={`rounded-[18px] border border-border bg-surface px-4 ${className}`}>{children}</View>;
 }
 
 export function SettingsDivider() {
@@ -67,12 +76,15 @@ export function SettingsLink({
   label,
   detail,
   value,
+  badge,
   href,
   danger = false,
 }: {
   label: string;
   detail?: string;
   value?: string;
+  /** A positive status shown as a green pill left of the chevron, such as "Enabled". */
+  badge?: string;
   href: Href;
   /** Shows the label in the danger colour, for a destructive setting such as deleting the account. */
   danger?: boolean;
@@ -80,16 +92,21 @@ export function SettingsLink({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={[label, badge ?? value].filter(Boolean).join(', ')}
       onPress={() => router.push(href)}
-      className="min-h-14 flex-row items-center justify-between gap-4 py-3 active:opacity-60">
+      className="min-h-[53px] flex-row items-center justify-between gap-4 py-3 active:opacity-60">
       <View className="flex-1 gap-0.5">
-        <Text className={`text-sm font-medium ${danger ? 'text-danger' : 'text-content'}`}>{label}</Text>
+        <Text className={`text-base font-medium ${danger ? 'text-danger' : 'text-content'}`}>{label}</Text>
         {detail ? <Text className="text-sm text-content-muted">{detail}</Text> : null}
       </View>
-      {value ? <Text className="text-sm font-medium text-content">{value}</Text> : null}
-      <View className="size-6 items-center justify-center">
-        <Icon icon={ICONS.chevronRight} size={18} tone="muted" />
+      <View className="flex-row items-center gap-3">
+        {badge ? (
+          <View className="h-6 justify-center rounded-full bg-success-surface px-2.5">
+            <Text className="text-sm font-medium text-success">{badge}</Text>
+          </View>
+        ) : null}
+        {value ? <Text className="text-sm text-content-muted">{value}</Text> : null}
+        <Icon icon={ICONS.chevronRight} size={16} tone="muted" />
       </View>
     </Pressable>
   );
@@ -98,40 +115,34 @@ export function SettingsLink({
 /** A read-only fact, such as the app version: laid out like a SettingsLink, without the chevron. */
 export function SettingsInfo({ label, value }: { label: string; value: string }) {
   return (
-    <View className="min-h-14 flex-row items-center justify-between gap-4 py-3">
-      <Text className="flex-1 text-sm font-medium text-content">{label}</Text>
-      <Text selectable className="text-sm tabular-nums text-content-muted">
+    <View className="min-h-[53px] flex-row items-center justify-between gap-4 py-3">
+      <Text className="flex-1 text-base font-medium text-content">{label}</Text>
+      <Text selectable className="text-sm text-content-muted">
         {value}
       </Text>
     </View>
   );
 }
 
-/** A setting switched on or off in place. `status` sits on the same line, just left of the switch. */
+/** A setting switched on or off in place. `detail` sits under the label. */
 export function SettingsSwitch({
   label,
-  status,
+  detail,
   value,
   onValueChange,
 }: {
   label: string;
-  status?: string;
+  detail?: string;
   value: boolean;
   onValueChange: (next: boolean) => void;
 }) {
-  // Off track uses the muted text colour: the border and surface are too close to the card in dark mode.
-  const [muted, primary, page] = useCSSVariable(['--color-content-muted', '--color-primary', '--color-page']);
   return (
-    <View className="min-h-14 flex-row items-center justify-between gap-4 py-3">
-      <Text className="flex-1 text-sm font-medium text-content">{label}</Text>
-      {status ? <Text className="text-sm font-medium text-content">{status}</Text> : null}
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: typeof muted === 'string' ? muted : '#64748b', true: typeof primary === 'string' ? primary : '#0ea5e9' }}
-        thumbColor={typeof page === 'string' ? page : '#f8fafc'}
-      />
+    <View className="min-h-[66px] flex-row items-center justify-between gap-4 py-3">
+      <View className="flex-1 gap-0.5">
+        <Text className="text-base font-medium text-content">{label}</Text>
+        {detail ? <Text className="text-sm text-content-muted">{detail}</Text> : null}
+      </View>
+      <Toggle label={label} hint={detail} value={value} onValueChange={onValueChange} />
     </View>
   );
 }

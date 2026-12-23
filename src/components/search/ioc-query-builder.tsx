@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { Platform, Pressable, View, type KeyboardTypeOptions } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { copy } from '@/components/report/report-parts';
+import { Chevron } from '@/components/ui/chevron';
 import { FieldError, fieldBoxClassName } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
+import { Text, TextInput } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { DROPDOWN_IN } from '@/constants/motion';
 import {
@@ -118,9 +120,7 @@ function Row({
           <Text numberOfLines={1} className="flex-1 text-sm font-medium text-content">
             {fieldLabel(row.field)}
           </Text>
-          <View style={picking ? { transform: [{ rotate: '180deg' }] } : undefined}>
-            <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
-          </View>
+          <Chevron open={picking} />
         </Pressable>
         <View className={`flex-1 ${fieldBoxClassName({ focused, error })}`}>
           <TextInput

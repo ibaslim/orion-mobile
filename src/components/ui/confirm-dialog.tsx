@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useCSSVariable } from 'uniwind';
 
+import { Text } from '@/components/ui/text';
 import { ToastHost } from '@/components/ui/toast-host';
+import { usePanelMotion, usePresence } from '@/hooks/use-panel-motion';
+
+const OPEN_MS = 220;
+const CLOSE_MS = 140;
 
 export type ConfirmDialogProps = {
   visible: boolean;
@@ -30,16 +36,39 @@ export type ConfirmDialogProps = {
  *
  * Adapted from the guardgo mobile app's ConfirmDialog.
  */
-export function ConfirmDialog({
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  const [present, takeDown] = usePresence(props.visible);
+  // Callers often clear what they were asking about as they close: keep the words until it has faded.
+  const { title, message, confirmLabel, cancelLabel, tone } = props;
+  const [words, setWords] = useState({ title, message, confirmLabel, cancelLabel, tone });
+  if (
+    props.visible &&
+    (words.title !== title ||
+      words.message !== message ||
+      words.confirmLabel !== confirmLabel ||
+      words.cancelLabel !== cancelLabel ||
+      words.tone !== tone)
+  ) {
+    setWords({ title, message, confirmLabel, cancelLabel, tone });
+  }
+  if (!present) return null;
+  return <Dialog {...props} {...words} onClosed={takeDown} />;
+}
+
+function Dialog({
   visible,
   onClose,
+  onClosed,
   title,
   message,
   confirmLabel,
   cancelLabel = 'Cancel',
   tone = 'primary',
   onConfirm,
-}: ConfirmDialogProps) {
+}: ConfirmDialogProps & { onClosed: () => void }) {
+  const { away, measure } = usePanelMotion({ visible, onClosed, openMs: OPEN_MS, closeMs: CLOSE_MS });
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
+  const cardStyle = useAnimatedStyle(() => ({ opacity: 1 - away.get(), transform: [{ scale: 1 - away.get() * 0.06 }] }));
   const [busy, setBusy] = useState(false);
   const danger = tone === 'danger';
   const spinner = useCSSVariable(danger ? '--color-danger' : '--color-primary');
@@ -60,21 +89,22 @@ export function ConfirmDialog({
 
   return (
     <Modal
-      visible={visible}
+      visible
       transparent
-      animationType="fade"
+      animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={close}>
       <View className="flex-1 items-center justify-center px-6">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={close}
-          className="absolute inset-0 bg-overlay"
-        />
+        <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} className="flex-1 bg-overlay" />
+        </Animated.View>
 
-        <View accessibilityViewIsModal className="w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-surface">
+        <Animated.View
+          accessibilityViewIsModal
+          onLayout={(event) => measure(event.nativeEvent.layout.height)}
+          style={cardStyle}
+          className="w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-surface">
           <View className="gap-2 p-6">
             <Text accessibilityRole="header" className="text-lg font-semibold text-content">
               {title}
@@ -112,7 +142,7 @@ export function ConfirmDialog({
               )}
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
 
         {/* A modal covers the app-level toast, so the dialog shows its own. */}
         <ToastHost />

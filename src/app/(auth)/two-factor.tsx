@@ -33,9 +33,9 @@ export default function TwoFactorScreen() {
       throw error;
     }
     clearPendingTwoFactor();
-    if (result.status === 'authenticated') {
-      router.replace('/');
-    } else if (result.status === 'password_reset_required') {
+    // Signed in: the root layout's guard opens Home.
+    if (result.status === 'authenticated') return;
+    if (result.status === 'password_reset_required') {
       setPendingResetToken(result.resetToken);
       router.replace('/update-password');
     } else {
@@ -52,12 +52,12 @@ export default function TwoFactorScreen() {
 
   return (
     <AuthScreen
-      title="Two-factor verification"
+      title="Two-Factor Verification"
       description="Enter the 6-digit code from your authenticator app."
       step="Step 2 of 2"
       onBack={leave}>
 
-      <FormOtpField control={form.control} name="code"  length={6} />
+      <FormOtpField control={form.control} name="code" length={6} />
 
       <Button
         label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Verify'}

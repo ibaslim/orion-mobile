@@ -10,7 +10,7 @@ import { moduleAccess } from '@/utils/access';
 
 /**
  * Around every module's screen: the menu doesn't open a locked module, but a link can. A locked one
- * keeps its header and menu and says why; its screen is never drawn, so it asks the server nothing.
+ * keeps its header and says why; its screen is never drawn, so it asks the server nothing.
  */
 export function ModuleGate({ module, children }: { module: IntelligenceModule; children: ReactNode }) {
   const insets = useSafeAreaInsets();

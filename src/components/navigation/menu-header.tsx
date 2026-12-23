@@ -1,27 +1,33 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
+import { useLowerCurtain } from '@/hooks/use-lower-curtain';
 import { useAccessPreview } from '@/lib/access-preview';
-import { setPendingSearchMode } from '@/lib/pending-search-mode';
+import type { AppIcon } from '@/types/ui';
 
-/** The menu button and the screen's name, on Home and the modules. */
-export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => void }) {
+type HeaderProps = {
+  title: string;
+  /** The round button before the title. */
+  button: { icon: AppIcon; label: string; hint?: string; onPress: () => void };
+};
+
+function Header({ title, button }: HeaderProps) {
+  useLowerCurtain();
   // Development builds only: a reminder that the menus and locks are another user type's.
   const preview = useAccessPreview();
   return (
     <View className="flex-row items-center gap-2 px-3 py-2">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Menu"
-        accessibilityHint="Choose the search or open a module"
+        accessibilityLabel={button.label}
+        accessibilityHint={button.hint}
         hitSlop={8}
-        onPress={onMenu}
+        onPress={button.onPress}
         className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
-        <Icon icon={ICONS.menu} size={22} />
+        <Icon icon={button.icon} size={22} />
       </Pressable>
       <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-lg font-semibold text-content">
         {title}
@@ -42,23 +48,26 @@ export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => voi
   );
 }
 
-/**
- * A module's header with the same menu as Home. Picking a search there goes back to Home in that mode.
- * No drag from the left edge here: that is the phone's own swipe back to Home.
- */
-export function ModuleHeader({ title }: { title: string }) {
-  const [open, setOpen] = useState(false);
+/** Home's header: the menu button and the name of the open search. */
+export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => void }) {
   return (
-    <>
-      <MenuHeader title={title} onMenu={() => setOpen(true)} />
-      <HomeDrawer
-        visible={open}
-        onClose={() => setOpen(false)}
-        onSelectMode={(mode) => {
-          setPendingSearchMode(mode);
-          router.dismissTo('/home');
-        }}
-      />
-    </>
+    <Header
+      title={title}
+      button={{ icon: ICONS.menu, label: 'Menu', hint: 'Choose the search or open a module', onPress: onMenu }}
+    />
+  );
+}
+
+/** A module's header: a back button to Home, where the menu is, and the module's name. */
+export function ModuleHeader({ title }: { title: string }) {
+  return (
+    <Header
+      title={title}
+      button={{
+        icon: ICONS.back,
+        label: 'Back',
+        onPress: () => (router.canGoBack() ? router.back() : router.replace('/home')),
+      }}
+    />
   );
 }

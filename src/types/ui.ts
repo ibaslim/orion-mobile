@@ -1,8 +1,7 @@
-import type { AndroidSymbol } from 'expo-symbols';
-import type { SFSymbol } from 'sf-symbols-typescript';
+import type { LucideIcon } from 'lucide-react-native';
 
-/** An icon as an SF Symbol (iOS) and a Material Symbol (Android, web). */
-export type SymbolIcon = { sf: SFSymbol; md: AndroidSymbol };
+/** A Lucide icon, e.g. ICONS.mail. Draw it with <Icon>, which gives it a theme colour. */
+export type AppIcon = LucideIcon;
 
 /** Label, hint and error shown around every form field. */
 export type FieldMeta = {

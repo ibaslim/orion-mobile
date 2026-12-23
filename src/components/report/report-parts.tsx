@@ -1,16 +1,19 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
 import { AiSummaryCard } from '@/components/report/ai-summary-card';
 import { ExportSheet } from '@/components/report/export-sheet';
+import { Appear } from '@/components/ui/appear';
+import { Chevron } from '@/components/ui/chevron';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { Markdown } from '@/components/ui/markdown';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useAiSummary } from '@/hooks/use-ai-summary';
 import { toast } from '@/services/toast';
-import type { SymbolIcon } from '@/types/ui';
+import type { AppIcon } from '@/types/ui';
 import type { ReportList } from '@/utils/report';
 import type { ReportSource } from '@/utils/report-export';
 
@@ -91,7 +94,7 @@ export function Action({
   hint,
   onPress,
 }: {
-  icon: SymbolIcon;
+  icon: AppIcon;
   label: string;
   hint: string;
   onPress: () => void;
@@ -152,13 +155,13 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
         <View className="flex-1">
           <Heading title="Metadata" hint="Detected entities, extracted sections and structured attributes" />
         </View>
-        <View className="pt-0.5" style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>
-          <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
+        <View className="pt-0.5">
+          <Chevron open={open} />
         </View>
       </Pressable>
 
       {open ? (
-        <View className="gap-3">
+        <Appear from={-6} className="gap-3">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-1.5">
             {lists.map((item) => {
               const on = item.key === list.key;
@@ -173,7 +176,7 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
                   <Text className={`text-[13px] ${on ? 'font-medium text-content' : 'text-content-muted'}`}>
                     {item.label}
                   </Text>
-                  <Text className="text-xs tabular-nums text-content-muted">{item.values.length}</Text>
+                  <Text className="text-xs text-content-muted">{item.values.length}</Text>
                 </Pressable>
               );
             })}
@@ -227,7 +230,7 @@ export function Metadata({ lists }: { lists: ReportList[] }) {
               }}
             />
           ) : null}
-        </View>
+        </Appear>
       ) : null}
     </View>
   );
@@ -311,11 +314,13 @@ export function RawRecord({ json }: { json: string }) {
         <View className="flex-1">
           <Heading title="Raw record" hint="The report as the server sent it, in JSON" />
         </View>
-        <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>
-          <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
-        </View>
+        <Chevron open={open} />
       </Pressable>
-      {open ? <JsonView json={json} /> : null}
+      {open ? (
+        <Appear from={-6}>
+          <JsonView json={json} />
+        </Appear>
+      ) : null}
     </View>
   );
 }

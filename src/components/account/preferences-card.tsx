@@ -9,7 +9,7 @@ import { readSetting, writeSetting } from '@/lib/storage';
 function useThemeName(): string {
   const { theme, hasAdaptiveThemes } = useUniwind();
   if (hasAdaptiveThemes) return 'System';
-  return theme === 'dark' ? 'Dark' : 'Light';
+  return theme === 'dark' ? 'Dark Mode' : 'Light Mode';
 }
 
 /**
@@ -36,8 +36,8 @@ export function PreferencesCard() {
       <SettingsLink label="Theme" value={themeName} href="/preferences/theme" />
       <SettingsDivider />
       <SettingsSwitch
-        label="Profile visibility"
-        status={visible ? 'Public' : 'Private'}
+        label="Profile Visibility"
+        detail={visible ? 'Visible to other users' : 'Hidden from other users'}
         value={visible}
         onValueChange={changeVisibility}
       />

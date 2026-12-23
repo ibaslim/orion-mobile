@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import type { ToastVariant } from '@/types/ui';
 
 const textColors: Record<ToastVariant, string> = {

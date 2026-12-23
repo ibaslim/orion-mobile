@@ -36,7 +36,7 @@ export default function UpdatePasswordScreen() {
 
   return (
     <AuthScreen
-      title="Set a new password"
+      title="Set a New Password"
       description="At least 8 characters, with upper and lower case, a number and a symbol."
       onBack={goBackOrToLogin}>
 
@@ -61,7 +61,7 @@ export default function UpdatePasswordScreen() {
       />
 
       <Button
-        label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Save password'}
+        label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Save Password'}
         onPress={handleUpdate}
         loading={form.isSubmitting}
         disabled={form.rateLimited}

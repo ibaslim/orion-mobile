@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,7 +9,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { Chevron } from '@/components/ui/chevron';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { ThreatScansState } from '@/hooks/use-threat-scans';
 import type { DomainScanResult, LiveFinding, ScanKind } from '@/services/threat-scans';
@@ -185,9 +187,7 @@ export function ThreatScansPanel({ report }: { report: Report }) {
           onPress={() => setCollapsed((value) => !value)}
           className="flex-row items-center gap-1 rounded-lg py-1 pl-2 active:opacity-70">
           <Text className="text-xs font-medium text-content-muted">{collapsed ? 'Show details' : 'Hide details'}</Text>
-          <View style={collapsed ? undefined : { transform: [{ rotate: '180deg' }] }}>
-            <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
-          </View>
+          <Chevron open={!collapsed} />
         </Pressable>
       </View>
 

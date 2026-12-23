@@ -1,40 +1,78 @@
-import type { SymbolIcon } from '@/types/ui';
+import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import ArrowUp from 'lucide-react-native/icons/arrow-up';
+import Braces from 'lucide-react-native/icons/braces';
+import Building2 from 'lucide-react-native/icons/building-2';
+import Calendar from 'lucide-react-native/icons/calendar';
+import Check from 'lucide-react-native/icons/check';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CircleAlert from 'lucide-react-native/icons/circle-alert';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
+import CircleX from 'lucide-react-native/icons/circle-x';
+import Copy from 'lucide-react-native/icons/copy';
+import Download from 'lucide-react-native/icons/download';
+import ExternalLink from 'lucide-react-native/icons/external-link';
+import Eye from 'lucide-react-native/icons/eye';
+import EyeOff from 'lucide-react-native/icons/eye-off';
+import FileText from 'lucide-react-native/icons/file-text';
+import KeyRound from 'lucide-react-native/icons/key-round';
+import Link from 'lucide-react-native/icons/link';
+import Lock from 'lucide-react-native/icons/lock';
+import LogOut from 'lucide-react-native/icons/log-out';
+import Mail from 'lucide-react-native/icons/mail';
+import MapPin from 'lucide-react-native/icons/map-pin';
+import Menu from 'lucide-react-native/icons/menu';
+import Plus from 'lucide-react-native/icons/plus';
+import Search from 'lucide-react-native/icons/search';
+import Share2 from 'lucide-react-native/icons/share-2';
+import ShieldCheck from 'lucide-react-native/icons/shield-check';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
+import Sparkles from 'lucide-react-native/icons/sparkles';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import UserRound from 'lucide-react-native/icons/user-round';
+import X from 'lucide-react-native/icons/x';
 
-/** Icons used by the shared UI components. */
+import type { AppIcon } from '@/types/ui';
+
+/**
+ * Icons used by the shared UI components, from Lucide (lucide.dev), as in the Figma design. Import
+ * each from its own file, never from 'lucide-react-native' itself: that would bundle every icon.
+ */
 export const ICONS = {
-  user: { sf: 'person', md: 'person' },
-  lock: { sf: 'lock', md: 'lock' },
-  mail: { sf: 'envelope', md: 'mail' },
-  key: { sf: 'key', md: 'key' },
-  shield: { sf: 'checkmark.shield', md: 'verified_user' },
-  eye: { sf: 'eye', md: 'visibility' },
-  eyeOff: { sf: 'eye.slash', md: 'visibility_off' },
-  search: { sf: 'magnifyingglass', md: 'search' },
-  clear: { sf: 'xmark.circle.fill', md: 'cancel' },
-  close: { sf: 'xmark', md: 'close' },
-  filter: { sf: 'slider.horizontal.3', md: 'tune' },
-  menu: { sf: 'line.3.horizontal', md: 'menu' },
-  locked: { sf: 'lock.fill', md: 'lock' },
-  error: { sf: 'exclamationmark.circle', md: 'error' },
-  back: { sf: 'chevron.left', md: 'arrow_back' },
-  chevronLeft: { sf: 'chevron.left', md: 'chevron_left' },
-  chevronRight: { sf: 'chevron.right', md: 'chevron_right' },
-  calendar: { sf: 'calendar', md: 'calendar_month' },
-  arrowUp: { sf: 'arrow.up', md: 'arrow_upward' },
-  check: { sf: 'checkmark.circle', md: 'check_circle' },
-  tick: { sf: 'checkmark', md: 'check' },
-  copy: { sf: 'doc.on.doc', md: 'content_copy' },
-  link: { sf: 'link', md: 'link' },
-  share: { sf: 'square.and.arrow.up', md: 'share' },
-  download: { sf: 'square.and.arrow.down', md: 'download' },
-  ai: { sf: 'sparkles', md: 'auto_awesome' },
-  openExternal: { sf: 'arrow.up.right.square', md: 'open_in_new' },
-  code: { sf: 'curlybraces', md: 'data_object' },
-  file: { sf: 'doc', md: 'description' },
-  company: { sf: 'building.2', md: 'business' },
-  location: { sf: 'mappin.and.ellipse', md: 'location_on' },
-  trash: { sf: 'trash', md: 'delete' },
-  add: { sf: 'plus', md: 'add' },
-  chevronDown: { sf: 'chevron.down', md: 'expand_more' },
-  signOut: { sf: 'rectangle.portrait.and.arrow.right', md: 'logout' },
-} as const satisfies Record<string, SymbolIcon>;
+  user: UserRound,
+  lock: Lock,
+  mail: Mail,
+  key: KeyRound,
+  shield: ShieldCheck,
+  eye: Eye,
+  eyeOff: EyeOff,
+  search: Search,
+  clear: CircleX,
+  close: X,
+  filter: SlidersHorizontal,
+  menu: Menu,
+  locked: Lock,
+  error: CircleAlert,
+  back: ArrowLeft,
+  chevronLeft: ChevronLeft,
+  chevronRight: ChevronRight,
+  calendar: Calendar,
+  arrowUp: ArrowUp,
+  check: CircleCheck,
+  tick: Check,
+  copy: Copy,
+  link: Link,
+  share: Share2,
+  download: Download,
+  ai: Sparkles,
+  openExternal: ExternalLink,
+  code: Braces,
+  file: FileText,
+  company: Building2,
+  location: MapPin,
+  trash: Trash2,
+  add: Plus,
+  chevronDown: ChevronDown,
+  signOut: LogOut,
+} as const satisfies Record<string, AppIcon>;

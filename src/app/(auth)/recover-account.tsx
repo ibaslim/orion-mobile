@@ -22,7 +22,7 @@ export default function RecoverAccountScreen() {
 
   return (
     <AuthScreen
-      title="Recover your account"
+      title="Recover Your Account"
       description="Enter the recovery key you saved when you set up two-factor authentication."
       onBack={goBackOrToLogin}>
 
@@ -39,7 +39,7 @@ export default function RecoverAccountScreen() {
       />
 
       <Button
-        label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Recover account'}
+        label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Recover Account'}
         onPress={handleRecover}
         loading={form.isSubmitting}
         disabled={form.rateLimited}

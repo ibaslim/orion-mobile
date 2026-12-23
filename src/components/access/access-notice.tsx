@@ -1,7 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LICENSE_LABELS } from '@/components/account/account-card';
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useAccessUser } from '@/hooks/use-access';
 import { isMaintainer, type AccessDecision } from '@/utils/access';

@@ -1,8 +1,10 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
+import { Appear } from '@/components/ui/appear';
 import { Icon } from '@/components/ui/icon';
 import { Markdown } from '@/components/ui/markdown';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { AiSummaryState } from '@/hooks/use-ai-summary';
 
@@ -20,7 +22,7 @@ export function AiSummaryCard({ state, onRetry, onCopy }: AiSummaryCardProps) {
   const spinner = useCSSVariable('--color-content-muted');
   if (state.status === 'idle') return null;
   return (
-    <View accessibilityLiveRegion="polite" className="gap-3 rounded-2xl border border-border bg-surface p-4">
+    <Appear accessibilityLiveRegion="polite" className="gap-3 rounded-2xl border border-border bg-surface p-4">
       <View className="flex-row items-center gap-2">
         <Icon icon={ICONS.ai} size={18} tone="muted" />
         <Text accessibilityRole="header" className="flex-1 text-[15px] font-semibold text-content">
@@ -44,14 +46,14 @@ export function AiSummaryCard({ state, onRetry, onCopy }: AiSummaryCardProps) {
         </View>
       ) : null}
       {state.status === 'done' ? (
-        <>
+        <Appear className="gap-3">
           <Markdown
             source={state.text}
             onLink={(url) => onCopy(url, 'Link')}
             onCopyCode={(code) => onCopy(code, 'Code')}
           />
           <Text className="text-xs text-content-muted">Written by AI. Check it against the report.</Text>
-        </>
+        </Appear>
       ) : null}
       {state.status === 'failed' ? (
         <View className="items-start gap-3">
@@ -64,6 +66,6 @@ export function AiSummaryCard({ state, onRetry, onCopy }: AiSummaryCardProps) {
           </Pressable>
         </View>
       ) : null}
-    </View>
+    </Appear>
   );
 }

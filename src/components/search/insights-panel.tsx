@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
+import { Pulse } from '@/components/ui/pulse';
+import { Text } from '@/components/ui/text';
 import { INSIGHT_SECTIONS, type InsightSection } from '@/constants/insights';
 import type { InsightsState } from '@/hooks/use-insights';
 import type { InsightMetric, Insights } from '@/types/insights';
 
 /** The change columns, the same width in every row and section so the figures line up down the page. */
-const CHANGE_COLUMN = 'w-[52px] text-right text-xs tabular-nums text-content-muted';
+const CHANGE_COLUMN = 'w-[52px] text-right text-xs text-content-muted';
 /** Large system text still grows, but not so far that the number columns run into each other. */
 const MAX_SCALE = 1.2;
 
@@ -49,9 +52,9 @@ function CountRow({ label, metric, share }: { label: string; metric: InsightMetr
       <View className="flex-row items-center gap-1">
         <View className="flex-1 gap-0.5">
           <Text className="text-sm text-content">{label}</Text>
-          {percent ? <Text className="text-xs tabular-nums text-content-muted">{percent}</Text> : null}
+          {percent ? <Text className="text-xs text-content-muted">{percent}</Text> : null}
         </View>
-        <Text maxFontSizeMultiplier={MAX_SCALE} className="text-sm font-medium tabular-nums text-content">
+        <Text maxFontSizeMultiplier={MAX_SCALE} className="text-sm font-medium text-content">
           {formatValue(metric.value)}
         </Text>
         <Changes metric={metric} />
@@ -69,7 +72,7 @@ function Fact({ label, metric }: { label: string; metric: InsightMetric }) {
   return (
     <View accessible accessibilityLabel={`${label}, ${formatValue(metric.value)}`} className="w-1/2 gap-0.5 pr-3">
       <Text className="text-xs text-content-muted">{label}</Text>
-      <Text className="text-sm font-medium tabular-nums text-content">{formatValue(metric.value)}</Text>
+      <Text className="text-sm font-medium text-content">{formatValue(metric.value)}</Text>
     </View>
   );
 }
@@ -107,7 +110,7 @@ function Section({ section, metrics }: { section: InsightSection; metrics: Insig
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
-              className="text-[28px] font-semibold leading-9 tabular-nums text-content">
+              className="text-[28px] font-semibold leading-9 text-content">
               {formatValue(documents.value)}
             </Text>
             <Text className="text-xs text-content-muted">Documents</Text>
@@ -139,7 +142,7 @@ function Section({ section, metrics }: { section: InsightSection; metrics: Insig
 
 function Placeholder() {
   return (
-    <View accessible accessibilityLabel="Loading insights" className="gap-4">
+    <Pulse accessible accessibilityLabel="Loading insights" className="gap-4">
       <View className="h-4 w-24 rounded bg-surface-muted" />
       <View className="h-8 w-44 rounded bg-surface-muted" />
       {[0, 1, 2, 3, 4].map((row) => (
@@ -151,19 +154,19 @@ function Placeholder() {
           <View className="h-1.5 rounded-full bg-surface-muted" />
         </View>
       ))}
-    </View>
+    </Pulse>
   );
 }
 
 function Message({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <View className="gap-4 rounded-2xl border border-border bg-surface p-5">
+    <Appear className="gap-4 rounded-2xl border border-border bg-surface p-5">
       <View className="gap-1">
         <Text className="text-base font-semibold text-content">{title}</Text>
         <Text className="text-sm leading-5 text-content-muted">{text}</Text>
       </View>
       {children}
-    </View>
+    </Appear>
   );
 }
 
@@ -185,10 +188,10 @@ export function InsightsPanel({ state, onRetry }: { state: InsightsState; onRetr
     return <Message title="No insights yet" text="The server has no figures to show. You can still search." />;
   }
   return (
-    <View className="gap-8">
+    <Appear className="gap-8">
       {INSIGHT_SECTIONS.map((section) => (
         <Section key={section.group} section={section} metrics={state.insights[section.group]} />
       ))}
-    </View>
+    </Appear>
   );
 }

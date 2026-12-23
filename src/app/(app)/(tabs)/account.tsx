@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { View } from 'react-native';
 
 import { AccountCard } from '@/components/account/account-card';
 import { PreferencesCard } from '@/components/account/preferences-card';
@@ -8,6 +8,7 @@ import { SettingsDivider, SettingsInfo, SettingsLink, SettingsSection } from '@/
 import { PlaceholderTab } from '@/components/navigation/placeholder-tab';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { COPYRIGHT_LINE, LEGAL_ROUTES } from '@/content/legal';
 import { useSession } from '@/hooks/use-session';
@@ -24,33 +25,35 @@ export default function AccountTab() {
   const preview = useAccessPreview();
 
   return (
-    <PlaceholderTab>
+    <PlaceholderTab title="Account">
       {session ? <AccountCard session={session} /> : null}
 
-      <SecurityCard session={session} />
+      <View className="gap-7 pt-2">
+        <SecurityCard session={session} />
 
-      <PreferencesCard />
+        <PreferencesCard />
 
-      {/* Development builds only: see the app as another user type would. */}
-      {__DEV__ ? (
-        <SettingsSection title="Development">
-          <SettingsLink
-            label="Preview access as"
-            value={preview ? preview.label : 'Your account'}
-            href="/preferences/access-preview"
-          />
+        {/* Development builds only: see the app as another user type would. */}
+        {__DEV__ ? (
+          <SettingsSection title="Development">
+            <SettingsLink
+              label="Preview access as"
+              value={preview ? preview.label : 'Your account'}
+              href="/preferences/access-preview"
+            />
+          </SettingsSection>
+        ) : null}
+
+        <SettingsSection title="About">
+          <SettingsInfo label="App Version" value={APP_VERSION} />
+          <SettingsDivider />
+          <SettingsLink label="Terms of Service" href={LEGAL_ROUTES.terms} />
+          <SettingsDivider />
+          <SettingsLink label="Privacy Policy" href={LEGAL_ROUTES.privacy} />
         </SettingsSection>
-      ) : null}
+      </View>
 
-      <SettingsSection title="About">
-        <SettingsInfo label="Version" value={APP_VERSION} />
-        <SettingsDivider />
-        <SettingsLink label="Terms of Service" href={LEGAL_ROUTES.terms} />
-        <SettingsDivider />
-        <SettingsLink label="Privacy Policy" href={LEGAL_ROUTES.privacy} />
-      </SettingsSection>
-
-      {/* Full width, like the cards above. Asks first; signing out clears the session and the root
+      {/* Full width, like the lists above. Asks first; signing out clears the session and the root
           layout then shows sign-in. */}
       <Button label="Sign out" icon={ICONS.signOut} variant="danger" onPress={() => setConfirmingSignOut(true)} />
 
@@ -61,7 +64,8 @@ export default function AccountTab() {
         title="Sign out?"
         message="You’ll need your password to sign in again."
         confirmLabel="Sign out"
-        onConfirm={logout}
+        // Not awaited: the dialog goes as the curtain closes.
+        onConfirm={() => void logout()}
       />
 
       <Text className="text-center text-xs text-content-muted">{COPYRIGHT_LINE}</Text>

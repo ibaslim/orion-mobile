@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FlatList, Keyboard, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Keyboard, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,13 +7,15 @@ import { ModuleHeader } from '@/components/navigation/menu-header';
 import { FilterChips } from '@/components/search/active-filters';
 import { FilterButton } from '@/components/search/filter-button';
 import { ModuleFilterSheet } from '@/components/module/module-filter-sheet';
-import { ResultCard, ResultCardPlaceholder } from '@/components/search/result-card';
+import { ResultCardPlaceholder, ResultRow } from '@/components/search/result-card';
 import { ScrollTopButton } from '@/components/search/scroll-top-button';
 import { SearchBar } from '@/components/search/search-bar';
 import { LoadMoreFooter, SectionHeading } from '@/components/search/search-results';
 import { SuggestionList } from '@/components/search/suggestion-list';
+import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
+import { Text } from '@/components/ui/text';
 import type { ModuleFilters } from '@/constants/module-filters';
 import { moduleAt, type ReportModule } from '@/constants/report-modules';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
@@ -101,17 +103,17 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
       ) : null}
 
       {error ? (
-        <View className="gap-4 rounded-2xl border border-border bg-surface p-5">
+        <Appear className="gap-4 rounded-2xl border border-border bg-surface p-5">
           <View className="gap-1">
             <Text className="text-base font-semibold text-content">Couldn’t load {current.noun}</Text>
             <Text className="text-sm leading-5 text-content-muted">{getErrorMessage(error)}</Text>
           </View>
           <Button label="Try again" variant="secondary" onPress={() => search(query, filters, { fresh: true })} />
-        </View>
+        </Appear>
       ) : null}
 
       {data && !section ? (
-        <View className="gap-1 px-1 pt-4">
+        <Appear className="gap-1 px-1 pt-4">
           <Text className="text-base font-semibold text-content">
             No {current.noun}
             {query ? ` for “${query}”` : ''}
@@ -124,10 +126,14 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
                 ? 'Try a different spelling or fewer words.'
                 : 'Pull down to check again.'}
           </Text>
-        </View>
+        </Appear>
       ) : null}
 
-      {section ? <SectionHeading section={section} /> : null}
+      {section ? (
+        <Appear>
+          <SectionHeading section={section} />
+        </Appear>
+      ) : null}
     </View>
   );
 
@@ -138,7 +144,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
         ref={list}
         data={data?.results ?? []}
         keyExtractor={keyOf}
-        renderItem={({ item }) => <ResultCard result={item} />}
+        renderItem={({ item, index }) => <ResultRow index={index} result={item} />}
         ItemSeparatorComponent={RowGap}
         ListHeaderComponent={header}
         ListFooterComponent={

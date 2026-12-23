@@ -6,6 +6,7 @@
  * which is what a native client needs.
  */
 import { ENDPOINTS } from '@/constants/endpoints';
+import { raiseCurtain } from '@/lib/curtain';
 import { api, ApiError, getErrorMessage } from '@/services/api';
 import {
   clearSession,
@@ -133,9 +134,10 @@ export async function loginDemo(): Promise<LoginResult> {
   return acceptGrant(parseTokenResponse(body, 'POST', ENDPOINTS.auth.demo));
 }
 
-/** Signs out locally at once, then tells the server. */
+/** Signs out locally at once (behind the curtain), then tells the server. */
 export async function logout(): Promise<void> {
   const token = getAccessToken();
+  await raiseCurtain();
   await clearSession('logout');
   if (token) await revokeToken(token);
 }

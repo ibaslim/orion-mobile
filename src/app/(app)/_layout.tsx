@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
+import { SystemBarStrip } from '@/components/navigation/system-bar-strip';
+import { useScreenAnimation } from '@/hooks/use-screen-animation';
 import { clearExports } from '@/services/report-export';
 
 /**
@@ -12,8 +13,7 @@ import { clearExports } from '@/services/report-export';
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
-  const insets = useSafeAreaInsets();
-
+  const screenAnimation = useScreenAnimation();
   // Exported reports can hold leaked data: none outlive the app's run or the session.
   useEffect(() => {
     clearExports();
@@ -21,11 +21,15 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <View className="flex-1">
-      <Stack screenOptions={{ headerShown: false }} />
-      {Platform.OS === 'android' && insets.bottom > 0 ? (
-        <View pointerEvents="none" className="absolute inset-x-0 bottom-0 bg-page" style={{ height: insets.bottom }} />
-      ) : null}
-    </View>
+    <Stack
+      screenOptions={{ headerShown: false, animation: screenAnimation }}
+      // The tabs draw their own strip, behind the tab bar.
+      screenLayout={({ children, route }) => (
+        <View className="flex-1">
+          {children}
+          {route.name === '(tabs)' ? null : <SystemBarStrip />}
+        </View>
+      )}
+    />
   );
 }

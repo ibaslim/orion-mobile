@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+
+import { Text } from '@/components/ui/text';
 
 const SLIDE_MS = 240;
 
@@ -35,6 +37,13 @@ export function Tabs<T extends string>({ options, value, onChange, scroll = fals
     x.set(withTiming(box.x, timing));
     width.set(withTiming(box.width, timing));
   }, [box, x, width]);
+
+  // A tab chosen near the edge scrolls towards the middle, so the ones after it can be reached.
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { width: screenWidth } = useWindowDimensions();
+  useEffect(() => {
+    if (scroll && box) strip.current?.scrollTo({ x: Math.max(box.x + box.width / 2 - screenWidth / 2, 0) });
+  }, [box, screenWidth, scroll]);
 
   const underline = useAnimatedStyle(() => ({ width: width.get(), transform: [{ translateX: x.get() }] }));
 
@@ -77,6 +86,7 @@ export function Tabs<T extends string>({ options, value, onChange, scroll = fals
   if (!scroll) return row;
   return (
     <ScrollView
+      ref={strip}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"

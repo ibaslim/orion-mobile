@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Sheet } from '@/components/ui/sheet';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { getErrorMessage } from '@/services/api';
 import { createExport, saveExport, shareExport, type ExportFile } from '@/services/report-export';

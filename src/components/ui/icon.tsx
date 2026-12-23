@@ -1,7 +1,6 @@
-import { SymbolView } from 'expo-symbols';
 import { useCSSVariable } from 'uniwind';
 
-import type { SymbolIcon } from '@/types/ui';
+import type { AppIcon } from '@/types/ui';
 
 const tones = {
   default: '--color-content',
@@ -18,19 +17,16 @@ const tones = {
 export type IconTone = keyof typeof tones;
 
 export type IconProps = {
-  icon: SymbolIcon;
+  icon: AppIcon;
   size?: number;
   tone?: IconTone;
 };
 
-/** SF Symbol on iOS, Material Symbol on Android and web, in a theme colour. */
-export function Icon({ icon, size = 22, tone = 'default' }: IconProps) {
+/** The design's line weight, on Lucide's 24-point canvas: it scales with the icon's size. */
+const STROKE_WIDTH = 1.8;
+
+/** A Lucide icon in a theme colour, the same on every platform. */
+export function Icon({ icon: Glyph, size = 22, tone = 'default' }: IconProps) {
   const color = useCSSVariable(tones[tone]);
-  return (
-    <SymbolView
-      name={{ ios: icon.sf, android: icon.md, web: icon.md }}
-      size={size}
-      tintColor={typeof color === 'string' ? color : undefined}
-    />
-  );
+  return <Glyph size={size} strokeWidth={STROKE_WIDTH} color={typeof color === 'string' ? color : undefined} />;
 }

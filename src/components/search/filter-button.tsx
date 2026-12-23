@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 
 /** Opens a search's filters, beside its search bar. A small count shows how many are set. */
@@ -17,7 +18,7 @@ export function FilterButton({ count, onPress }: { count: number; onPress: () =>
           pointerEvents="none"
           accessible={false}
           className="absolute -right-1.5 -top-1.5 min-w-5 items-center rounded-full bg-primary px-1">
-          <Text className="text-[11px] font-semibold leading-5 tabular-nums text-on-primary">{count}</Text>
+          <Text className="text-[11px] font-semibold leading-5 text-on-primary">{count}</Text>
         </View>
       ) : null}
     </Pressable>

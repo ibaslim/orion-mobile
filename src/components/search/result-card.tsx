@@ -1,13 +1,18 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
 import { router } from 'expo-router';
 
+import { Appear } from '@/components/ui/appear';
+import { Chevron } from '@/components/ui/chevron';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
-import type { SymbolIcon } from '@/types/ui';
+import { Pulse } from '@/components/ui/pulse';
+import { Text } from '@/components/ui/text';
+import type { AppIcon } from '@/types/ui';
 import { ICONS } from '@/constants/icons';
+import { STAGGER_MS } from '@/constants/motion';
 import { hasReport } from '@/services/report';
 import { toast } from '@/services/toast';
 import {
@@ -158,7 +163,7 @@ function CompromiseBody({ body, date }: { body: BodyOf<'compromise'>; date?: Dat
     <View className="gap-2">
       <View className="flex-row items-center justify-between gap-3">
         <Signal tone={body.malicious ? 'danger' : 'neutral'} label={`IOC Threat · ${body.threat ?? 'Unknown'}`} />
-        {date ? <Text className="text-[13px] tabular-nums text-content-muted">{formatDate(date)}</Text> : null}
+        {date ? <Text className="text-[13px] text-content-muted">{formatDate(date)}</Text> : null}
       </View>
       <View className="gap-0.5 border-t border-border pt-1.5">
         {body.fields.map((field) => (
@@ -291,7 +296,7 @@ function PostBody({ body, url }: { body: BodyOf<'post'>; url?: string }) {
 }
 
 /** Icons for a post's facts, so its footer reads as a row of stats rather than labels. */
-const POST_STAT_ICONS: Record<string, SymbolIcon> = {
+const POST_STAT_ICONS: Record<string, AppIcon> = {
   'Message Date': ICONS.calendar,
   Views: ICONS.eye,
 };
@@ -309,7 +314,7 @@ function PostStats({ meta, action }: { meta: Field[]; action?: ReactNode }) {
           accessibilityLabel={`${field.label}: ${field.value}`}
           className="flex-row items-center gap-1.5">
           {POST_STAT_ICONS[field.label] ? <Icon icon={POST_STAT_ICONS[field.label]} size={14} tone="muted" /> : null}
-          <Text className="text-[13px] tabular-nums text-content-muted">
+          <Text className="text-[13px] text-content-muted">
             {field.label === 'Message Date' && field.value === 'Not available' ? 'No date' : field.value}
           </Text>
         </View>
@@ -385,7 +390,7 @@ function ExploitBody({ body, date, url }: { body: BodyOf<'exploit'>; date?: Date
     <View className="gap-2.5">
       <View className="flex-row items-center gap-3">
         {body.risk && body.severity ? <Signal tone={SEVERITY_TONE[body.severity]} label={body.risk} /> : null}
-        <Text className="flex-1 text-[13px] tabular-nums text-content-muted">{date ? formatDate(date) : 'No date'}</Text>
+        <Text className="flex-1 text-[13px] text-content-muted">{date ? formatDate(date) : 'No date'}</Text>
         {url ? <CopyLinkButton url={url} /> : null}
       </View>
       <View className="gap-1">
@@ -430,7 +435,7 @@ function ExploitFacts({ body, action }: { body: BodyOf<'exploit'>; action?: Reac
   return (
     <FooterRow action={action}>
       <Text className="text-[13px] text-content-muted">
-        Evidence <Text className="tabular-nums text-content">{body.evidence}</Text>
+        Evidence <Text className="text-content">{body.evidence}</Text>
       </Text>
       <Text className="text-[13px] text-content-muted">
         PoC <Text className="text-content">{body.poc ? 'Yes' : 'No'}</Text>
@@ -543,16 +548,14 @@ function RecordDetails({
         onPress={() => setOpen((value) => !value)}
         className="-mx-2 flex-row items-center gap-2 rounded-lg px-2 py-1 active:bg-surface-muted">
         <Text className="text-[13px] font-medium text-content">Record details</Text>
-        <Text className="flex-1 text-[13px] tabular-nums text-content-muted">
+        <Text className="flex-1 text-[13px] text-content-muted">
           {fields > 0 ? `${fields} ${fields === 1 ? 'value' : 'values'}` : ''}
         </Text>
-        <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>
-          <Icon icon={ICONS.chevronDown} size={18} tone="muted" />
-        </View>
+        <Chevron open={open} />
       </Pressable>
 
       {open ? (
-        <View className="gap-4">
+        <Appear from={-6} className="gap-4">
           {group ? (
             <View className="gap-2">
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-1.5">
@@ -571,7 +574,7 @@ function RecordDetails({
                       <Text className={`text-[13px] ${on ? 'font-medium text-content' : 'text-content-muted'}`}>
                         {item.label}
                       </Text>
-                      <Text className="text-xs tabular-nums text-content-muted">{item.values.length}</Text>
+                      <Text className="text-xs text-content-muted">{item.values.length}</Text>
                     </Pressable>
                   );
                 })}
@@ -594,7 +597,7 @@ function RecordDetails({
             </View>
           ) : null}
           {children}
-        </View>
+        </Appear>
       ) : null}
     </View>
   );
@@ -688,10 +691,10 @@ function CredentialBody({
           className={`shrink font-mono text-[15px] font-medium ${isMatch(headline, terms) ? MATCH_TEXT : 'text-content'}`}>
           {headline}
         </Text>
-        {more > 0 ? <Text className="text-[13px] tabular-nums text-content-muted">+{more} more</Text> : null}
+        {more > 0 ? <Text className="text-[13px] text-content-muted">+{more} more</Text> : null}
         <Text
           accessibilityLabel={`Confidence ${score} percent`}
-          className="ml-auto text-xs tabular-nums text-content-muted">
+          className="ml-auto text-xs text-content-muted">
           Confidence {score}%
         </Text>
       </View>
@@ -785,7 +788,7 @@ function Footer({ result, action }: { result: SearchResult; action?: ReactNode }
           {field.label === 'Network' && result.darknet ? (
             <View accessible={false} className="size-1.5 rounded-full bg-toast-warning" />
           ) : null}
-          <Text className="text-[13px] tabular-nums text-content">{field.value}</Text>
+          <Text className="text-[13px] text-content">{field.value}</Text>
         </View>
       ))}
     </FooterRow>
@@ -854,7 +857,7 @@ export function ResultCard({
             {result.tags.slice(0, 4).map((tag) => (
               <Pill key={tag} label={tag} />
             ))}
-            {topDate ? <Text className="text-xs tabular-nums text-content-muted">{topDate}</Text> : null}
+            {topDate ? <Text className="text-xs text-content-muted">{topDate}</Text> : null}
           </View>
           {url && body.kind !== 'post' ? (
             <CopyLinkButton url={url} />
@@ -904,19 +907,36 @@ export function ResultCard({
   return <View className="gap-3 rounded-2xl border border-border bg-surface p-4">{content}</View>;
 }
 
+/** Cards that fade in as a list first shows; the rest are drawn off screen, before they are scrolled to. */
+const APPEARING_ROWS = 6;
+
+/** A card as a row of a results list: the first few come in one after the other. */
+export function ResultRow({ index, ...props }: { index: number; result: SearchResult; terms?: readonly string[] }) {
+  // Decided once: the row's place changes as cards are added above it, and that must not rebuild it.
+  const [delay] = useState(index < APPEARING_ROWS ? index * STAGGER_MS : null);
+  if (delay === null) return <ResultCard {...props} />;
+  return (
+    <Appear delay={delay}>
+      <ResultCard {...props} />
+    </Appear>
+  );
+}
+
 /** A grey card the shape of a result, shown while results load. */
 export function ResultCardPlaceholder() {
   return (
-    <View accessible={false} className="gap-3 rounded-2xl border border-border bg-surface p-4">
-      <View className="flex-row gap-2">
-        <View className="h-6 w-20 rounded-full bg-surface-muted" />
-        <View className="h-6 w-14 rounded-full bg-surface-muted" />
-      </View>
-      <View className="gap-2">
-        <View className="h-4 w-4/5 rounded bg-surface-muted" />
-        <View className="h-3 w-full rounded bg-surface-muted" />
-        <View className="h-3 w-3/4 rounded bg-surface-muted" />
-      </View>
+    <View accessible={false} className="rounded-2xl border border-border bg-surface p-4">
+      <Pulse className="gap-3">
+        <View className="flex-row gap-2">
+          <View className="h-6 w-20 rounded-full bg-surface-muted" />
+          <View className="h-6 w-14 rounded-full bg-surface-muted" />
+        </View>
+        <View className="gap-2">
+          <View className="h-4 w-4/5 rounded bg-surface-muted" />
+          <View className="h-3 w-full rounded bg-surface-muted" />
+          <View className="h-3 w-3/4 rounded bg-surface-muted" />
+        </View>
+      </Pulse>
     </View>
   );
 }

@@ -27,11 +27,11 @@ export default function ForgotPasswordScreen() {
   if (requestedFor) {
     return (
       <AuthScreen
-        title="Check your email"
+        title="Check Your Email"
         description="If an account matches that address, a reset link is on its way."
         onBack={goBackOrToLogin}>
         <View className="gap-2">
-          <Button label="Back to sign in" onPress={() => router.replace('/login')} />
+          <Button label="Back to Sign In" onPress={() => router.replace('/login')} />
           <Button label="Use a recovery key instead" variant="link" onPress={() => router.replace('/recover-account')} />
         </View>
       </AuthScreen>
@@ -40,7 +40,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthScreen
-      title="Forgot password"
+      title="Forgot Password"
       description="Enter your company email and we'll send a link to reset your password."
       onBack={goBackOrToLogin}>
 
@@ -61,7 +61,7 @@ export default function ForgotPasswordScreen() {
 
       <View className="gap-1">
         <Button
-          label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Send reset link'}
+          label={form.rateLimited ? `Try again in ${form.retryIn}s` : 'Send Reset Link'}
           onPress={handleSend}
           loading={form.isSubmitting}
           disabled={form.rateLimited}

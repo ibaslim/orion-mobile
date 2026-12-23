@@ -1,12 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AccessNotice } from '@/components/access/access-notice';
 import { SubScreen } from '@/components/navigation/sub-screen';
 import { ChatReportView } from '@/components/report/chat-report-view';
 import { GeneralReportView } from '@/components/report/general-report-view';
+import { Appear } from '@/components/ui/appear';
+import { Pulse } from '@/components/ui/pulse';
+import { Text } from '@/components/ui/text';
 import { useAccessUser } from '@/hooks/use-access';
+import { useTransitionDone } from '@/hooks/use-transition-done';
 import { getErrorMessage, isApiError } from '@/services/api';
 import { getReport, hasReport, REPORT_LAYOUTS } from '@/services/report';
 import { subscriptionAccess } from '@/utils/access';
@@ -25,7 +29,7 @@ type State =
 /** Grey blocks the shape of a report, while it loads. */
 function ReportPlaceholder() {
   return (
-    <View accessible accessibilityLabel="Loading the report" className="gap-8">
+    <Pulse accessible accessibilityLabel="Loading the report" className="gap-8">
       <View className="gap-3">
         <View className="flex-row gap-1.5">
           <View className="h-6 w-16 rounded-full bg-surface-muted" />
@@ -46,7 +50,7 @@ function ReportPlaceholder() {
         <View className="h-4 w-2/3 rounded bg-surface-muted" />
       </View>
       <View className="h-48 rounded-2xl bg-surface-muted" />
-    </View>
+    </Pulse>
   );
 }
 
@@ -104,22 +108,28 @@ function ReportScreen() {
     setState({ status: 'loading' });
     setAttempt((value) => value + 1);
   };
+  // A report that arrives while the screen is still sliding in waits for it: drawing it then would stutter.
+  const settled = useTransitionDone();
   const shown: State = supported
-    ? state
+    ? settled
+      ? state
+      : { status: 'loading' }
     : { status: 'failed', message: 'This kind of result has no report yet', missing: true };
 
   return (
     <SubScreen title="Report">
       {shown.status === 'loading' ? <ReportPlaceholder /> : null}
       {shown.status === 'done' ? (
-        shown.report.layout === 'chat' ? (
-          <ChatReportView report={shown.report.data} source={shown.source} />
-        ) : (
-          <GeneralReportView report={shown.report.data} source={shown.source} />
-        )
+        <Appear>
+          {shown.report.layout === 'chat' ? (
+            <ChatReportView report={shown.report.data} source={shown.source} />
+          ) : (
+            <GeneralReportView report={shown.report.data} source={shown.source} />
+          )}
+        </Appear>
       ) : null}
       {shown.status === 'failed' ? (
-        <View className="items-start gap-3 pt-6">
+        <Appear className="items-start gap-3 pt-6">
           <Text className="text-[15px] font-semibold text-content">Couldn’t load the report</Text>
           <Text className="text-sm leading-5 text-content-muted">{shown.message}</Text>
           {shown.missing ? null : (
@@ -130,7 +140,7 @@ function ReportScreen() {
               <Text className="text-[13px] font-medium text-content">Try again</Text>
             </Pressable>
           )}
-        </View>
+        </Appear>
       ) : null}
     </SubScreen>
   );

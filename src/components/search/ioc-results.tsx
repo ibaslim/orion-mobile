@@ -1,9 +1,18 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect } from "react";
+import { Pressable, ScrollView, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 import { ResultCardPlaceholder } from "@/components/search/result-card";
 import { sectionCount } from "@/components/search/section-chips";
 import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
 import { ICONS } from "@/constants/icons";
+import { APPEAR_MS, EASE_OUT } from "@/constants/motion";
 import {
   STEALER_FILTERS,
   type StealerFilter,
@@ -29,6 +38,10 @@ export function resolveIocTab(
     : "stealer_model";
 }
 
+/** The dataset switch's padding and the gap between its segments (`p-1`, `gap-1`). */
+const PAD = 4;
+const GAP = 4;
+
 /**
  * The dataset switch: Stealers or Threats, as two equal segments on one track, each with its count
  * as a ledger figure. A different control from the mode tabs above it (which search) and the
@@ -43,12 +56,31 @@ function DatasetSwitch({
   value: IocTab;
   onChange: (value: IocTab) => void;
 }) {
+  // One raised segment slides between the two, rather than each lighting up on its own.
+  const reduceMotion = useReducedMotion();
+  const place = Math.max(options.findIndex((option) => option.value === value), 0);
+  const slot = useSharedValue(place);
+  const track = useSharedValue(0);
+  useEffect(() => {
+    slot.set(withTiming(place, { duration: reduceMotion ? 0 : APPEAR_MS, easing: EASE_OUT }));
+  }, [place, reduceMotion, slot]);
+  const thumb = useAnimatedStyle(() => {
+    const width = Math.max((track.get() - PAD * 2 - GAP * (options.length - 1)) / options.length, 0);
+    return { width, transform: [{ translateX: slot.get() * (width + GAP) }] };
+  });
+
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel="Result type"
+      onLayout={(event) => track.set(event.nativeEvent.layout.width)}
       className="flex-row gap-1 rounded-xl bg-surface-muted p-1"
     >
+      <Animated.View
+        pointerEvents="none"
+        className="rounded-lg border border-border bg-surface"
+        style={[{ position: "absolute", left: PAD, top: PAD, bottom: PAD }, thumb]}
+      />
       {options.map((option) => {
         const on = option.value === value;
         return (
@@ -58,7 +90,7 @@ function DatasetSwitch({
             accessibilityLabel={`${option.label}, ${option.count} results`}
             accessibilityState={{ selected: on }}
             onPress={() => onChange(option.value)}
-            className={`h-10 flex-1 flex-row items-center justify-center gap-2 rounded-lg border ${on ? "border-border bg-surface" : "border-transparent"}`}
+            className="h-10 flex-1 flex-row items-center justify-center gap-2 rounded-lg"
           >
             <Text
               className={`text-sm ${on ? "font-semibold text-content" : "font-medium text-content-muted"}`}
@@ -66,7 +98,7 @@ function DatasetSwitch({
               {option.label}
             </Text>
             <Text
-              className={`text-[13px] tabular-nums ${on ? "text-sky-700 dark:text-sky-400" : "text-content-muted"}`}
+              className={`text-[13px] ${on ? "text-sky-700 dark:text-sky-400" : "text-content-muted"}`}
             >
               {option.count}
             </Text>
@@ -210,7 +242,7 @@ export function IocHeader({
             >
               {open.heading}
             </Text>
-            <Text className="text-xs tabular-nums text-content-muted">
+            <Text className="text-xs text-content-muted">
               Result count {sectionCount(open)}
             </Text>
           </View>
