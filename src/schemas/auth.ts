@@ -5,6 +5,8 @@
  */
 import { z } from 'zod';
 
+import { isDomain, normalizeDomain } from '@/utils/domain';
+
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 256;
 
@@ -36,6 +38,12 @@ export const credentialsSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 export type CredentialsForm = z.input<typeof credentialsSchema>;
+
+/** A tenant's own domain. A pasted web address is cut down to its domain. */
+export const companyDomainSchema = z.object({
+  domain: required('company domain').transform(normalizeDomain).refine(isDomain, 'Enter a domain like app.company.com.'),
+});
+export type CompanyDomainForm = z.input<typeof companyDomainSchema>;
 
 export const twoFactorSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.'),

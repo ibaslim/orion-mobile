@@ -15,6 +15,8 @@ export interface RequestOptions {
   query?: QueryParams;
   headers?: Readonly<Record<string, string>>;
   auth?: AuthMode;
+  /** Another origin than the current server. Only with `auth: 'none'`: a token must never go to it. */
+  baseUrl?: string;
   /** Overrides the default from `EXPO_PUBLIC_API_TIMEOUT_MS`. */
   timeoutMs?: number;
   /** Cancels the request, e.g. when a screen unmounts or a newer search starts. */

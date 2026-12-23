@@ -3,11 +3,13 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AuthScreen } from '@/components/auth/auth-screen';
+import { ServerAddress, ServerPill } from '@/components/auth/server-status';
 import { FormPasswordField, FormTextField } from '@/components/form/form-fields';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useApiForm } from '@/hooks/use-api-form';
+import { useServer } from '@/hooks/use-server';
 import { setPendingResetToken, setPendingTwoFactor } from '@/lib/pending-auth';
 import { credentialsSchema } from '@/schemas/auth';
 import { login } from '@/services/auth';
@@ -25,6 +27,7 @@ const NOTICES: Record<string, string> = {
 
 export default function LoginScreen() {
   const { notice } = useLocalSearchParams<{ notice?: string }>();
+  const server = useServer();
   const noticeText = notice ? NOTICES[notice] : undefined;
 
   // Shown once each time the screen arrives with a notice.
@@ -58,7 +61,10 @@ export default function LoginScreen() {
   });
 
   return (
-    <AuthScreen title="Sign In" description="Login to get started!">
+    <AuthScreen
+      title="Sign In"
+      description={<ServerAddress url={server.url} disabled={form.isSubmitting} />}
+      action={<ServerPill status={server.status} />}>
       <View className="gap-4">
         <FormTextField
           control={form.control}

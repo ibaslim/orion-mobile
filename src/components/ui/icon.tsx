@@ -12,6 +12,8 @@ const tones = {
   onPrimary: '--color-on-primary',
   /** For an icon on the danger colour, e.g. a destructive button. */
   onDanger: '--color-on-danger',
+  /** For an icon on the success colour, e.g. the connected globe on sign-in. */
+  onSuccess: '--color-success-surface',
 } as const;
 
 export type IconTone = keyof typeof tones;

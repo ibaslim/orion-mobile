@@ -1,4 +1,5 @@
 import { ENDPOINTS } from '@/constants/endpoints';
+import { subscribeTenantDomain } from '@/lib/tenant-domain';
 import { api } from '@/services/api';
 
 /** The server's public settings the app uses (the web's `AppSettingsModel`). */
@@ -12,6 +13,10 @@ export type AppSettings = {
 const DEFAULTS: AppSettings = { appName: 'Orion Intelligence', aiEnabled: true };
 
 let pending: Promise<AppSettings> | null = null;
+// Another server has its own settings.
+subscribeTenantDomain(() => {
+  pending = null;
+});
 
 /** As the web reads it: the setting itself, else the one in `meta_info`, else on. */
 function readAiEnabled(settings: Record<string, unknown>): boolean {

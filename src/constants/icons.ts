@@ -16,6 +16,7 @@ import ExternalLink from 'lucide-react-native/icons/external-link';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
 import FileText from 'lucide-react-native/icons/file-text';
+import Globe from 'lucide-react-native/icons/globe';
 import KeyRound from 'lucide-react-native/icons/key-round';
 import Link from 'lucide-react-native/icons/link';
 import Lock from 'lucide-react-native/icons/lock';
@@ -44,6 +45,7 @@ export const ICONS = {
   lock: Lock,
   mail: Mail,
   key: KeyRound,
+  domain: Globe,
   shield: ShieldCheck,
   eye: Eye,
   eyeOff: EyeOff,

@@ -13,9 +13,12 @@ import { useLowerCurtain } from '@/hooks/use-lower-curtain';
 
 export type AuthScreenProps = {
   title: string;
-  description?: string;
+  /** Text, or something else to stand in its place. */
+  description?: ReactNode;
   /** Position in a multi-step flow, e.g. "Step 2 of 2". */
   step?: string;
+  /** In the top right corner, level with the title. */
+  action?: ReactNode;
   /** Shows a back button. Without it the header keeps its height so titles stay in place. */
   onBack?: () => void;
   children: ReactNode;
@@ -25,7 +28,7 @@ export type AuthScreenProps = {
  * Shared frame for every auth screen: the logo, a title with an optional step, then the screen's
  * content. The content is scrollable and stays above the keyboard.
  */
-export function AuthScreen({ title, description, step, onBack, children }: AuthScreenProps) {
+export function AuthScreen({ title, description, step, action, onBack, children }: AuthScreenProps) {
   const insets = useSafeAreaInsets();
   useLowerCurtain();
 
@@ -55,10 +58,17 @@ export function AuthScreen({ title, description, step, onBack, children }: AuthS
           <View className="gap-8 pt-7">
             <View className="gap-2">
               {step ? <Text className="text-xs font-medium text-content-muted">{step}</Text> : null}
-              <Text accessibilityRole="header" className="text-[28px] font-bold leading-9 text-content">
-                {title}
-              </Text>
-              {description ? <Text className="text-base font-medium leading-6 text-content-muted">{description}</Text> : null}
+              <View className="flex-row items-center justify-between gap-3">
+                <Text accessibilityRole="header" className="shrink text-[28px] font-bold leading-9 text-content">
+                  {title}
+                </Text>
+                {action}
+              </View>
+              {typeof description === 'string' ? (
+                <Text className="text-base font-medium leading-6 text-content-muted">{description}</Text>
+              ) : (
+                description
+              )}
             </View>
 
             <View className="gap-5">{children}</View>

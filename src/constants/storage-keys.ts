@@ -10,4 +10,6 @@ export const SECURE_STORAGE_KEYS = {
 export const SETTING_KEYS = {
   theme: 'theme',
   profileVisible: 'profile-visible',
+  /** The company's own domain and whether it is in use, chosen before signing in. */
+  tenantDomain: 'tenant-domain',
 } as const;

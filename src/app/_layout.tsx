@@ -17,6 +17,7 @@ import { useSessionStatus } from '@/hooks/use-session';
 import { limitCurtain } from '@/lib/curtain';
 import { restoreSession } from '@/services/api';
 import { watchTenantAccess } from '@/services/tenant-access';
+import { loadTenantDomain } from '@/services/tenant-domain';
 import { loadThemePreference } from '@/services/theme';
 
 // The phone's splash stays until the curtain, its copy inside the app, is drawn. The curtain then
@@ -45,7 +46,8 @@ export default function RootLayout() {
     loadThemePreference().finally(() => setThemeLoaded(true));
     // Follows the session from the start, so the restored one gets its tenant data too.
     const stopTenantAccess = watchTenantAccess();
-    void restoreSession();
+    // The stored token must go to the server that issued it, so its domain is known first.
+    void loadTenantDomain().finally(restoreSession);
     return stopTenantAccess;
   }, []);
 
