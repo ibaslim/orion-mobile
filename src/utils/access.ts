@@ -104,6 +104,14 @@ export function isSearchOffered(user: AccessUser, search: HomeSearch): boolean {
   return access.allowed || access.reason !== 'license';
 }
 
+/**
+ * Whether a module is listed, perhaps locked: it isn't when the user's licences don't include it, even
+ * while the subscription is inactive.
+ */
+export function isModuleOffered(user: AccessUser, requires: ModuleRequirement): boolean {
+  return isUnlocked(user.licenses, requires);
+}
+
 /** Whether the user may use a module, or a search that needs a licence. */
 export function moduleAccess(user: AccessUser, requires: ModuleRequirement): AccessDecision {
   if (isSubscriptionLocked(user)) return subscriptionLock(user);

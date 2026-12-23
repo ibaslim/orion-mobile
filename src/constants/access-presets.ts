@@ -1,7 +1,7 @@
 /**
- * The user types the access preview (development builds only) can stand in for: one per row of the
- * matrix in docs/role-license-access-plan.md, plus the subscription states. Only the facts the access
- * rules read are set; the server still answers as the real account.
+ * The user types the access preview (development builds only) can stand in for: the rows of the
+ * matrix in docs/role-license-access-plan.md that exist today, plus the subscription states. Only the
+ * facts the access rules read are set; the server still answers as the real account.
  */
 import type { TenantAccess } from '@/types/auth';
 import type { AccessUser } from '@/utils/access';
@@ -45,18 +45,6 @@ export const ACCESS_PRESETS: readonly AccessPreset[] = [
     label: 'Enterprise analyst',
     detail: 'Everything, with Case Management',
     user: { role: 'analyst', licenses: ['enterprise'], permissions: ['case_management'], tenant: ROOT },
-  },
-  {
-    id: 'maintainer',
-    label: 'Maintainer, OSINT Basic',
-    detail: 'Deep Search but no IOC, tenant admin items',
-    user: { role: 'member', licenses: ['osint_basic', 'maintainer'], permissions: [], tenant: ROOT },
-  },
-  {
-    id: 'primary-maintainer',
-    label: 'Primary maintainer, Enterprise',
-    detail: 'Everything, plus Sub-Tenants and Take-Down',
-    user: { role: 'member', licenses: ['enterprise', 'maintainer'], permissions: [], tenant: { ...ROOT, isPrimary: true } },
   },
   {
     id: 'demo',

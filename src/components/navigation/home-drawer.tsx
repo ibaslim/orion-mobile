@@ -3,7 +3,6 @@ import { useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LICENSE_LABELS } from '@/components/account/account-card';
 import { LogoMark } from '@/components/logo-mark';
 import { Drawer } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
@@ -13,13 +12,12 @@ import { MODULES, SEARCH_MODES } from '@/constants/modules';
 import { useAccessUser } from '@/hooks/use-access';
 import type { SearchMode } from '@/services/search';
 import type { AppIcon } from '@/types/ui';
-import { isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
-import type { ModuleRequirement } from '@/utils/licenses';
+import { isModuleOffered, isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
 
 type RowProps = {
   title: string;
   icon: AppIcon;
-  /** What opens it, when it is locked: the licence that adds it, or an active subscription. */
+  /** What opens it, when it is locked: an active subscription. */
   lockedBy?: string;
   selected?: boolean;
   /** Left out when the row can't be opened. */
@@ -71,19 +69,17 @@ type HomeDrawerProps = {
 
 /**
  * The menu on Home: which search Home runs, then the modules, each with its own
- * screen. Modules have a back button instead of this menu. Locked modules
- * name the licence that adds them (spec §5.2). Searches the user's licences don't include aren't listed;
- * one locked by the subscription can still be chosen, and Home then shows why in place of its search bar.
+ * screen. Modules have a back button instead of this menu. Searches and modules the user's licences don't
+ * include aren't listed. Those locked by the subscription are, with a lock: a search can still be chosen,
+ * and Home then shows why in place of its search bar; a module can't be opened.
  */
 export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerProps) {
   const insets = useSafeAreaInsets();
   const user = useAccessUser();
-  const lockLabel = (access: AccessDecision) => {
-    if (access.allowed) return undefined;
-    return access.reason === 'license' ? LICENSE_LABELS[access.needs] : 'Active subscription';
-  };
-  const lockedBy = (requires: ModuleRequirement) => lockLabel(moduleAccess(user, requires));
+  // Only the subscription can lock what is listed: what the licences leave out is hidden.
+  const lockLabel = (access: AccessDecision) => (access.allowed ? undefined : 'Active subscription');
   const searches = SEARCH_MODES.filter(({ value }) => isSearchOffered(user, value));
+  const modules = MODULES.filter(({ requires }) => isModuleOffered(user, requires));
 
   // What was picked runs once the menu has slid away: a screen opening at the same time would make both
   // stutter.
@@ -120,24 +116,22 @@ export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerP
             ))}
           </Group>
         ) : null}
-        <Group title="Modules">
-          {MODULES.map(({ title, icon, requires, href }) => {
-            const lock = lockedBy(requires);
-            return (
-              <DrawerRow
-                key={title}
-                title={title}
-                icon={icon}
-                lockedBy={lock}
-                onPress={
-                  href && !lock
-                    ? () => closeThen(() => router.push(href))
-                    : undefined
-                }
-              />
-            );
-          })}
-        </Group>
+        {modules.length > 0 ? (
+          <Group title="Modules">
+            {modules.map(({ title, icon, requires, href }) => {
+              const lock = lockLabel(moduleAccess(user, requires));
+              return (
+                <DrawerRow
+                  key={title}
+                  title={title}
+                  icon={icon}
+                  lockedBy={lock}
+                  onPress={href && !lock ? () => closeThen(() => router.push(href)) : undefined}
+                />
+              );
+            })}
+          </Group>
+        ) : null}
       </ScrollView>
     </Drawer>
   );
