@@ -116,6 +116,9 @@ export const SEARCH_SECTIONS: readonly { key: SearchSectionKey; title: string; h
   { key: 'stealer_model', title: 'Stealers', heading: 'Stealers' },
 ];
 
+/** Deep Search's field, on its tab and on Home. */
+export const DEEP_SEARCH_PLACEHOLDER = 'Domain, email or keyword';
+
 /** Deep Search's tabs, in the Search tab's order: the Figma design's, then the sections it leaves out. */
 export const DEEP_SEARCH_TABS: readonly { value: SearchSectionKey; label: string }[] = [
   { value: 'generic_model', label: 'General' },

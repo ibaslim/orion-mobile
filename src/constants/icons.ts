@@ -18,6 +18,7 @@ import EyeOff from 'lucide-react-native/icons/eye-off';
 import FileText from 'lucide-react-native/icons/file-text';
 import Globe from 'lucide-react-native/icons/globe';
 import KeyRound from 'lucide-react-native/icons/key-round';
+import Languages from 'lucide-react-native/icons/languages';
 import Link from 'lucide-react-native/icons/link';
 import Lock from 'lucide-react-native/icons/lock';
 import LogOut from 'lucide-react-native/icons/log-out';
@@ -72,6 +73,7 @@ export const ICONS = {
   code: Braces,
   file: FileText,
   company: Building2,
+  language: Languages,
   location: MapPin,
   trash: Trash2,
   add: Plus,

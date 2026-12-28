@@ -13,8 +13,23 @@ export type InsightSection = {
   facts: readonly Metric[];
 };
 
+/** The country map's categories, in the order the web shows them. Those without records are skipped. */
+export const COUNTRY_LAYERS: readonly { key: string; label: string }[] = [
+  { key: 'strategic', label: 'Strategic' },
+  { key: 'leaks', label: 'Leaks' },
+  { key: 'news', label: 'News' },
+  { key: 'tracking', label: 'Tracking' },
+  { key: 'exploit', label: 'Exploits' },
+  { key: 'actors', label: 'Actors' },
+  { key: 'malware', label: 'Malware' },
+  { key: 'compromised', label: 'Compromised' },
+  { key: 'defacement', label: 'Compromise Monitoring' },
+  { key: 'social', label: 'Social' },
+  { key: 'chat', label: 'Chat' },
+];
+
 /**
- * The figures Home shows before a search, in order, with the web's names for them. The keys are the
+ * Every figure the server has for each source, shown when it is opened from Home, with the web's names. The keys are the
  * server's; a few don't match their meaning (leak `unique_base_urls` is Actor coverage, defacement
  * `common_server` is Top actor). `document_count` heads every section.
  */

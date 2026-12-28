@@ -1,6 +1,7 @@
 import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
-import { useContext, useEffect, useState } from 'react';
-import { FlatList, Keyboard, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { FlatList, Keyboard, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 
@@ -17,7 +18,7 @@ import { SuggestionList } from '@/components/search/suggestion-list';
 import { ThreatScansPanel } from '@/components/search/threat-scans-panel';
 import { Appear } from '@/components/ui/appear';
 import { Tabs } from '@/components/ui/tabs';
-import { DEEP_SEARCH_TABS } from '@/constants/modules';
+import { DEEP_SEARCH_PLACEHOLDER, DEEP_SEARCH_TABS } from '@/constants/modules';
 import { NO_FILTERS, type SearchFilters } from '@/constants/search-filters';
 import { useAccessUser } from '@/hooks/use-access';
 import { useConsolidatedSearch } from '@/hooks/use-consolidated-search';
@@ -34,6 +35,9 @@ import { filterCount } from '@/utils/search-filters';
 import type { SearchResult } from '@/utils/search-results';
 
 const keyOf = (result: SearchResult) => result.id;
+
+/** The tabs' cross-fade, before the keyboard opens. */
+const FOCUS_DELAY_MS = 200;
 
 /** Off for now: Deep Search only calls the search endpoint. */
 const THREAT_SCANS_ENABLED = false;
@@ -62,6 +66,19 @@ export default function SearchTab() {
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Home's search field opens this tab ready to type. The request is cleared, so the next visit doesn't repeat it.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!focus) return;
+    // Once the tab is in place: Android ignores a focus asked for while the screen is still being shown.
+    const timer = setTimeout(() => {
+      input.current?.focus();
+      router.setParams({ focus: undefined });
+    }, FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [focus]);
 
   // Suggestions show while the field has focus and its text isn't what was last searched.
   const searched = state.status === 'idle' ? '' : state.query;
@@ -177,7 +194,8 @@ export default function SearchTab() {
         onSubmit={(query) => run(query)}
         onClear={clear}
         alwaysClearable={searching}
-        placeholder="Domain, email or keyword"
+        placeholder={DEEP_SEARCH_PLACEHOLDER}
+        inputRef={input}
         onFocusChange={setTyping}>
         {locked ? null : (
           <View className="px-5">
