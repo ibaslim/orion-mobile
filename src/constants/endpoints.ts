@@ -40,7 +40,6 @@ export const ENDPOINTS = {
     /** One record's full report: GET `<report>/<type>/<m_hash>`, the type from `REPORT_LAYOUTS` in services/report.ts. `<report>/<type>/stix/<id>` is its STIX bundle. */
     report: '/api/search',
     consolidated: '/api/search/consolidated',
-    consolidatedIoc: '/api/search/consolidated/ioc',
     /** POST. Actors & Malware: its own screen, and asked alongside every Deep Search, as on the web. */
     aptIntel: '/api/search/apt-intel',
     /** GET. `{ families, countries }`: values for the APT tab's filters. */
@@ -61,7 +60,7 @@ export const ENDPOINTS = {
     exploitSuggestions: '/api/search/exploit/suggestions',
     /** POST. Marketplace. */
     marketplace: '/api/search/marketplace',
-    /** POST. IOC lookup in stealer logs: the IOC tab on Home. */
+    /** POST. IOC lookup in stealer logs: the IOC tab. */
     stealerIoc: '/api/search/stealer/ioc',
   },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */

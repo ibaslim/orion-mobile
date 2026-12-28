@@ -23,9 +23,7 @@ export type SearchSectionKey =
   | 'news_model'
   | 'tracking_model'
   | 'stealer_model'
-  | 'chat_model'
-  /** IOC's Threats tab (POST /api/search/consolidated/ioc): ranked records from every index, each with its `rank_index`. */
-  | 'threat_model';
+  | 'chat_model';
 
 /**
  * One result as the server sends it. Fields vary by section and most can be null or missing; only
@@ -65,11 +63,11 @@ export interface RawSearchResult {
 
 /** IOC search body, as the web app's IOC tab sends it to /api/search/stealer/ioc. */
 export interface StealerIocRequest {
-  /** What the user typed. */
+  /** Always empty, as on the web: `ioc` holds the search. */
   q: string;
   page: number;
   matchtype: 'or';
-  /** Field syntax: "m_search_all:jon", "m_domain:jon.com && m_email:jon@gmail.com". Left out to list every record. */
+  /** Field syntax: "m_username:jon", "m_domain:jon.com && m_email:jon@gmail.com". Left out to list every record. */
   ioc?: string;
   entity_filter: Record<string, string[]>;
   must: true;
@@ -84,7 +82,7 @@ export interface RawSearchSection {
   Result: RawSearchResult[] | null;
   Suggestions: unknown;
   Page_Count: number;
-  /** Sent by the IOC searches: how many records match in all. */
+  /** Sent by the IOC search: how many records match in all. */
   Total_Hits?: number;
 }
 

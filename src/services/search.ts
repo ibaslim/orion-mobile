@@ -5,10 +5,8 @@
 import { ENDPOINTS } from '@/constants/endpoints';
 import {
   NO_FILTERS,
-  STEALER_FILTERS,
   type DeepFilters,
   type IocFilters,
-  type StealerFilter,
 } from '@/constants/search-filters';
 import { api, isApiError } from '@/services/api';
 import type {
@@ -18,8 +16,9 @@ import type {
   RawSearchSection,
   StealerIocRequest,
 } from '@/types/search';
+import { toIocQuery } from '@/utils/ioc-builder';
 
-/** The two searches on Home, as the web app's search page names its tabs. */
+/** The two searches (the Search and IOC tabs), as the web app's search page names its tabs. */
 export type SearchMode = 'ioc' | 'deep';
 
 /** Deep Search sends the tab the web app's search page has open. */
@@ -133,118 +132,46 @@ export function searchConsolidated(
   });
 }
 
-/** Text that already uses the IOC field syntax ("m_domain:jon.com") is sent as typed. */
-const IOC_FIELD_SYNTAX = /^m_[a-z_]+\s*:/i;
-
-/**
- * The `ioc` query for what the user typed, as the web app's IOC search bar builds it with its "All"
- * field: the address scheme and "www." dropped, then each value searched in every field
- * ("m_search_all:jon"), keeping the && / || between several values.
- */
-export function toIocQuery(query: string): string {
-  const text = query
-    .replace(/\bhttps?:\/\//gi, '')
-    .replace(/\bwww\./gi, '')
-    .replace(/\/$/, '')
-    .trim();
-  if (!text || IOC_FIELD_SYNTAX.test(text)) return text;
-  return text
-    .split(/\s*(\|\||&&)\s*/)
-    .filter(Boolean)
-    .map((part) => (part === '&&' || part === '||' ? part : `m_search_all:${part}`))
-    .join(' ');
-}
-
-/** Base queries the Stealers row can narrow: any-field, domain, email or username searches. */
-const STEALER_FILTERABLE = /m_(?:search_all|domain|email|username):/;
-
-/** Whether the Stealers row applies to this query (the web app hides it otherwise). */
-export function canFilterStealers(query: string): boolean {
-  const ioc = toIocQuery(query);
-  return !ioc || STEALER_FILTERABLE.test(ioc);
+/** The body the IOC endpoint takes, as the web app sends it: `ioc` says what to look for, and `q` stays empty. */
+function toIocBody(ioc: string, page: number, { daterange }: IocFilters): StealerIocRequest {
+  return {
+    q: '',
+    page,
+    matchtype: 'or',
+    ...(ioc ? { ioc } : {}),
+    entity_filter: {},
+    must: true,
+    ...(daterange ? { daterange } : {}),
+  };
 }
 
 /**
- * The query with the Stealers row's term added after each field term, as the web app's
- * `applyStealerFilter` does: "m_search_all:a || m_search_all:b" with Password becomes
- * "m_search_all:a && m_password:* || m_search_all:b && m_password:*".
- */
-export function withStealerFilter(ioc: string, filter: StealerFilter): string {
-  const term = STEALER_FILTERS.find((option) => option.value === filter)?.term;
-  if (!term) return ioc;
-  // Nothing searched: every record that has the field.
-  if (!ioc) return term;
-  if (!STEALER_FILTERABLE.test(ioc)) return ioc;
-  return ioc
-    .split(/\s+/)
-    .map((token) => (/^m_[a-z_]+:/.test(token) ? `${token} && ${term}` : token))
-    .join(' ');
-}
-
-/** Whether this is a card search, which can be narrowed to full card numbers. */
-export const isCardQuery = (query: string) => /m_creditcard:/i.test(query);
-
-/** The body both IOC endpoints take, as the web app's IOC tab sends it. */
-function toIocBody(q: string, ioc: string, page: number, { daterange }: IocFilters): StealerIocRequest {
-  return { q, page, matchtype: 'or', ...(ioc ? { ioc } : {}), entity_filter: {}, must: true, ...(daterange ? { daterange } : {}) };
-}
-
-/**
- * A page of leaked logins (`POST /api/search/stealer/ioc`), narrowed by the row above the results and,
- * on the Stealerlogs screen, the password scheme and full card numbers. An empty `q` lists every
- * record, as the web's Stealer logs page does when it opens.
+ * A page of leaked logins (`POST /api/search/stealer/ioc`), narrowed on the Stealerlogs screen by the
+ * password scheme. An empty `q` lists every record, as the web's Stealer logs page does when it opens.
  */
 export async function searchStealers(
   { q, page = 1 }: ConsolidatedSearchRequest,
   filters: IocFilters = NO_FILTERS.ioc,
   { signal }: SearchOptions = {},
 ): Promise<RawSearchSection | undefined> {
-  const { password, fullBin, stealer } = filters;
-  const query = toIocQuery(q);
-  const ioc = withStealerFilter(fullBin ? query.replace(/m_creditcard:/gi, 'm_fullbin:') : query, stealer);
+  const { password } = filters;
   const schemed = Object.values(password).some((value) => value !== null && value !== false);
   const body = await api.post<unknown>(
     ENDPOINTS.search.stealerIoc,
-    { ...toIocBody(q, ioc, page, filters), ...(schemed ? { password_schema: password } : {}) },
+    { ...toIocBody(toIocQuery(q), page, filters), ...(schemed ? { password_schema: password } : {}) },
     { signal, retries: 1 },
   );
   return isSection(body) ? body : undefined;
 }
 
-/** The IOC tab's two result tabs. */
-export type IocTab = 'stealer_model' | 'threat_model';
-
 /**
- * IOC: an indicator (email, domain, username, IP…) looked up the way the web app's IOC tab does,
- * with two requests and the same body (`{ q, page, matchtype: "or", ioc, entity_filter: {}, must: true }`,
- * plus `daterange` when set):
- * - **Stealers**: `POST /api/search/stealer/ioc`, leaked logins, narrowed by the Stealers row.
- * - **Threats**: `POST /api/search/consolidated/ioc`, records from every other index that name the
- *   indicator. The Stealers row doesn't apply to it.
- * Each answers `{ Result, Page_Count, Total_Hits }`. `only` fetches one of them (loading more, or
- * changing the Stealers row). A failed Threats request leaves Stealers shown; a failed Stealers
- * request fails the search.
+ * IOC: an indicator (email, domain, username, IP…) looked up in stealer logs, as the Stealers tab of
+ * the web app's IOC search does.
  */
 export async function searchIoc(
-  { q, page = 1 }: ConsolidatedSearchRequest,
+  request: ConsolidatedSearchRequest,
   filters: IocFilters = NO_FILTERS.ioc,
-  { signal, only }: SearchOptions & { only?: IocTab } = {},
+  options: SearchOptions = {},
 ): Promise<ConsolidatedSearchResponse> {
-  const ioc = toIocQuery(q);
-  const stealers = only === 'threat_model' ? undefined : searchStealers({ q, page }, filters, { signal });
-  const threats =
-    only === 'stealer_model'
-      ? undefined
-      : api
-          .post<unknown>(ENDPOINTS.search.consolidatedIoc, toIocBody(q, ioc, page, filters), { signal, retries: 1 })
-          // With Stealers also asked for, a Threats failure (e.g. a missing licence) only hides the tab.
-          .catch((error: unknown) => {
-            if (only === 'threat_model' || (isApiError(error) && error.kind === 'aborted')) throw error;
-            return undefined;
-          });
-  const [stealerBody, threatBody] = await Promise.all([stealers, threats]);
-  return {
-    ...(stealerBody ? { stealer_model: stealerBody } : {}),
-    ...(isSection(threatBody) ? { threat_model: threatBody } : {}),
-  };
+  return { stealer_model: await searchStealers(request, filters, options) };
 }

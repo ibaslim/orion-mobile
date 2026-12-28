@@ -19,7 +19,7 @@ type SearchHeaderProps = Omit<SearchBarProps, 'plain'> & {
   children?: ReactNode;
 };
 
-/** The Search tab's header, from the Figma design: the menu, the search bar and the filters. */
+/** The Search and IOC tabs' header, from the Figma design: the menu, the search bar and the filters. */
 export function SearchHeader({ onMenu, filterCount, onFilters, locked, children, ...bar }: SearchHeaderProps) {
   useLowerCurtain();
   const insets = useSafeAreaInsets();

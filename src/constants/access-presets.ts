@@ -19,19 +19,19 @@ export const ACCESS_PRESETS: readonly AccessPreset[] = [
   {
     id: 'free',
     label: 'Free analyst',
-    detail: 'General Intelligence only, no searches on Home',
+    detail: 'General Intelligence only, no Search or IOC',
     user: { role: 'analyst', licenses: ['free'], permissions: [], tenant: ROOT },
   },
   {
     id: 'osint-basic',
     label: 'OSINT Basic member',
-    detail: 'Most modules, no stealer logs, no searches on Home',
+    detail: 'Most modules, no stealer logs, no Search or IOC',
     user: { role: 'member', licenses: ['osint_basic'], permissions: [], tenant: ROOT },
   },
   {
     id: 'osint-advanced',
     label: 'OSINT Advanced member',
-    detail: 'Every module, no searches on Home',
+    detail: 'Every module, no Search or IOC',
     user: { role: 'member', licenses: ['osint_advanced'], permissions: [], tenant: ROOT },
   },
   {

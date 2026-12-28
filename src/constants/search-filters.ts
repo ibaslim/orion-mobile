@@ -46,21 +46,6 @@ export const PLATFORMS = [
 export type Platform = (typeof PLATFORMS)[number]['value'];
 
 /**
- * The row above IOC's Stealers results (credential.component in the web app): narrows the stealer
- * records to those with a password, an employer, a sub domain or a target, by adding
- * `&& m_password:*` (and so on) to the query. Not part of the filter sheet.
- */
-export const STEALER_FILTERS = [
-  { value: 'all', label: 'All', term: '' },
-  { value: 'password', label: 'Password', term: 'm_password:*' },
-  { value: 'employer', label: 'Employer', term: 'm_employer:*' },
-  { value: 'subdomain', label: 'Subdomain', term: 'm_subdomain:*' },
-  { value: 'target', label: 'Target', term: 'm_target:*' },
-] as const;
-
-export type StealerFilter = (typeof STEALER_FILTERS)[number]['value'];
-
-/**
  * The web's Password Scheme Filter (`credentials/password-schema`): only records whose password has
  * a length in the range and the ticked kinds of character. Null is no limit. The keys are the ones
  * the server reads, sent as `password_schema`.
@@ -93,11 +78,8 @@ export const PASSWORD_CHARACTERS = [
  */
 export type IocFilters = {
   daterange: string;
-  stealer: StealerFilter;
   /** Offered on the Stealerlogs screen only. */
   password: PasswordScheme;
-  /** Card searches: full card numbers only, not BINs. Stealerlogs screen only. */
-  fullBin: boolean;
 };
 
 export type DeepFilters = { network: Network; daterange: string; platform: Platform };
@@ -106,6 +88,6 @@ export type DeepFilters = { network: Network; daterange: string; platform: Platf
 export type SearchFilters = { ioc: IocFilters; deep: DeepFilters };
 
 export const NO_FILTERS: SearchFilters = {
-  ioc: { daterange: '', stealer: 'all', password: ANY_PASSWORD, fullBin: false },
+  ioc: { daterange: '', password: ANY_PASSWORD },
   deep: { network: 'all', daterange: '', platform: 'all' },
 };

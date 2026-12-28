@@ -23,7 +23,6 @@ import {
 
 const PLACEHOLDERS: Partial<Record<IocField, string>> = {
   m_domain: 'example.com',
-  m_subdomain: 'mail.example.com',
   m_cookie: 'example.com',
   m_email: 'jon@example.com',
   m_ip: '192.168.0.1',
@@ -43,7 +42,6 @@ const NUMBERS_AND_SYMBOLS: KeyboardTypeOptions = Platform.OS === 'ios' ? 'number
 const KEYBOARDS: Partial<Record<IocField, KeyboardTypeOptions>> = {
   m_email: 'email-address',
   m_domain: 'url',
-  m_subdomain: 'url',
   m_cookie: 'url',
   m_ip: NUMBERS_AND_SYMBOLS,
   m_creditcard: NUMBERS_AND_SYMBOLS,

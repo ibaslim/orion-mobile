@@ -1,5 +1,4 @@
-import { router, usePathname } from 'expo-router';
-import FingerprintPattern from 'lucide-react-native/icons/fingerprint-pattern';
+import { router } from 'expo-router';
 import { useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,32 +12,30 @@ import { MODULES } from '@/constants/modules';
 import { useAccessUser } from '@/hooks/use-access';
 import { useBranding } from '@/hooks/use-branding';
 import type { AppIcon } from '@/types/ui';
-import { isModuleOffered, isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
+import { isModuleOffered, moduleAccess, type AccessDecision } from '@/utils/access';
 
 type RowProps = {
   title: string;
   icon: AppIcon;
   /** What opens it, when it is locked: an active subscription. */
   lockedBy?: string;
-  selected?: boolean;
   /** Left out when the row can't be opened. */
   onPress?: () => void;
 };
 
-function DrawerRow({ title, icon, lockedBy, selected = false, onPress }: RowProps) {
-  const muted = !!lockedBy && !selected;
+function DrawerRow({ title, icon, lockedBy, onPress }: RowProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={lockedBy ? `${title}, needs ${lockedBy}` : title}
-      accessibilityState={{ selected, disabled: !onPress }}
+      accessibilityState={{ disabled: !onPress }}
       disabled={!onPress}
       onPress={onPress}
-      className={`min-h-12 flex-row items-center gap-3 rounded-xl px-3 py-2 active:bg-surface-muted ${selected ? 'bg-surface-muted' : ''}`}>
+      className="min-h-12 flex-row items-center gap-3 rounded-xl px-3 py-2 active:bg-surface-muted">
       <View className="w-5 items-center">
-        <Icon icon={icon} size={20} tone={selected ? 'primary' : 'muted'} />
+        <Icon icon={icon} size={20} tone="muted" />
       </View>
-      <Text className={`flex-1 text-[15px] font-medium ${muted ? 'text-content-muted' : 'text-content'}`}>{title}</Text>
+      <Text className={`flex-1 text-[15px] font-medium ${lockedBy ? 'text-content-muted' : 'text-content'}`}>{title}</Text>
       {lockedBy ? (
         <View className="flex-row items-center gap-1">
           <Icon icon={ICONS.locked} size={12} tone="muted" />
@@ -63,10 +60,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 type HomeDrawerProps = { visible: boolean; onClose: () => void };
 
 /**
- * The side menu, on Home and the Search tab: IOC search, which Home runs, then the modules, each with
- * its own screen. Modules have a back button instead of this menu. What the user's licences don't include
- * isn't listed. What the subscription locks is, with a lock: Home then shows why in place of its search
- * bar; a module can't be opened.
+ * The side menu, on Home and the search tabs: the modules, each with its own screen, which has a back
+ * button instead of this menu. Modules the user's licences don't include aren't listed; those locked by
+ * the subscription are, with a lock, and can't be opened.
  */
 export function HomeDrawer({ visible, onClose }: HomeDrawerProps) {
   const insets = useSafeAreaInsets();
@@ -74,7 +70,6 @@ export function HomeDrawer({ visible, onClose }: HomeDrawerProps) {
   const { appName } = useBranding();
   // Only the subscription can lock what is listed: what the licences leave out is hidden.
   const lockLabel = (access: AccessDecision) => (access.allowed ? undefined : 'Active subscription');
-  const onHome = usePathname() === '/home';
   const modules = MODULES.filter(({ requires }) => isModuleOffered(user, requires));
 
   // What was picked runs once the menu has slid away: a screen opening at the same time would make both
@@ -100,17 +95,6 @@ export function HomeDrawer({ visible, onClose }: HomeDrawerProps) {
       </View>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 24 }}>
-        {isSearchOffered(user, 'ioc') ? (
-          <Group title="Search">
-            <DrawerRow
-              title="IOC"
-              icon={FingerprintPattern}
-              selected={onHome}
-              lockedBy={lockLabel(searchAccess(user, 'ioc'))}
-              onPress={() => closeThen(() => router.navigate('/home'))}
-            />
-          </Group>
-        ) : null}
         {modules.length > 0 ? (
           <Group title="Modules">
             {modules.map(({ title, icon, requires, href }) => {

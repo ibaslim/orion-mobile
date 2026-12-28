@@ -52,11 +52,6 @@ export type RecordGroup = {
 
 /** What the card shows between its pills and its footer, by the kind of record. */
 export type ResultBody =
-  /**
-   * IOC Threats: one shape for every index, as the web's expanded threat row: title, domain,
-   * description, then every other list field of the record in groups.
-   */
-  | { kind: 'threat'; title: string; domain?: string; description?: string; groups: RecordGroup[] }
   /** A report, page or listing with a title (leaks, markets, news, tracking, APT, generic). */
   | { kind: 'report'; title: string; snippet?: string; /** The page's address, under the text. */ address?: string }
   /** IP Threat Report (Compromise Monitoring): the web app's rows for a reported address. */
@@ -893,18 +888,6 @@ function toReportResult(raw: RawSearchResult, section: SearchSectionKey, index: 
   };
 }
 
-/** "defacement_model" → "Defacement", as the web app's Source Index column labels it. */
-function indexLabel(value: unknown): string | undefined {
-  const raw = list(value)[0];
-  if (!raw) return undefined;
-  const cleaned = raw
-    .replace(/^m[_\s-]+/i, '')
-    .replace(/[_\s-]*model$/i, '')
-    .replace(/[_-]+/g, ' ')
-    .trim();
-  return cleaned ? cleaned.replace(/\b\w/g, (letter) => letter.toUpperCase()) : undefined;
-}
-
 /** The host of an address, an email's domain, or a bare domain; "www." dropped (the web's `extractDomain`). */
 function hostOf(value: string): string | undefined {
   let raw = value.trim().replace(/^['"]|['"]$/g, '');
@@ -924,25 +907,6 @@ const values = (value: unknown): string[] =>
     .map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item).trim() : ''))
     .filter(Boolean);
 
-/** Fields the web leaves out of a threat's groups: shown elsewhere on the card, or bookkeeping. */
-const THREAT_SKIPPED = new Set([
-  'm_date',
-  'm_file',
-  'm_year',
-  'm_source',
-  'm_root_domain',
-  'm_channel',
-  'm_rank_index',
-  'm_hash',
-  'm_index',
-]);
-/** Shown first, in this order, as on the web. */
-const THREAT_FIRST: readonly { key: string; label: string }[] = [
-  { key: 'm_email', label: 'Email' },
-  { key: 'm_domain', label: 'Domain' },
-  { key: 'm_ip', label: 'IP' },
-  { key: 'm_password', label: 'Password' },
-];
 /** A group shows at most this many values, each cut to this length: some records hold whole pages. */
 const GROUP_VALUES = 50;
 const VALUE_LENGTH = 300;
@@ -957,83 +921,6 @@ function fieldLabel(key: string): string {
     .trim();
   if (!words) return key;
   return words.length < 4 ? words.toUpperCase() : capitalize(words.toLowerCase());
-}
-
-/**
- * The web's telemetry groups for a threat: every `m_` field holding a list, except those above and
- * any hash or index; Email, Domain, IP and Password first, then the rest by name.
- */
-function threatGroups(raw: RawSearchResult): RecordGroup[] {
-  const group = (key: string, label: string) => recordGroup(key, label, values(raw[key]));
-  const leading = defined(THREAT_FIRST.map(({ key, label }) => group(key, label)));
-  const firstKeys = new Set(THREAT_FIRST.map(({ key }) => key));
-  const rest = defined(
-    Object.keys(raw)
-      .filter(
-        (key) =>
-          key.startsWith('m_') &&
-          Array.isArray(raw[key]) &&
-          !THREAT_SKIPPED.has(key) &&
-          !firstKeys.has(key) &&
-          !/hash|index/i.test(key),
-      )
-      .map((key) => group(key, fieldLabel(key))),
-  ).sort((a, b) => a.label.localeCompare(b.label));
-  return [...leading, ...rest];
-}
-
-/**
- * IOC's Threats: records from every index, each laid out the same way, as the web's Threats table
- * and its expanded row: the source index ("Leak", "Defacement") as the pill, the record's main
- * address to copy, its date, then the title, domain and description, and every other list field in
- * groups.
- */
-function toThreatResult(raw: RawSearchResult, section: SearchSectionKey, index: number): SearchResult {
-  const shared = base(raw, section, index);
-  const rank = raw.rank_index ?? raw.m_rank_index ?? raw.m_index ?? raw.index ?? raw.type ?? raw.file_type;
-  const label = indexLabel(rank);
-  const url = [raw.m_url, raw.m_base_url, raw.m_domain, raw.m_weblink].flatMap(values)[0];
-  const domain = [
-    raw.m_base_url,
-    raw.m_url,
-    raw.m_weblink,
-    raw.m_web_url,
-    raw.m_domain,
-    raw.m_root_domain,
-    raw.m_websites,
-  ]
-    .flatMap(values)
-    .map(hostOf)
-    .find(Boolean);
-  const title = [raw.m_title, raw.title, raw.m_name, raw.name].flatMap(values).map(prose).find(Boolean);
-  const description = [
-    raw.m_important_content,
-    raw.m_description,
-    raw.m_content,
-    raw.m_title,
-    raw.description,
-    raw.content,
-    raw.title,
-  ]
-    .flatMap(values)
-    .map((value) =>
-      prose(value)?.replace(/^(description|m_description|content|m_content|title|m_title)\s*[:=-]\s*/i, ''),
-    )
-    .find(Boolean);
-  return {
-    ...shared,
-    date: parseDate(raw.m_date) ?? parseDate(raw.m_update_date) ?? shared.date,
-    tags: label ? [label] : [],
-    url,
-    meta: [],
-    body: {
-      kind: 'threat',
-      title: clip(title ?? domain ?? 'Untitled record', TITLE_LENGTH),
-      domain,
-      description: description && description !== title ? clip(description, SNIPPET_LENGTH * 2) : undefined,
-      groups: threatGroups(raw),
-    },
-  };
 }
 
 /** A value as matched against the search: lower case, quotes, stars and a `field:` prefix taken off. */
@@ -1093,8 +980,6 @@ export function toSearchResult(raw: RawSearchResult, section: SearchSectionKey, 
       return toMessageResult(raw, section, index);
     case 'exploit_model':
       return toExploitResult(raw, section, index);
-    case 'threat_model':
-      return toThreatResult(raw, section, index);
     case 'apt_model':
     case 'malware_model':
       return toAptResult(raw, section, index);

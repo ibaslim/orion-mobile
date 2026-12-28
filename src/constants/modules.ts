@@ -94,8 +94,8 @@ export function moduleByHref(href: Href): IntelligenceModule {
 }
 
 /**
- * Search sections in the web app's order (its `sortGroupedResults` pipe, then Social, then IOC's two
- * tabs). `title` names a section in chips; `heading` is the web app's name for its panel
+ * Search sections in the web app's order (its `sortGroupedResults` pipe, then Social, then IOC's
+ * results). `title` names a section in chips; `heading` is the web app's name for its panel
  * ("Leak Results").
  */
 export const SEARCH_SECTIONS: readonly { key: SearchSectionKey; title: string; heading: string }[] = [
@@ -112,9 +112,8 @@ export const SEARCH_SECTIONS: readonly { key: SearchSectionKey; title: string; h
   { key: 'tracking_model', title: 'Tracking', heading: 'Tracking Results' },
   { key: 'news_model', title: 'News', heading: 'News Results' },
   { key: 'social_model', title: 'Social', heading: 'Social Results' },
-  // IOC's two tabs, named as the web app's IOC tab names them.
+  // IOC's results, named as the web app's IOC tab names them.
   { key: 'stealer_model', title: 'Stealers', heading: 'Stealers' },
-  { key: 'threat_model', title: 'Threats', heading: 'Threats' },
 ];
 
 /** Deep Search's tabs, in the Search tab's order: the Figma design's, then the sections it leaves out. */

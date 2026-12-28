@@ -20,12 +20,12 @@ export function SectionHeading({ section }: { section: SearchSection }) {
 }
 
 /** Sections whose footer counts loaded out of total and says when the list ends, as the web app's IOC tab. */
-const COUNTED: ReadonlySet<SearchSectionKey> = new Set(['stealer_model', 'threat_model']);
+const COUNTED: ReadonlySet<SearchSectionKey> = new Set(['stealer_model']);
 
 /**
  * Under a section's cards in a list. While more can come, two card skeletons stand where the
  * next cards will appear: the next page is already being fetched as the list nears its end, so
- * there is nothing to press. If that fetch fails, "Try again". IOC's tabs also show how many are
+ * there is nothing to press. If that fetch fails, "Try again". Stealer records also show how many are
  * loaded out of the total ("20/134") and "No More Results" at the end, as the web app does.
  */
 export function LoadMoreFooter({

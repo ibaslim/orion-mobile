@@ -603,35 +603,6 @@ function RecordDetails({
   );
 }
 
-/**
- * IOC Threats, one shape for every index (the web's expanded threat row): the title, the domain in
- * mono, the description (tinted when it holds what was searched).
- */
-function ThreatBody({ body, terms }: { body: BodyOf<'threat'>; terms: readonly string[] }) {
-  const described = body.description && isMatch(body.description, terms);
-  return (
-    <View className="gap-3">
-      <View className="gap-1">
-        <Text numberOfLines={2} className="text-[15px] font-semibold leading-5 text-content">
-          {body.title}
-        </Text>
-        {body.domain ? (
-          <Text numberOfLines={1} className="font-mono text-[13px] text-content-muted">
-            {body.domain}
-          </Text>
-        ) : null}
-      </View>
-      {body.description ? (
-        <View className={described ? `rounded-lg px-3 py-2 ${MATCH_TINT}` : undefined}>
-          <Text numberOfLines={4} className={`text-sm leading-5 ${described ? MATCH_TEXT : 'text-content-muted'}`}>
-            {body.description}
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 /** A labelled row of a stealer record: tap to copy, tinted when it holds what was searched. */
 function MatchField({ field, terms }: { field: Field; terms: readonly string[] }) {
   const matched = isMatch(field.value, terms);
@@ -760,8 +731,6 @@ function RawLine({ credential, reveal }: { credential: Credential; reveal: Revea
 function Body({ result, terms, reveal }: { result: SearchResult; terms: readonly string[]; reveal: Reveal }) {
   const { body } = result;
   switch (body.kind) {
-    case 'threat':
-      return <ThreatBody body={body} terms={terms} />;
     case 'credential':
       return <CredentialBody credential={body.credential} terms={terms} reveal={reveal} />;
     case 'compromise':
@@ -840,10 +809,9 @@ export function ResultCard({
       : undefined;
   const reportAction = openReport ? <ReportButton onPress={openReport} /> : undefined;
   const { reveal, dialog } = usePasswordReveal();
-  // Threats and stealer records carry their date up top, next to their pill, as the web's table rows do.
-  const topDate =
-    (body.kind === 'threat' || body.kind === 'credential') && result.date ? formatDate(result.date) : undefined;
-  const groups = body.kind === 'threat' ? body.groups : body.kind === 'credential' ? body.credential.groups : undefined;
+  // Stealer records carry their date up top, next to their pill, as the web's table rows do.
+  const topDate = body.kind === 'credential' && result.date ? formatDate(result.date) : undefined;
+  const groups = body.kind === 'credential' ? body.credential.groups : undefined;
   const hasRaw = body.kind === 'credential' && !!body.credential.raw;
   // Exploits have no pills: their link button sits in the body's first row instead of one of its own.
   const top =

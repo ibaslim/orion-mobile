@@ -15,21 +15,17 @@ import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { NO_FILTERS, STEALER_FILTERS, type IocFilters, type SearchFilters } from '@/constants/search-filters';
+import { NO_FILTERS, type IocFilters, type SearchFilters } from '@/constants/search-filters';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
+import { useIocKind } from '@/hooks/use-ioc-kind';
 import { useResultWindow } from '@/hooks/use-result-window';
 import { useStealerSearch } from '@/hooks/use-stealer-search';
 import { getErrorMessage } from '@/services/api';
-import { canFilterStealers, isCardQuery } from '@/services/search';
+import { asIocKind, IOC_KINDS, queryLabel, toIocQuery, type IocKind } from '@/utils/ioc-builder';
 import { filterChips } from '@/utils/search-filters';
 import { searchTerms, type SearchResult } from '@/utils/search-results';
 
 const keyOf = (result: SearchResult) => result.id;
-
-const CARD_TABS = [
-  { value: 'all', label: 'All' },
-  { value: 'fullBin', label: 'Full BIN' },
-] as const;
 
 function RowGap() {
   return <View className="h-3" />;
@@ -40,8 +36,8 @@ const asSearchFilters = (ioc: IocFilters): SearchFilters => ({ ...NO_FILTERS, io
 
 /**
  * Stealerlogs (the web's Stealer logs page): every leaked login as soon as it opens, then searched
- * with the same field syntax, query builder and cards as Home's IOC tab. It adds what the web's page
- * has: the password scheme filter, full card numbers, and the index of domains found.
+ * with the same field syntax, query builder and cards as the IOC tab. It adds what the web's page
+ * has: the password scheme filter and the index of domains found.
  */
 export function StealerScreen() {
   const { query, filters, data, error, loading, moreFailed, search, loadMore } = useStealerSearch();
@@ -59,18 +55,23 @@ export function StealerScreen() {
   });
 
   const chips = filterChips(asSearchFilters(filters), 'ioc');
-  const terms = searchTerms(query);
-  const narrowed = chips.length > 0 || filters.stealer !== 'all' || filters.fullBin;
+  const terms = searchTerms(toIocQuery(query));
+  const narrowed = chips.length > 0;
 
-  const run = (next: string, withFilters: IocFilters = filters) => {
+  const types = useIocKind(text);
+
+  /** `wanted`: the query to send, when it isn't `next` in the open type tab. */
+  const run = (next: string, withFilters: IocFilters = filters, wanted = types.queryFor(next)) => {
     Keyboard.dismiss();
     setText(next);
-    search(next, {
-      ...withFilters,
-      // A tab bar that doesn't apply to this search isn't shown, so it mustn't narrow it unseen.
-      stealer: canFilterStealers(next) ? withFilters.stealer : 'all',
-      fullBin: withFilters.fullBin && isCardQuery(next),
-    });
+    search(wanted, withFilters);
+  };
+
+  /** Another type for the same text: searched again in that field. */
+  const chooseType = (kind: IocKind) => {
+    types.pick(kind);
+    const next = text.trim();
+    if (next) run(next, filters, asIocKind(next, kind));
   };
 
   const section: SearchSection | undefined =
@@ -95,21 +96,7 @@ export function StealerScreen() {
           </View>
           <FilterButton count={chips.length} onPress={() => setFiltersOpen(true)} />
         </View>
-        {canFilterStealers(query) ? (
-          <Tabs
-            options={STEALER_FILTERS}
-            value={filters.stealer}
-            scroll
-            onChange={(stealer) => run(text.trim(), { ...filters, stealer })}
-          />
-        ) : null}
-        {isCardQuery(query) ? (
-          <Tabs
-            options={CARD_TABS}
-            value={filters.fullBin ? 'fullBin' : 'all'}
-            onChange={(value) => run(text.trim(), { ...filters, fullBin: value === 'fullBin' })}
-          />
-        ) : null}
+        {types.kind ? <Tabs options={IOC_KINDS} value={types.kind} scroll onChange={chooseType} /> : null}
         <FilterChips
           chips={chips.map(({ id, label, without }) => ({ id, label, onRemove: () => run(text.trim(), without.ioc) }))}
         />
@@ -137,14 +124,14 @@ export function StealerScreen() {
         <Appear className="gap-1 px-1 pt-4">
           <Text className="text-base font-semibold text-content">
             No stealer logs
-            {query ? ` for “${query}”` : ''}
+            {query ? ` for “${queryLabel(query)}”` : ''}
             {narrowed ? ' with these filters' : ''}
           </Text>
           <Text className="text-sm leading-5 text-content-muted">
             {narrowed
               ? 'Remove a filter or widen the dates.'
               : query
-                ? 'Check the spelling, or build a search by field in the filters.'
+                ? 'Check the spelling and that the right type is selected above.'
                 : 'Pull down to check again.'}
           </Text>
         </Appear>

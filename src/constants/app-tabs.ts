@@ -14,8 +14,7 @@ export type AppTab = {
 };
 
 /**
- * Tabs in bar order. IOC and Custom Report are placeholders until their screens are built.
- * IOC has the same icon as in the side menu (components/navigation/home-drawer.tsx).
+ * Tabs in bar order. Custom Report is a placeholder until its screen is built.
  */
 export const APP_TABS: readonly AppTab[] = [
   { name: 'home', title: 'Home', icon: House },
