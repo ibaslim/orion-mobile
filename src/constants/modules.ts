@@ -67,13 +67,13 @@ export const MODULES: readonly IntelligenceModule[] = [
     href: '/module/exploit',
   },
   {
-    title: 'Actors and Malware',
+    title: 'Actors & Malware',
     icon: Biohazard,
     requires: ACTORS_REQUIRE,
     href: '/module/actors',
   },
   {
-    title: 'News and Feed',
+    title: 'News Feed',
     icon: Newspaper,
     requires: { module: 'feed' },
     href: '/module/feed',

@@ -1,76 +1,85 @@
 import { router } from 'expo-router';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LogoMark } from '@/components/logo-mark';
+import { LogoWordmark } from '@/components/logo-wordmark';
+import { SystemBarStrip } from '@/components/navigation/system-bar-strip';
+import { Chevron } from '@/components/ui/chevron';
 import { Drawer } from '@/components/ui/drawer';
+import { Fold } from '@/components/ui/fold';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
-import { MODULES } from '@/constants/modules';
+import { MENU_CARDS, MENU_FOOTER, type MenuItem, type PlannedItem } from '@/constants/menu';
 import { useAccessUser } from '@/hooks/use-access';
-import { useBranding } from '@/hooks/use-branding';
 import type { AppIcon } from '@/types/ui';
-import { isModuleOffered, moduleAccess, type AccessDecision } from '@/utils/access';
+import { moduleAccess } from '@/utils/access';
 
 type RowProps = {
   title: string;
   icon: AppIcon;
-  /** What opens it, when it is locked: an active subscription. */
-  lockedBy?: string;
+  /** The user's licences don't include it, or the subscription isn't active. */
+  locked: boolean;
   /** Left out when the row can't be opened. */
   onPress?: () => void;
 };
 
-function DrawerRow({ title, icon, lockedBy, onPress }: RowProps) {
+function DrawerRow({ title, icon, locked, onPress }: RowProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={lockedBy ? `${title}, needs ${lockedBy}` : title}
+      accessibilityLabel={locked ? `${title}, locked` : title}
       accessibilityState={{ disabled: !onPress }}
       disabled={!onPress}
       onPress={onPress}
-      className="min-h-12 flex-row items-center gap-3 rounded-xl px-3 py-2 active:bg-surface-muted">
-      <View className="w-5 items-center">
-        <Icon icon={icon} size={20} tone="muted" />
-      </View>
-      <Text className={`flex-1 text-[15px] font-medium ${lockedBy ? 'text-content-muted' : 'text-content'}`}>{title}</Text>
-      {lockedBy ? (
-        <View className="flex-row items-center gap-1">
-          <Icon icon={ICONS.locked} size={12} tone="muted" />
-          <Text className="text-xs text-content-muted">{lockedBy}</Text>
-        </View>
-      ) : null}
+      className="min-h-11 flex-row items-center gap-3.5 px-4 active:bg-surface-muted">
+      <Icon icon={icon} size={20} tone="muted" />
+      <Text className="flex-1 text-base font-medium text-content">{title}</Text>
+      {locked ? <Icon icon={ICONS.locked} size={16} tone="muted" /> : null}
     </Pressable>
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function SectionHeader({ title, open, onPress }: { title: string; open: boolean; onPress: () => void }) {
   return (
-    <View>
-      <Text accessibilityRole="header" className="px-3 pb-2 text-[13px] font-medium text-content-muted">
-        {title}
-      </Text>
-      {children}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ expanded: open }}
+      onPress={onPress}
+      className="min-h-10 flex-row items-center justify-between px-4 active:opacity-60">
+      <Text className="text-[13px] font-semibold text-content-muted">{title}</Text>
+      <Chevron open={open} />
+    </Pressable>
+  );
+}
+
+function FooterLink({ title, icon, onPress }: { title: string; icon: AppIcon; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      className="min-h-12 flex-1 items-center gap-1.5 rounded-xl py-2 active:opacity-60">
+      <Icon icon={icon} size={20} tone="muted" />
+      <Text className="text-center text-xs text-content-muted">{title}</Text>
+    </Pressable>
   );
 }
 
 type HomeDrawerProps = { visible: boolean; onClose: () => void };
 
 /**
- * The side menu, on Home and the search tabs: the modules, each with its own screen, which has a back
- * button instead of this menu. Modules the user's licences don't include aren't listed; those locked by
- * the subscription are, with a lock, and can't be opened.
+ * The side menu, on Home and the search tabs, from the Figma design: cards of sections that fold, over the
+ * whole screen. Every module is listed; those the user's licences don't include, or an inactive
+ * subscription locks, have a lock and can't be opened. What isn't built yet opens a screen that says so.
  */
 export function HomeDrawer({ visible, onClose }: HomeDrawerProps) {
   const insets = useSafeAreaInsets();
   const user = useAccessUser();
-  const { appName } = useBranding();
-  // Only the subscription can lock what is listed: what the licences leave out is hidden.
-  const lockLabel = (access: AccessDecision) => (access.allowed ? undefined : 'Active subscription');
-  const modules = MODULES.filter(({ requires }) => isModuleOffered(user, requires));
+  const [folded, setFolded] = useState<readonly string[]>([]);
+  const toggle = (title: string) =>
+    setFolded((now) => (now.includes(title) ? now.filter((other) => other !== title) : [...now, title]));
 
   // What was picked runs once the menu has slid away: a screen opening at the same time would make both
   // stutter.
@@ -84,34 +93,73 @@ export function HomeDrawer({ visible, onClose }: HomeDrawerProps) {
     picked.current = null;
     action?.();
   };
+  const openPlanned = ({ planned }: PlannedItem) =>
+    closeThen(() => router.push({ pathname: '/module/planned', params: { item: planned } }));
+
+  const renderItem = (item: MenuItem) => {
+    if ('planned' in item) {
+      return (
+        <DrawerRow
+          key={item.title}
+          title={item.title}
+          icon={item.icon}
+          locked={false}
+          onPress={() => openPlanned(item)}
+        />
+      );
+    }
+    const { title, icon, requires, href } = item;
+    const locked = !moduleAccess(user, requires).allowed;
+    return (
+      <DrawerRow
+        key={title}
+        title={title}
+        icon={icon}
+        locked={locked}
+        onPress={href && !locked ? () => closeThen(() => router.push(href)) : undefined}
+      />
+    );
+  };
 
   return (
     <Drawer visible={visible} onClose={onClose} onClosed={onClosed}>
-      <View style={{ paddingTop: insets.top + 12 }} className="flex-row items-center gap-3 px-6 pb-4">
-        <LogoMark size={28} />
-        <Text numberOfLines={1} className="flex-1 text-base font-semibold text-content">
-          {appName}
-        </Text>
+      {/* The menu button is where the search tabs' header has it, so it closes what it opened. */}
+      <View style={{ paddingTop: insets.top }}>
+        <View className="flex-row items-center px-1.5 py-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close menu"
+            onPress={onClose}
+            className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
+            <Icon icon={ICONS.menu} size={20} />
+          </Pressable>
+          <View className="ml-2.5">
+            <LogoWordmark height={32} />
+          </View>
+        </View>
       </View>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 24 }}>
-        {modules.length > 0 ? (
-          <Group title="Modules">
-            {modules.map(({ title, icon, requires, href }) => {
-              const lock = lockLabel(moduleAccess(user, requires));
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 16, gap: 10 }}>
+        {MENU_CARDS.map((sections) => (
+          <View key={sections[0].title} className="overflow-hidden rounded-2xl bg-surface py-1">
+            {sections.map(({ title, items }) => {
+              const open = !folded.includes(title);
               return (
-                <DrawerRow
-                  key={title}
-                  title={title}
-                  icon={icon}
-                  lockedBy={lock}
-                  onPress={href && !lock ? () => closeThen(() => router.push(href)) : undefined}
-                />
+                <View key={title}>
+                  <SectionHeader title={title} open={open} onPress={() => toggle(title)} />
+                  <Fold open={open}>{items.map(renderItem)}</Fold>
+                </View>
               );
             })}
-          </Group>
-        ) : null}
+          </View>
+        ))}
+        <View className="flex-row pt-1.5">
+          {MENU_FOOTER.map((item) => (
+            <FooterLink key={item.title} title={item.title} icon={item.icon} onPress={() => openPlanned(item)} />
+          ))}
+        </View>
       </ScrollView>
+      <SystemBarStrip />
     </Drawer>
   );
 }
