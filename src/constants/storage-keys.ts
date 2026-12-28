@@ -12,4 +12,6 @@ export const SETTING_KEYS = {
   profileVisible: 'profile-visible',
   /** The company's own domain and whether it is in use, chosen before signing in. */
   tenantDomain: 'tenant-domain',
+  /** The name and downloaded logos of each server used (services/branding.ts). */
+  branding: 'branding',
 } as const;

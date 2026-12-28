@@ -3,6 +3,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { getServerUrl, getTenantDomain, subscribeTenantDomain } from '@/lib/tenant-domain';
+import { syncBranding } from '@/services/branding';
 import { pingServer } from '@/services/tenant-domain';
 
 /** The company domain, and whether it is in use rather than Orion's own server. */
@@ -32,6 +33,8 @@ export function useServer(): { url: string; status: ServerStatus } {
         const online = await pingServer(controller.signal);
         asking = false;
         if (controller.signal.aborted) return;
+        // Opened offline, the app may still have the tenant's logos to fetch.
+        if (online) void syncBranding();
         setAnswer((last) => (last?.url === url && last.online === online ? last : { url, online }));
         if (AppState.currentState === 'active') {
           timer = setTimeout(() => void ask(), online ? ASK_AGAIN_MS.online : ASK_AGAIN_MS.offline);

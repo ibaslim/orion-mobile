@@ -15,7 +15,9 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { APPEAR_MS, EASE_PANEL } from '@/constants/motion';
-import { ORION_HOST } from '@/lib/tenant-domain';
+import { env } from '@/config/env';
+import { useBranding } from '@/hooks/use-branding';
+import { ORION_HOST, tenantUrl } from '@/lib/tenant-domain';
 
 export type Server = 'orion' | 'company';
 
@@ -33,6 +35,8 @@ export type ServerChoiceProps = {
 
 /** Orion's own server or the company's. The outline slides to the one chosen; the one in use has the green tick. */
 export function ServerChoice({ chosen, connected, companyHost, onChoose }: ServerChoiceProps) {
+  const companyUrl = companyHost ? tenantUrl(companyHost) : undefined;
+  const hasLogo = !!useBranding(companyUrl).logo;
   const reduceMotion = useReducedMotion();
   const at = useSharedValue(chosen === 'company' ? 1 : 0);
   useEffect(() => {
@@ -46,7 +50,7 @@ export function ServerChoice({ chosen, connected, companyHost, onChoose }: Serve
       <Row
         name="Orion"
         host={ORION_HOST}
-        picture={<LogoMark size={40} />}
+        picture={<LogoMark size={40} serverUrl={env.apiUrl} />}
         chosen={chosen === 'orion'}
         connected={connected === 'orion'}
         onPress={() => onChoose('orion')}
@@ -55,9 +59,13 @@ export function ServerChoice({ chosen, connected, companyHost, onChoose }: Serve
         name="My company"
         host={companyHost}
         picture={
-          <View className="size-10 items-center justify-center rounded-[10px] bg-surface-muted">
-            <Icon icon={ICONS.company} size={20} tone="muted" />
-          </View>
+          companyUrl && hasLogo ? (
+            <LogoMark size={40} serverUrl={companyUrl} />
+          ) : (
+            <View className="size-10 items-center justify-center rounded-[10px] bg-surface-muted">
+              <Icon icon={ICONS.company} size={20} tone="muted" />
+            </View>
+          )
         }
         chosen={chosen === 'company'}
         connected={connected === 'company'}
