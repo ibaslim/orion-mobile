@@ -1,6 +1,7 @@
 import { ENDPOINTS } from '@/constants/endpoints';
 import type { FieldLookup, ModuleFilters } from '@/constants/module-filters';
 import { moduleAt, type ReportModule } from '@/constants/report-modules';
+import { subscribeTenantDomain } from '@/lib/tenant-domain';
 import { api } from '@/services/api';
 import type { RawSearchSection } from '@/types/search';
 
@@ -47,6 +48,8 @@ const MAX_VALUES = 5;
 
 /** The answers of `FieldLookup.from` endpoints: whole lists, so each is asked once and searched here. */
 const options = new Map<string, Record<string, unknown>>();
+// Another server has its own lists.
+subscribeTenantDomain(() => options.clear());
 
 const optionsOf = ({ from }: FieldLookup): string[] => {
   const values = from && options.get(from.endpoint)?.[from.list];

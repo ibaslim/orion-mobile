@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { MODULES, SEARCH_MODES } from '@/constants/modules';
 import { useAccessUser } from '@/hooks/use-access';
+import { useBranding } from '@/hooks/use-branding';
 import type { SearchMode } from '@/services/search';
 import type { AppIcon } from '@/types/ui';
 import { isModuleOffered, isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
@@ -76,6 +77,7 @@ type HomeDrawerProps = {
 export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerProps) {
   const insets = useSafeAreaInsets();
   const user = useAccessUser();
+  const { appName } = useBranding();
   // Only the subscription can lock what is listed: what the licences leave out is hidden.
   const lockLabel = (access: AccessDecision) => (access.allowed ? undefined : 'Active subscription');
   const searches = SEARCH_MODES.filter(({ value }) => isSearchOffered(user, value));
@@ -98,7 +100,9 @@ export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerP
     <Drawer visible={visible} onClose={onClose} onClosed={onClosed}>
       <View style={{ paddingTop: insets.top + 12 }} className="flex-row items-center gap-3 px-6 pb-4">
         <LogoMark size={28} />
-        <Text className="flex-1 text-base font-semibold text-content">Orion Intelligence</Text>
+        <Text numberOfLines={1} className="flex-1 text-base font-semibold text-content">
+          {appName}
+        </Text>
       </View>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 24 }}>

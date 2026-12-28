@@ -19,7 +19,7 @@ The iOS and Android companion to the Orion Intelligence web app. It lets securit
 - **Search:** IOC search looks up indicators such as domains, emails, IP addresses and usernames in stealer logs and other threat records. Deep Search covers every intelligence module at once. Both have suggestions and filters, and IOC search has a query builder. Home opens on Deep Search; its side menu switches to IOC and opens the modules, and until you search it shows insights on what the indexes hold.
 - **Intelligence modules:** General Intelligence, Data Breach, Marketplace, Compromise Monitoring, Social, Exploit, Actors and Malware, News and Feed, and Stealerlogs, each with its own search and filters.
 - **Reports:** the full record behind a result, with its metadata, formatted raw JSON, and copy, open and share actions. Reports can be exported as PDF, JSON (STIX) or CSV, and summarized with AI.
-- **Authentication:** login with two-factor authentication, signup, email verification, password reset and account recovery.
+- **Authentication:** login with two-factor authentication, signup, email verification, password reset and account recovery. Users whose company runs Orion on its own domain choose it from the sign-in screen, which always shows the address in use.
 - **Account:** password, two-factor authentication and account deletion, plus a light, dark or system theme.
 - **Access control:** modules follow the user's licences, and account settings follow the user's role.
 

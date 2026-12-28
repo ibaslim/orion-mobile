@@ -11,6 +11,7 @@ import {
   RETRY_BACKOFF_BASE_MS,
   RETRY_BACKOFF_MAX_MS,
 } from '@/constants/api';
+import { getServerUrl } from '@/lib/tenant-domain';
 import { ApiError, codeForResponse, fallbackMessage, parseErrorBody } from '@/services/api/errors';
 import type { HttpMethod, QueryParams, RequestOptions } from '@/types/api';
 
@@ -30,7 +31,7 @@ export async function httpRequest<T>(
   body?: unknown,
   options: HttpOptions = {},
 ): Promise<T> {
-  const url = buildUrl(path, options.query);
+  const url = buildUrl(options.baseUrl ?? getServerUrl(), path, options.query);
   const maxRetries = options.retries ?? (method === 'GET' ? DEFAULT_GET_RETRIES : 0);
 
   for (let attempt = 0; ; attempt++) {
@@ -107,8 +108,8 @@ async function send<T>(method: HttpMethod, url: string, body: unknown, options: 
   return data as T;
 }
 
-function buildUrl(path: string, query?: QueryParams): string {
-  const base = `${env.apiUrl}${path.startsWith('/') ? path : `/${path}`}`;
+function buildUrl(origin: string, path: string, query?: QueryParams): string {
+  const base = `${origin}${path.startsWith('/') ? path : `/${path}`}`;
   if (!query) return base;
 
   const params = new URLSearchParams();
