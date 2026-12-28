@@ -7,12 +7,13 @@ import { usePanelDrag, usePanelMotion, usePresence } from '@/hooks/use-panel-mot
 
 const OPEN_MS = 320;
 const CLOSE_MS = 220;
-const MAX_WIDTH = 320;
+/** Fills a phone, as in the Figma design; on a tablet it stops here. */
+const MAX_WIDTH = 480;
 const TAP_SLOP = 8;
 
 type DrawerProps = {
   visible: boolean;
-  /** Called on a tap outside, a swipe to the left, or Android's back. */
+  /** Called on a tap outside (where there is any), a swipe to the left, or Android's back. */
   onClose: () => void;
   /** Called once it has slid away. Open another screen from here, so the two don't animate at once. */
   onClosed?: () => void;
@@ -48,7 +49,7 @@ export function Drawer({ visible, onClose, onClosed, children }: DrawerProps) {
 
 function DrawerPanel({ visible, onClose, onClosed, children }: Required<DrawerProps>) {
   const { width: windowWidth } = useWindowDimensions();
-  const width = Math.min(MAX_WIDTH, windowWidth * 0.85);
+  const width = Math.min(MAX_WIDTH, windowWidth);
   const motion = usePanelMotion({ visible, onClosed, openMs: OPEN_MS, closeMs: CLOSE_MS });
   const { away, measure } = motion;
   // Only a sideways drag is taken, so rows stay tappable and the list still scrolls.
@@ -90,7 +91,7 @@ function DrawerPanel({ visible, onClose, onClosed, children }: Required<DrawerPr
         <Animated.View
           onLayout={(event) => measure(event.nativeEvent.layout.width)}
           style={[{ width, height: '100%' }, panelStyle]}>
-          <View accessibilityViewIsModal className="flex-1 border-r border-border bg-surface">
+          <View accessibilityViewIsModal className="flex-1 bg-page">
             {children}
           </View>
         </Animated.View>

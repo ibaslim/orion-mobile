@@ -131,10 +131,7 @@ export const filterCount = (filters: SearchFilters, mode: SearchMode) => filterC
 
 /** This tab's filters back to none; the other tab's stay. */
 export const clearFilters = (filters: SearchFilters, mode: SearchMode): SearchFilters =>
-  mode === 'ioc'
-    ? // The rows above the results aren't in the sheet, so clearing the sheet leaves them as they are.
-      { ...filters, ioc: { ...NO_FILTERS.ioc, stealer: filters.ioc.stealer, fullBin: filters.ioc.fullBin } }
-    : { ...filters, deep: NO_FILTERS.deep };
+  mode === 'ioc' ? { ...filters, ioc: NO_FILTERS.ioc } : { ...filters, deep: NO_FILTERS.deep };
 
 /** The `daterange` the web's date picker sends, "YYYY-MM-DD,YYYY-MM-DD" ending today, or "" for any time. */
 export function toDateRange(range: DateRange, today = new Date()): string {

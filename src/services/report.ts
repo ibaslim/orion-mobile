@@ -12,7 +12,7 @@ export const REPORT_LAYOUTS = {
   social: 'chat',
   chat: 'chat',
   breach: 'general',
-  /** Leak, tracking and news records opened from News and Feed. */
+  /** Leak, tracking and news records opened from News Feed. */
   news: 'general',
   strategic: 'general',
   marketplace: 'general',

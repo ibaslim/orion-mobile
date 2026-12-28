@@ -6,7 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import { TextInput } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 
-type SearchBarProps = {
+export type SearchBarProps = {
   value: string;
   onChangeText: (text: string) => void;
   /** Runs with the trimmed text when the keyboard's search key is pressed. */
@@ -19,6 +19,8 @@ type SearchBarProps = {
   allowEmpty?: boolean;
   /** Whether the field has focus, e.g. to show suggestions only while typing. */
   onFocusChange?: (focused: boolean) => void;
+  /** A page-coloured box without a border, for a bar on a surface (the Search tab's header). */
+  plain?: boolean;
 };
 
 /** The field's box with a search icon, the keyboard's search key, and a clear button while there is text. */
@@ -31,11 +33,12 @@ export function SearchBar({
   placeholder = 'Search',
   allowEmpty = false,
   onFocusChange,
+  plain = false,
 }: SearchBarProps) {
   const [focused, setFocused] = useState(false);
 
   return (
-    <View className={fieldBoxClassName({ focused })}>
+    <View className={plain ? 'min-h-11 flex-row items-center gap-2.5 rounded-xl bg-page px-3.5' : fieldBoxClassName({ focused })}>
       <FieldIcon icon={ICONS.search} focused={focused} />
       <TextInput
         value={value}
@@ -60,7 +63,7 @@ export function SearchBar({
         placeholderTextColorClassName="accent-content-muted"
         cursorColorClassName="accent-primary"
         selectionColorClassName="accent-primary"
-        className="min-h-12 flex-1 px-0 text-base text-content"
+        className={`flex-1 px-0 text-base text-content ${plain ? 'min-h-11 py-0' : 'min-h-12'}`}
       />
       {value || alwaysClearable ? (
         <Pressable
@@ -68,8 +71,8 @@ export function SearchBar({
           accessibilityLabel="Clear search"
           hitSlop={8}
           onPress={onClear}
-          className="-mr-1 size-8 items-center justify-center rounded-full active:bg-surface-muted">
-          <Icon icon={ICONS.clear} size={18} tone="muted" />
+          className="-mr-1 size-8 items-center justify-center active:opacity-60">
+          <Icon icon={ICONS.close} size={20} tone="muted" />
         </Pressable>
       ) : null}
     </View>

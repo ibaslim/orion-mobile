@@ -1,10 +1,9 @@
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import type { SearchSection } from '@/hooks/use-consolidated-search';
-import type { SearchSectionKey } from '@/types/search';
 
-/** A count with its thousands grouped (28,257), the same everywhere on Home. */
+/** A count with its thousands grouped (28,257), the same everywhere. */
 export const groupThousands = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /** The count a section can honestly show: the server gives pages, not totals. */
@@ -27,37 +26,5 @@ export function Chip({ label, count, selected, onPress }: { label: string; count
         <Text className={`text-sm ${selected ? 'text-on-primary' : 'text-content-muted'}`}>{count}</Text>
       ) : null}
     </Pressable>
-  );
-}
-
-/** "All" and one chip per section with results. Scrolls sideways when they don't fit. */
-export function SectionChips({
-  sections,
-  selected,
-  onSelect,
-}: {
-  sections: SearchSection[];
-  selected: SearchSectionKey | null;
-  onSelect: (key: SearchSectionKey | null) => void;
-}) {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityRole="tablist"
-      // Bleeds to the screen edges, so chips scroll under the margin instead of being cut at it.
-      className="-mx-5"
-      contentContainerClassName="gap-2 px-5">
-      <Chip label="All" selected={selected === null} onPress={() => onSelect(null)} />
-      {sections.map((section) => (
-        <Chip
-          key={section.key}
-          label={section.title}
-          count={sectionCount(section)}
-          selected={selected === section.key}
-          onPress={() => onSelect(section.key)}
-        />
-      ))}
-    </ScrollView>
   );
 }

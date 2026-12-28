@@ -2,6 +2,7 @@ import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-
 import { useContext, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useCSSVariable } from 'uniwind';
 
 import { SystemBarStrip } from '@/components/navigation/system-bar-strip';
 import { Icon } from '@/components/ui/icon';
@@ -11,6 +12,10 @@ import { EASE_OUT } from '@/constants/motion';
 import type { AppIcon } from '@/types/ui';
 
 const MOVE_MS = 220;
+/** Between the bar and the bottom of the screen, or the phone's own buttons. */
+const BOTTOM_GAP = 8;
+/** How far the shadow reaches above the bar: a hidden bar slides this much further. */
+const SHADOW_REACH = 24;
 
 type TabDockProps = BottomTabBarProps & {
   /** The app's tabs (constants/app-tabs.ts), matched to the routes by name. */
@@ -38,14 +43,15 @@ function TabIcon({ icon, focused }: { icon: AppIcon; focused: boolean }) {
 }
 
 /**
- * The tab bar, from the Figma design: full width along the bottom, an icon over a label for every
- * tab, the selected one in the primary colour. It covers the phone's own buttons area too. It sits
- * over the content and reports its height to the navigator, so screens can leave room for it. A
- * screen hides it with `tabBarStyle: { display: 'none' }`: it slides off the bottom and stays mounted.
+ * The tab bar, from the Figma design: a rounded bar floating above the bottom of the screen, an icon
+ * over a label for every tab, the selected one in the primary colour. It sits over the content and reports its
+ * height, with the gap under it, to the navigator, so screens can leave room for it. A screen hides
+ * it with `tabBarStyle: { display: 'none' }`: it slides off the bottom and stays mounted.
  */
 export function TabDock({ state, descriptors, emitter, navigateToTab, insets, tabs }: TabDockProps) {
   const reduceMotion = useReducedMotion();
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
+  const [shadow, edge] = useCSSVariable(['--color-dock-shadow', '--color-dock-edge']).map(String);
 
   const focusedRoute = state.routes[state.index];
   const hidden = StyleSheet.flatten(descriptors[focusedRoute.key]?.options.tabBarStyle)?.display === 'none';
@@ -54,23 +60,35 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
   useEffect(() => {
     away.set(withTiming(hidden ? 1 : 0, { duration: reduceMotion ? 0 : MOVE_MS, easing: EASE_OUT }));
   }, [away, hidden, reduceMotion]);
-  const dockMotion = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * height.get() }] }));
+  const dockMotion = useAnimatedStyle(() => ({
+    transform: [{ translateY: away.get() * (height.get() + SHADOW_REACH) }],
+  }));
 
   return (
     <>
-      {/* Behind the bar: it shows only while the bar is away. */}
       <SystemBarStrip />
       <Animated.View
-        pointerEvents={hidden ? 'none' : 'auto'}
+        // The space around the bar lets touches through to the content.
+        pointerEvents={hidden ? 'none' : 'box-none'}
         accessibilityElementsHidden={hidden}
         importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
         onLayout={(event) => {
           height.set(event.nativeEvent.layout.height);
           reportHeight?.(event.nativeEvent.layout.height);
         }}
-        className="border-t border-border bg-surface"
-        style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }, dockMotion]}>
-        <View accessibilityRole="tablist" className="flex-row">
+        style={[
+          { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingBottom: insets.bottom + BOTTOM_GAP },
+          dockMotion,
+        ]}>
+        <View
+          accessibilityRole="tablist"
+          className="min-h-15 flex-row rounded-[30px] bg-surface px-1"
+          style={{
+            boxShadow: [
+              { offsetX: 0, offsetY: 8, blurRadius: 24, color: shadow },
+              { offsetX: 0, offsetY: 0, spreadDistance: 1, color: edge },
+            ],
+          }}>
           {state.routes.map((route, index) => {
             const tab = tabs.find((item) => item.name === route.name);
             if (!tab) return null;
@@ -83,6 +101,7 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
             };
 
             return (
+              // As wide as its label plus an equal share of the space left, as in the design.
               <Pressable
                 key={route.key}
                 accessibilityRole="tab"
@@ -90,15 +109,12 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
                 accessibilityState={{ selected: focused }}
                 onPress={onPress}
                 onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-                className="flex-1 items-center gap-1 pb-3 pt-2.5 active:opacity-60">
+                className="shrink grow items-center justify-center gap-0.5 py-2 active:opacity-60">
                 <TabIcon icon={tab.icon} focused={focused} />
-                {/* Shrinks rather than cuts off "Notifications" on narrow phones or with large text. */}
                 <Text
                   numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
                   maxFontSizeMultiplier={1.2}
-                  className={`self-stretch text-center text-[11px] ${focused ? 'font-bold text-primary' : 'font-medium text-content-muted'}`}>
+                  className={`text-xs font-medium ${focused ? 'text-primary' : 'text-content-muted'}`}>
                   {title}
                 </Text>
               </Pressable>

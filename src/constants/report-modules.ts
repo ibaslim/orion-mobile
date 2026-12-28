@@ -188,7 +188,7 @@ export const EXPLOIT_MODULE: ReportModule = {
  */
 export const ACTORS_MODULE: ReportModule = {
   key: 'actors',
-  title: 'Actors and Malware',
+  title: 'Actors & Malware',
   endpoint: ENDPOINTS.search.aptIntel,
   body: { platform_result_count: 100 },
   section: 'apt_model',
@@ -224,7 +224,7 @@ export const ACTORS_MODULE: ReportModule = {
  */
 export const FEED_MODULE: ReportModule = {
   key: 'feed',
-  title: 'News and Feed',
+  title: 'News Feed',
   endpoint: ENDPOINTS.search.breach,
   body: {},
   section: 'news_model',

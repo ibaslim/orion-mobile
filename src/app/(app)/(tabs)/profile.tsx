@@ -18,14 +18,14 @@ import { logout } from '@/services/auth';
 /** Shown in the About section. */
 const APP_VERSION = '1.0.3.31';
 
-export default function AccountTab() {
+export default function ProfileTab() {
   const state = useSession();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const session = state.status === 'signed_in' ? state.session : null;
   const preview = useAccessPreview();
 
   return (
-    <PlaceholderTab title="Account">
+    <PlaceholderTab title="Profile">
       {session ? <AccountCard session={session} /> : null}
 
       <View className="gap-7 pt-2">

@@ -60,7 +60,7 @@ const TYPE_TITLES: Record<ReportType, string> = {
   social: 'Social',
   chat: 'Chat',
   breach: 'Data Breach',
-  news: 'News and Feed',
+  news: 'News Feed',
   strategic: 'General Intelligence',
   marketplace: 'Marketplace',
   exploit: 'Exploit',

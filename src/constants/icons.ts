@@ -23,12 +23,12 @@ import Lock from 'lucide-react-native/icons/lock';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Mail from 'lucide-react-native/icons/mail';
 import MapPin from 'lucide-react-native/icons/map-pin';
-import Menu from 'lucide-react-native/icons/menu';
+import TextAlignJustifyStart from 'lucide-react-native/icons/text-align-justify-start';
 import Plus from 'lucide-react-native/icons/plus';
 import Search from 'lucide-react-native/icons/search';
 import Share2 from 'lucide-react-native/icons/share-2';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
-import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
+import Settings2 from 'lucide-react-native/icons/settings-2';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import UserRound from 'lucide-react-native/icons/user-round';
@@ -52,8 +52,8 @@ export const ICONS = {
   search: Search,
   clear: CircleX,
   close: X,
-  filter: SlidersHorizontal,
-  menu: Menu,
+  filter: Settings2,
+  menu: TextAlignJustifyStart,
   locked: Lock,
   error: CircleAlert,
   back: ArrowLeft,

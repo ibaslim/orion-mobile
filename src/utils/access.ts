@@ -71,14 +71,14 @@ export function subscriptionAccess(user: AccessUser): AccessDecision {
   return isSubscriptionLocked(user) ? subscriptionLock(user) : ALLOWED;
 }
 
-/** Home's two searches. */
+/** The two searches: Deep Search (the Search tab) and IOC (the IOC tab). */
 export type HomeSearch = 'deep' | 'ioc';
 
 /** IOC search looks in stealer logs, which only some licences include (spec §5.2). */
 const IOC_REQUIRES: ModuleRequirement = { module: 'stealer_logs' };
 
 /**
- * Whether Home offers its searches at all. As the web's homepage (`home-search`), only the platform
+ * Whether the searches are offered at all. As the web's homepage (`home-search`), only the platform
  * admin and users with the enterprise or maintainer licence get the search bar and its tabs; the
  * maintainer licence counts here whatever the role, as it does there.
  */
@@ -87,8 +87,8 @@ function hasHomeSearch({ role, licenses }: AccessUser): boolean {
 }
 
 /**
- * Whether the user may run one of Home's searches. A `license` refusal means the search isn't the
- * user's at all, so it is hidden; a `subscription` one is shown locked, as it can come back.
+ * Whether the user may run a search. When not, its tab says why in place of the search bar:
+ * the licence doesn't include it, or the subscription isn't active.
  */
 export function searchAccess(user: AccessUser, search: HomeSearch): AccessDecision {
   if (!hasHomeSearch(user)) return { allowed: false, reason: 'license', needs: 'enterprise' };
@@ -96,20 +96,6 @@ export function searchAccess(user: AccessUser, search: HomeSearch): AccessDecisi
     return { allowed: false, reason: 'license', needs: licenseThatUnlocks(IOC_REQUIRES) };
   }
   return subscriptionAccess(user);
-}
-
-/** Whether the search is shown, perhaps locked: it isn't when the user's licences don't include it. */
-export function isSearchOffered(user: AccessUser, search: HomeSearch): boolean {
-  const access = searchAccess(user, search);
-  return access.allowed || access.reason !== 'license';
-}
-
-/**
- * Whether a module is listed, perhaps locked: it isn't when the user's licences don't include it, even
- * while the subscription is inactive.
- */
-export function isModuleOffered(user: AccessUser, requires: ModuleRequirement): boolean {
-  return isUnlocked(user.licenses, requires);
 }
 
 /** Whether the user may use a module, or a search that needs a licence. */

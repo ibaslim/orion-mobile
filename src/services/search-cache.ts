@@ -1,6 +1,5 @@
 /**
- * Searches already answered, kept in memory so going back to one (switching IOC / Deep Search,
- * searching the same text again, re-applying the same filters) shows its results at once, with the
+ * Searches already answered, kept in memory so going back to one (searching the same text again, re-applying the same filters) shows its results at once, with the
  * pages already loaded, instead of fetching thousands of records again.
  *
  * Memory only, on purpose: stealer-log results hold leaked passwords, which must not be written to

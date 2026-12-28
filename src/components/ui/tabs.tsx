@@ -5,6 +5,8 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withT
 import { Text } from '@/components/ui/text';
 
 const SLIDE_MS = 240;
+/** Beside each `prominent` label (dp). Its underline is only as wide as the label. */
+const PROMINENT_PAD = 11;
 
 export type TabsProps<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -12,6 +14,8 @@ export type TabsProps<T extends string> = {
   onChange: (value: T) => void;
   /** For more tabs than fit: each as wide as its label, scrolling sideways to the screen's edges. */
   scroll?: boolean;
+  /** The selected tab in the main text colour with a thicker underline under the label alone, for a screen's header. */
+  prominent?: boolean;
 };
 
 type Box = { x: number; width: number };
@@ -20,7 +24,7 @@ type Box = { x: number; width: number };
  * A row of tabs on a hairline, sharing the width equally, with an underline that slides to the
  * selected one. Use it to switch between views of one screen. Ported from the guardgo app's Tabs.
  */
-export function Tabs<T extends string>({ options, value, onChange, scroll = false }: TabsProps<T>) {
+export function Tabs<T extends string>({ options, value, onChange, scroll = false, prominent = false }: TabsProps<T>) {
   const [boxes, setBoxes] = useState<Partial<Record<T, Box>>>({});
   const placed = useRef(false);
 
@@ -34,9 +38,10 @@ export function Tabs<T extends string>({ options, value, onChange, scroll = fals
     const duration = placed.current ? SLIDE_MS : 0;
     placed.current = true;
     const timing = { duration, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
-    x.set(withTiming(box.x, timing));
-    width.set(withTiming(box.width, timing));
-  }, [box, x, width]);
+    const inset = prominent ? PROMINENT_PAD : 0;
+    x.set(withTiming(box.x + inset, timing));
+    width.set(withTiming(box.width - 2 * inset, timing));
+  }, [box, prominent, x, width]);
 
   // A tab chosen near the edge scrolls towards the middle, so the ones after it can be reached.
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -67,18 +72,19 @@ export function Tabs<T extends string>({ options, value, onChange, scroll = fals
                   : { ...current, [option.value]: { x: left, width: wide } };
               });
             }}
-            className={`h-11 items-center justify-center active:bg-surface-muted ${scroll ? 'px-3.5' : 'flex-1'}`}>
+            className={`h-11 items-center justify-center active:bg-surface-muted ${scroll ? (prominent ? '' : 'px-3.5') : 'flex-1'}`}
+            style={prominent ? { paddingHorizontal: PROMINENT_PAD } : undefined}>
             <Text
               numberOfLines={1}
               // The link colour: sky-500 text is too light on a light background.
-              className={`text-[15px] ${on ? 'font-semibold text-sky-700 dark:text-sky-400' : 'font-medium text-content-muted'}`}>
+              className={`${prominent ? 'text-sm' : 'text-[15px]'} ${on ? `font-semibold ${prominent ? 'text-content' : 'text-sky-700 dark:text-sky-400'}` : 'font-medium text-content-muted'}`}>
               {option.label}
             </Text>
           </Pressable>
         );
       })}
       {box ? (
-        <Animated.View pointerEvents="none" style={underline} className={`absolute left-0 h-0.5 bg-primary ${scroll ? 'bottom-0' : '-bottom-px'}`} />
+        <Animated.View pointerEvents="none" style={underline} className={`absolute left-0 bg-primary ${prominent ? 'h-[3px]' : 'h-0.5'} ${scroll ? 'bottom-0' : '-bottom-px'}`} />
       ) : null}
     </View>
   );
@@ -91,7 +97,7 @@ export function Tabs<T extends string>({ options, value, onChange, scroll = fals
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       className="-mx-5 border-b border-border"
-      contentContainerClassName="px-1.5">
+      contentContainerClassName={prominent ? 'px-[5px]' : 'px-1.5'}>
       {row}
     </ScrollView>
   );

@@ -45,7 +45,7 @@ function PresetRow({
  */
 export default function AccessPreviewScreen() {
   const preview = useAccessPreview();
-  if (!__DEV__) return <Redirect href="/account" />;
+  if (!__DEV__) return <Redirect href="/profile" />;
 
   const choose = (preset: AccessPreset | null) => setAccessPreview(preset);
 

@@ -23,7 +23,7 @@ const TITLE = 'Delete account';
 const CONSEQUENCES = ['Deleted permanently', 'Signed out on this device', 'Can’t be undone'] as const;
 
 /**
- * The account that is about to go: the Account tab's profile card, with the one red mark on the
+ * The account that is about to go: the Profile tab's profile card, with the one red mark on the
  * screen saying it will be deleted.
  */
 function AccountToDelete({ session }: { session: Session }) {

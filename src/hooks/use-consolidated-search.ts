@@ -9,7 +9,6 @@ import {
   searchConsolidated,
   searchIoc,
   type AptIntelResponse,
-  type IocTab,
   type SearchMode,
 } from '@/services/search';
 import type { ConsolidatedSearchResponse, SearchSectionKey } from '@/types/search';
@@ -26,7 +25,7 @@ export type SearchSection = {
   /** Pages loaded so far, and how many the server has. */
   page: number;
   pageCount: number;
-  /** How many records match in all, when the server says (the IOC searches do). */
+  /** How many records match in all, when the server says (the IOC search does). */
   total?: number;
   /**
    * Whether "Load more" can bring more. IOC follows the web app: more is offered until a page adds
@@ -45,14 +44,12 @@ export type SearchState =
 /** What a search was run with. Only the filters of its own tab apply. */
 type SearchInput = { query: string; mode: SearchMode; filters: SearchFilters };
 
-/** One page of a search. IOC can fetch one of its two tabs alone (`only`); Deep Search pages every section together. */
-function fetchPage({ query, mode, filters }: SearchInput, page: number, signal: AbortSignal, only?: IocTab) {
+/** One page of a search. Deep Search pages every section together. */
+function fetchPage({ query, mode, filters }: SearchInput, page: number, signal: AbortSignal) {
   return mode === 'ioc'
-    ? searchIoc({ q: query, page }, filters.ioc, { signal, only })
+    ? searchIoc({ q: query, page }, filters.ioc, { signal })
     : searchConsolidated({ q: query, page }, filters.deep, { signal });
 }
-
-const isIocTab = (key: SearchSectionKey): key is IocTab => key === 'stealer_model' || key === 'threat_model';
 
 /** A section by its key, placed where SEARCH_SECTIONS puts it. */
 function withSection(sections: SearchSection[], section: SearchSection): SearchSection[] {
@@ -118,7 +115,7 @@ function readPage(response: ConsolidatedSearchResponse, page: number): Map<Searc
       // Page_Count can be fractional (0.2 means one partly filled page), so round it up.
       pageCount: Math.max(page, Math.ceil(raw.Page_Count) || 1),
       total: typeof raw.Total_Hits === 'number' && raw.Total_Hits > 0 ? raw.Total_Hits : undefined,
-      hasMore: isIocTab(key) ? true : page < Math.max(page, Math.ceil(raw.Page_Count) || 1),
+      hasMore: key === 'stealer_model' ? true : page < Math.max(page, Math.ceil(raw.Page_Count) || 1),
     });
   }
   return sections;
@@ -133,7 +130,7 @@ export function appendUnique(current: SearchResult[], more: SearchResult[]): Sea
 const isAborted = (error: unknown) => isApiError(error) && error.kind === 'aborted';
 
 /**
- * The Home screen's search, in either mode (IOC or Deep Search). A new search cancels the one in flight. The server pages
+ * The search behind the Search tab (Deep Search) and the IOC tab. A new search cancels the one in flight. The server pages
  * every section together, so loading more for one section fetches the next page and keeps that
  * section's results, plus those of any section that was on the same page.
  */
@@ -143,8 +140,6 @@ export function useConsolidatedSearch() {
   const withAptIntel = user.role === 'admin' || moduleAccess(user, ACTORS_REQUIRE).allowed;
   const [state, setState] = useState<SearchState>({ status: 'idle' });
   const [loadingMore, setLoadingMore] = useState<SearchSectionKey | null>(null);
-  /** The Stealers tab is being fetched again for a new Stealers row choice. */
-  const [refining, setRefining] = useState(false);
   const request = useRef<AbortController | null>(null);
   /** apt-intel has its own, so loading more (which replaces `request`) doesn't cancel it. */
   const aptRequest = useRef<AbortController | null>(null);
@@ -161,10 +156,10 @@ export function useConsolidatedSearch() {
 
   // Each finished search is saved with the pages loaded so far, so going back to it is instant.
   useEffect(() => {
-    if (state.status === 'done' && !state.aptPending && !refining && loadingMore === null) {
+    if (state.status === 'done' && !state.aptPending && loadingMore === null) {
       saveCachedSearch(searchKey(state.mode, state.query, state.filters), state);
     }
-  }, [state, refining, loadingMore]);
+  }, [state, loadingMore]);
 
   const start = () => {
     request.current?.abort();
@@ -184,7 +179,6 @@ export function useConsolidatedSearch() {
     const controller = start();
     aptRequest.current?.abort();
     setLoadingMore(null);
-    setRefining(false);
     const saved = fresh ? undefined : readCachedSearch<SearchState>(searchKey(mode, query, filters));
     if (saved?.status === 'done') {
       // Already answered: shown at once, without asking the server again.
@@ -241,9 +235,7 @@ export function useConsolidatedSearch() {
     const controller = start();
     setLoadingMore(key);
     try {
-      // IOC's tabs page on their own; Deep Search's sections share pages.
-      const only = mode === 'ioc' && isIocTab(key) ? key : undefined;
-      const next = readPage(await fetchPage({ query, mode, filters }, page, controller.signal, only), page);
+      const next = readPage(await fetchPage({ query, mode, filters }, page, controller.signal), page);
       setState((current) => {
         // A different search finished meanwhile: these results belong to the old one.
         if (
@@ -264,11 +256,11 @@ export function useConsolidatedSearch() {
                 }
               : next.get(item.key);
           // Only sections that were on the page before this one gain the new results.
-          if (item.page !== page - 1 || (only && item.key !== only)) return item;
+          if (item.page !== page - 1) return item;
           if (!more) return { ...item, page, pageCount: Math.min(item.pageCount, page - 1), hasMore: false };
           const results = appendUnique(item.results, more.results);
           // IOC: a page that adds nothing new ends the list (the web app's rule).
-          const hasMore = only ? results.length > item.results.length : page < item.pageCount;
+          const hasMore = mode === 'ioc' ? results.length > item.results.length : page < item.pageCount;
           return { ...item, results, page, total: more.total ?? item.total, hasMore };
         });
         return { ...current, sections };
@@ -280,38 +272,12 @@ export function useConsolidatedSearch() {
     }
   };
 
-  /**
-   * New IOC filters for the results shown: only the Stealers tab is fetched again (the Stealers row
-   * doesn't change Threats), and Threats keeps its results.
-   */
-  const refineStealers = async (filters: SearchFilters) => {
-    if (state.status !== 'done' || state.mode !== 'ioc') return;
-    const input: SearchInput = { query: state.query, mode: 'ioc', filters };
-    const controller = start();
-    setLoadingMore(null);
-    setRefining(true);
-    setState({ ...state, filters });
-    try {
-      const fresh = readPage(await fetchPage(input, 1, controller.signal, 'stealer_model'), 1).get('stealer_model');
-      setState((current) => {
-        if (current.status !== 'done' || current.filters !== filters) return current;
-        const others = current.sections.filter((item) => item.key !== 'stealer_model');
-        return { ...current, sections: fresh ? [fresh, ...others] : others };
-      });
-    } catch (error) {
-      if (!isAborted(error)) throw error;
-    } finally {
-      if (request.current === controller) setRefining(false);
-    }
-  };
-
   const reset = () => {
     request.current?.abort();
     aptRequest.current?.abort();
     setLoadingMore(null);
-    setRefining(false);
     setState({ status: 'idle' });
   };
 
-  return { state, loadingMore, refining, search, loadMore, refineStealers, reset };
+  return { state, loadingMore, search, loadMore, reset };
 }

@@ -1,8 +1,9 @@
 /**
  * The web app's IOC "Advanced Filter Builder" (`shared/partials/ioc-search` in the web app): rows
  * of field and value, each joined to the one above by And / Or, built into the field query the IOC
- * endpoints take ("m_domain:okta.com && m_email:jon@okta.com"). Fields, validation and messages
- * follow the web; labels are in sentence case.
+ * endpoint takes ("m_domain:okta.com && m_email:jon@okta.com"). Fields, validation and messages
+ * follow the web; labels are in sentence case. The server searches named fields only: there is no
+ * "all fields" any more, so plain text is searched in the field its type calls for (`toIocQuery`).
  */
 
 export const IOC_FIELDS = [
@@ -11,16 +12,12 @@ export const IOC_FIELDS = [
   { tag: 'm_username', label: 'Username' },
   { tag: 'm_password', label: 'Password' },
   { tag: 'm_ip', label: 'IP address' },
-  { tag: 'm_subdomain', label: 'Subdomain' },
-  { tag: 'm_employer', label: 'Employer' },
-  { tag: 'm_target', label: 'Target' },
   { tag: 'm_channel', label: 'Channel' },
   { tag: 'm_file', label: 'File name' },
   { tag: 'm_cookie', label: 'Cookies' },
   { tag: 'm_creditcard', label: 'Credit card' },
   { tag: 'm_fullbin', label: 'Full BIN' },
   { tag: 'm_phone', label: 'Phone number' },
-  { tag: 'm_search_all', label: 'All fields' },
 ] as const;
 
 export type IocField = (typeof IOC_FIELDS)[number]['tag'];
@@ -140,3 +137,88 @@ export function parseIocQuery(query: string): IocBuilderRow[] {
 
 /** Whether any row has a value. */
 export const hasBuilderValues = (rows: IocBuilderRow[]) => rows.some((row) => stripUrl(row.value) !== '');
+
+/** The types a plain search can be, each with a tab: the field it is searched in. The Figma design's four first. */
+export const IOC_KINDS = [
+  { value: 'm_domain', label: 'Domain' },
+  { value: 'm_email', label: 'Email' },
+  { value: 'm_ip', label: 'IP' },
+  { value: 'm_creditcard', label: 'Card' },
+  { value: 'm_username', label: 'Username' },
+  { value: 'm_phone', label: 'Phone' },
+] as const satisfies readonly { value: IocField; label: string }[];
+
+export type IocKind = (typeof IOC_KINDS)[number]['value'];
+
+const FIELD_SYNTAX = /^m_[a-z_]+\s*:/i;
+const OPERATORS = /\s*(\|\||&&)\s*/;
+
+/** The host of an address: "cnn.com/news" and "cnn.com:443" → "cnn.com". */
+const hostPart = (value: string) => value.split(/[/?#:]/)[0];
+
+/**
+ * What one value is, by the web's rules (an "@" is an email, then IP, phone, domain, else a username),
+ * plus the card numbers the web leaves to its tab: 6 digits are a BIN, 13 to 19 a card.
+ */
+function detectKind(value: string): IocKind {
+  if (value.includes('@')) return 'm_email';
+  const host = hostPart(value);
+  if (IPV4.test(host)) return 'm_ip';
+  const number = value.replace(/[\s()-]/g, '');
+  if (/^(?:\d{6}|\d{13,19})$/.test(number)) return 'm_creditcard';
+  if (/^\+?\d{7,15}$/.test(number)) return 'm_phone';
+  return DOMAIN.test(host) ? 'm_domain' : 'm_username';
+}
+
+/** One value as its field takes it: hosts without their path, numbers without the spaces they are typed with. */
+function kindValue(value: string, kind: IocKind): string {
+  if (kind === 'm_domain' || kind === 'm_ip') return hostPart(value) || value;
+  return rowValue({ field: kind, value });
+}
+
+/** The value of a query that is a single field term ("m_domain:acme.com"), and its field. */
+function singleTerm(query: string): { field: string; value: string } | undefined {
+  const match = /^(m_[a-z_]+)\s*:\s*(.+)$/i.exec(query.trim());
+  return match && !OPERATORS.test(match[2]) ? { field: match[1].toLowerCase(), value: match[2] } : undefined;
+}
+
+/** The type tab for a search: its first value's type. Null for a field query that fits no tab. */
+export function iocKind(query: string): IocKind | null {
+  const text = stripUrl(query);
+  if (!text) return IOC_KINDS[0].value;
+  if (!FIELD_SYNTAX.test(text)) return detectKind(text.split(OPERATORS).filter(Boolean)[0] ?? text);
+  const field = singleTerm(text)?.field;
+  return IOC_KINDS.find(({ value }) => value === (field === 'm_fullbin' ? 'm_creditcard' : field))?.value ?? null;
+}
+
+/** Each value of a plain query as a field term, keeping the && / || between them. */
+function toTerms(text: string, kind?: IocKind): string {
+  return text
+    .split(OPERATORS)
+    .filter(Boolean)
+    .map((part) => {
+      if (part === '&&' || part === '||') return part;
+      const type = kind ?? detectKind(part);
+      return `${type}:${kindValue(part, type)}`;
+    })
+    .join(' ');
+}
+
+/** A search in the field of a chosen type, whatever its values look like: "john.doe" → "m_username:john.doe". */
+export const asIocKind = (query: string, kind: IocKind) =>
+  toTerms(singleTerm(query)?.value ?? stripUrl(query), kind);
+
+/**
+ * The `ioc` the server is asked for: a field query as it is, plain text with each value in the field its
+ * type calls for ("cnn.com" → "m_domain:cnn.com"). Full card numbers go to `m_fullbin`, as on the web.
+ */
+export function toIocQuery(query: string): string {
+  const text = stripUrl(query);
+  return (FIELD_SYNTAX.test(text) ? text : toTerms(text)).replace(
+    /m_creditcard:(?=\d{13,19}(?:\s|$))/gi,
+    'm_fullbin:',
+  );
+}
+
+/** A search as the user would write it, for messages: a single field term without its field. */
+export const queryLabel = (query: string) => singleTerm(query)?.value ?? query;
