@@ -8,6 +8,6 @@ export default function Index() {
   const status = useSessionStatus();
 
   // Blank while the stored session is being restored at launch.
-  if (status === 'loading') return <View className="flex-1 bg-slate-50 dark:bg-slate-950" />;
+  if (status === 'loading') return <View className="flex-1 bg-page" />;
   return <Redirect href={status === 'signed_in' ? '/home' : '/login'} />;
 }

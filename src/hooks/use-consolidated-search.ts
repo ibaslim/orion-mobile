@@ -133,7 +133,7 @@ export function appendUnique(current: SearchResult[], more: SearchResult[]): Sea
 const isAborted = (error: unknown) => isApiError(error) && error.kind === 'aborted';
 
 /**
- * The Home screen's search, in either mode (IOC or Deep Search). A new search cancels the one in flight. The server pages
+ * The search behind Home (IOC) and the Search tab (Deep Search). A new search cancels the one in flight. The server pages
  * every section together, so loading more for one section fetches the next page and keeps that
  * section's results, plus those of any section that was on the same page.
  */

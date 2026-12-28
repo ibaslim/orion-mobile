@@ -20,7 +20,7 @@ export function PlaceholderTab({ title, description, children }: PlaceholderTabP
   useLowerCurtain();
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50 dark:bg-slate-950">
+    <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
       <ScrollView
         // Taps on results and buttons work while the keyboard is up; dragging the list closes it.
         keyboardShouldPersistTaps="handled"

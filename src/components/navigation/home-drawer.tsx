@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
+import FingerprintPattern from 'lucide-react-native/icons/fingerprint-pattern';
 import { useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,10 +9,9 @@ import { Drawer } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
-import { MODULES, SEARCH_MODES } from '@/constants/modules';
+import { MODULES } from '@/constants/modules';
 import { useAccessUser } from '@/hooks/use-access';
 import { useBranding } from '@/hooks/use-branding';
-import type { SearchMode } from '@/services/search';
 import type { AppIcon } from '@/types/ui';
 import { isModuleOffered, isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
 
@@ -60,27 +60,21 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-type HomeDrawerProps = {
-  visible: boolean;
-  onClose: () => void;
-  /** The search Home has open. */
-  mode: SearchMode;
-  onSelectMode: (mode: SearchMode) => void;
-};
+type HomeDrawerProps = { visible: boolean; onClose: () => void };
 
 /**
- * The menu on Home: which search Home runs, then the modules, each with its own
- * screen. Modules have a back button instead of this menu. Searches and modules the user's licences don't
- * include aren't listed. Those locked by the subscription are, with a lock: a search can still be chosen,
- * and Home then shows why in place of its search bar; a module can't be opened.
+ * The side menu, on Home and the Search tab: IOC search, which Home runs, then the modules, each with
+ * its own screen. Modules have a back button instead of this menu. What the user's licences don't include
+ * isn't listed. What the subscription locks is, with a lock: Home then shows why in place of its search
+ * bar; a module can't be opened.
  */
-export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerProps) {
+export function HomeDrawer({ visible, onClose }: HomeDrawerProps) {
   const insets = useSafeAreaInsets();
   const user = useAccessUser();
   const { appName } = useBranding();
   // Only the subscription can lock what is listed: what the licences leave out is hidden.
   const lockLabel = (access: AccessDecision) => (access.allowed ? undefined : 'Active subscription');
-  const searches = SEARCH_MODES.filter(({ value }) => isSearchOffered(user, value));
+  const onHome = usePathname() === '/home';
   const modules = MODULES.filter(({ requires }) => isModuleOffered(user, requires));
 
   // What was picked runs once the menu has slid away: a screen opening at the same time would make both
@@ -106,18 +100,15 @@ export function HomeDrawer({ visible, onClose, mode, onSelectMode }: HomeDrawerP
       </View>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 24 }}>
-        {searches.length > 0 ? (
+        {isSearchOffered(user, 'ioc') ? (
           <Group title="Search">
-            {searches.map(({ value, label, icon }) => (
-              <DrawerRow
-                key={value}
-                title={label}
-                icon={icon}
-                selected={value === mode}
-                lockedBy={lockLabel(searchAccess(user, value))}
-                onPress={() => closeThen(() => onSelectMode(value))}
-              />
-            ))}
+            <DrawerRow
+              title="IOC"
+              icon={FingerprintPattern}
+              selected={onHome}
+              lockedBy={lockLabel(searchAccess(user, 'ioc'))}
+              onPress={() => closeThen(() => router.navigate('/home'))}
+            />
           </Group>
         ) : null}
         {modules.length > 0 ? (

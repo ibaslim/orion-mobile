@@ -41,7 +41,7 @@ export function FilterChips({ chips }: { chips: readonly { id: string; label: st
   );
 }
 
-/** The filters in use on Home's open tab. */
+/** The filters in use on a search of this mode. */
 export function ActiveFilters({
   filters,
   mode,

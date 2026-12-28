@@ -3,15 +3,12 @@ import Biohazard from 'lucide-react-native/icons/biohazard';
 import Bug from 'lucide-react-native/icons/bug';
 import Database from 'lucide-react-native/icons/database';
 import FileText from 'lucide-react-native/icons/file-text';
-import FingerprintPattern from 'lucide-react-native/icons/fingerprint-pattern';
 import KeyRound from 'lucide-react-native/icons/key-round';
-import Layers from 'lucide-react-native/icons/layers';
 import MessagesSquare from 'lucide-react-native/icons/messages-square';
 import Newspaper from 'lucide-react-native/icons/newspaper';
 import ShieldAlert from 'lucide-react-native/icons/shield-alert';
 import Store from 'lucide-react-native/icons/store';
 
-import type { SearchMode } from '@/services/search';
 import type { SearchSectionKey } from '@/types/search';
 import type { AppIcon } from '@/types/ui';
 import type { ModuleRequirement } from '@/utils/licenses';
@@ -23,12 +20,6 @@ export type IntelligenceModule = {
   /** The module's screen, once it is built. */
   href?: Href;
 };
-
-/** Home's two searches, as its menu lists them. Deep Search is the one Home opens on. Who gets each: `searchAccess` in utils/access.ts. */
-export const SEARCH_MODES: readonly { value: SearchMode; label: string; icon: AppIcon }[] = [
-  { value: 'deep', label: 'Deep Search', icon: Layers },
-  { value: 'ioc', label: 'IOC', icon: FingerprintPattern },
-];
 
 /** Actors & Malware, as a module and as Deep Search's extra apt-intel request. */
 export const ACTORS_REQUIRE: ModuleRequirement = { flag: 'apt_intel' };
@@ -124,4 +115,20 @@ export const SEARCH_SECTIONS: readonly { key: SearchSectionKey; title: string; h
   // IOC's two tabs, named as the web app's IOC tab names them.
   { key: 'stealer_model', title: 'Stealers', heading: 'Stealers' },
   { key: 'threat_model', title: 'Threats', heading: 'Threats' },
+];
+
+/** Deep Search's tabs, in the Search tab's order: the Figma design's, then the sections it leaves out. */
+export const DEEP_SEARCH_TABS: readonly { value: SearchSectionKey; label: string }[] = [
+  { value: 'generic_model', label: 'General' },
+  { value: 'leak_model', label: 'Leak' },
+  { value: 'defacement_model', label: 'Defacement' },
+  { value: 'exploit_model', label: 'Exploit' },
+  { value: 'social_model', label: 'Social' },
+  { value: 'market_model', label: 'Marketplace' },
+  { value: 'chat_model', label: 'Chat' },
+  { value: 'news_model', label: 'News' },
+  { value: 'tracking_model', label: 'Tracking' },
+  // Holds malware_model's records too. Last, because its results can arrive after the others: a search opens
+  // on the first tab with results, and that must not change while someone reads it.
+  { value: 'apt_model', label: 'Actors & Malware' },
 ];

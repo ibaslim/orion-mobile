@@ -1,7 +1,6 @@
-import { useFocusEffect, useNavigation } from 'expo-router';
 import { BottomTabBarHeightContext } from 'expo-router/build/layouts/Tabs';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, Keyboard, PanResponder, View } from 'react-native';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { FlatList, Keyboard, PanResponder, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccessNotice } from '@/components/access/access-notice';
@@ -9,96 +8,55 @@ import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { MenuHeader } from '@/components/navigation/menu-header';
 import { ActiveFilters } from '@/components/search/active-filters';
 import { InsightsPanel } from '@/components/search/insights-panel';
-import { ResultCardPlaceholder, ResultRow } from '@/components/search/result-card';
+import { ResultRow } from '@/components/search/result-card';
 import { SearchBar } from '@/components/search/search-bar';
 import { FilterButton } from '@/components/search/filter-button';
 import { IocHeader, resolveIocTab } from '@/components/search/ioc-results';
-import { AllResults, LoadMoreFooter, SectionHeading } from '@/components/search/search-results';
+import { LoadMoreFooter } from '@/components/search/search-results';
+import { SearchError, searchErrorText, SearchLoading, SearchMessage } from '@/components/search/search-status';
 import { ScrollTopButton } from '@/components/search/scroll-top-button';
 import { SearchFilterSheet } from '@/components/search/search-filter-sheet';
-import { SectionChips } from '@/components/search/section-chips';
-import { SuggestionList } from '@/components/search/suggestion-list';
-import { ThreatScansPanel } from '@/components/search/threat-scans-panel';
-import { Appear } from '@/components/ui/appear';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { SEARCH_MODES } from '@/constants/modules';
 import { NO_FILTERS, type SearchFilters, type StealerFilter } from '@/constants/search-filters';
 import { useAccessUser } from '@/hooks/use-access';
 import { useConsolidatedSearch } from '@/hooks/use-consolidated-search';
+import { useFullScreenSearch } from '@/hooks/use-full-screen-search';
 import { useInsights } from '@/hooks/use-insights';
+import { useLoadMore } from '@/hooks/use-load-more';
 import { useResultWindow } from '@/hooks/use-result-window';
-import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
-import { useThreatScans } from '@/hooks/use-threat-scans';
-import { getErrorMessage, isApiError } from '@/services/api';
-import { canFilterStealers, type SearchMode } from '@/services/search';
+import { canFilterStealers, type IocTab } from '@/services/search';
 import { searchKey } from '@/services/search-cache';
 import { toast } from '@/services/toast';
-import type { SearchSectionKey } from '@/types/search';
-import { isSearchOffered, moduleAccess, searchAccess, type AccessDecision } from '@/utils/access';
+import { isSearchOffered, searchAccess } from '@/utils/access';
 import { filterCount } from '@/utils/search-filters';
 import { searchTerms, type SearchResult } from '@/utils/search-results';
-import type { ModuleRequirement } from '@/utils/licenses';
 
-const keyOf = (result: SearchResult) => result.id;
 // Defined once, so a change elsewhere on Home doesn't redraw every card on screen.
+const keyOf = (result: SearchResult) => result.id;
 
 /** A drag to the right that starts this close to the left edge (dp) opens the menu. */
 const EDGE_WIDTH = 40;
 const EDGE_DRAG = 12;
 
-const PLACEHOLDERS: Record<SearchMode, string> = {
-  ioc: 'Email, domain, IP or hash',
-  deep: 'Company, domain, person, CVE…',
-};
-
-/** Off for now: Deep Search only calls the search endpoint. */
-const THREAT_SCANS_ENABLED = false;
-
-/** Deep Search's threat scans (the web's "Threats Scans Report") come with the scanning right. */
-const SCANS_REQUIRE: ModuleRequirement = { flag: 'scanning' };
-
-function errorText(error: unknown): { title: string; message: string } {
-  if (isApiError(error) && (error.kind === 'network' || error.kind === 'timeout')) {
-    return { title: 'You’re offline', message: 'Check your connection and try again.' };
-  }
-  return { title: 'Search didn’t work', message: getErrorMessage(error) };
-}
-
 /**
- * Home: search, in the mode picked from the side menu and named in the header. Deep Search, the one it
- * opens on, searches every module the user's licences include (spec §4); IOC looks an indicator up in
- * stealer logs. Before a search it shows only the insights; after, the results grouped by section.
+ * Home: insights on what the indexes hold, and IOC search, which looks an indicator up in stealer logs
+ * and other threat records. Its results take the insights' place. Deep Search is the Search tab.
  */
 export default function HomeTab() {
   const user = useAccessUser();
   const { state, loadingMore, refining, search, loadMore, refineStealers, reset } = useConsolidatedSearch();
-  const { scans, startScans, clearScans } = useThreatScans();
-  const [chosenMode, setMode] = useState<SearchMode>('deep');
+  const { moreFailed, showMore } = useLoadMore(loadMore);
   const [text, setText] = useState('');
-  const [selected, setSelected] = useState<SearchSectionKey | null>(null);
-  const [typing, setTyping] = useState(false);
+  const [selected, setSelected] = useState<IocTab | null>(null);
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { state: insights, refreshing, retry: retryInsights, refresh: refreshInsights } = useInsights();
 
-  // Only the searches the user's licences include are offered, Deep Search first. With none, Home
-  // shows the insights alone, as the web's homepage does without its search bar.
-  const offered = SEARCH_MODES.map(({ value }) => value).filter((value) => isSearchOffered(user, value));
-  const hasSearch = offered.length > 0;
-  const mode: SearchMode = offered.includes(chosenMode) ? chosenMode : (offered[0] ?? chosenMode);
-
-  // An offered search can still be locked by the subscription: it then says why. The insights stay open.
-  const access: Record<SearchMode, AccessDecision> = {
-    ioc: searchAccess(user, 'ioc'),
-    deep: searchAccess(user, 'deep'),
-  };
-  const locked = access[mode].allowed ? null : access[mode];
-
-  // Suggestions are for Deep Search, while the field has focus and its text isn't what was last searched.
-  const searched = state.status === 'idle' ? '' : state.query;
-  const suggestions = useSearchSuggestions(text, mode === 'deep' && !locked && typing && text.trim() !== searched);
+  // Without the licence for it there is no search, only the insights. An offered search can still be
+  // locked by the subscription: it then says why. The insights stay open.
+  const hasSearch = isSearchOffered(user, 'ioc');
+  const access = searchAccess(user, 'ioc');
+  const locked = access.allowed ? null : access;
 
   // Where the drag began is `moveX - dx`: `x0` is only set once the drag has been claimed.
   const edgePan = useMemo(
@@ -111,101 +69,40 @@ export default function HomeTab() {
     [],
   );
 
-  /** Whether a search in this mode has something to look for and is allowed to. */
-  const canSearch = (query: string, inMode: SearchMode) => query !== '' && access[inMode].allowed;
-
-  const run = (query: string, inMode: SearchMode = mode, withFilters: SearchFilters = filters) => {
+  const run = (query: string, withFilters: SearchFilters = filters) => {
     Keyboard.dismiss();
     setText(query);
     setSelected(null);
-    if (!canSearch(query, inMode)) {
-      reset();
-      clearScans();
-      return;
-    }
-    void search(query, inMode, withFilters);
-    scanFor(query, inMode);
-  };
-
-  /** When scans are on, each Deep Search also starts its threat scans, as on the web; IOC has none. */
-  const scanFor = (query: string, inMode: SearchMode) => {
-    if (THREAT_SCANS_ENABLED && inMode === 'deep' && moduleAccess(user, SCANS_REQUIRE).allowed) startScans(query);
-    else clearScans();
-  };
-
-  /** Switching mode runs the current search again in the other one, so the results match the header. */
-  const changeMode = (next: SearchMode) => {
-    if (next === mode) return;
-    setMode(next);
-    setSelected(null);
-    const query = state.status === 'idle' ? '' : state.query;
-    if (state.status !== 'idle' && canSearch(query, next)) {
-      void search(query, next, filters);
-      scanFor(query, next);
-    } else {
-      reset();
-      clearScans();
-    }
-  };
-
-  /** New filters apply at once to the text in the field, or wait for the next search when it is empty. */
-  /** `query`: the IOC builder's field query to search ("" clears the search), or undefined to keep the text. */
-  const applyFilters = (next: SearchFilters, query?: string) => {
-    setFilters(next);
-    setFiltersOpen(false);
-    const search = query ?? text.trim();
-    if (search) run(search, mode, next);
-    else if (query === '') clear();
+    if (query && !locked) void search(query, 'ioc', withFilters);
+    else reset();
   };
 
   const clear = () => {
     setText('');
     setSelected(null);
     reset();
-    clearScans();
+  };
+
+  /**
+   * New filters apply at once to the text in the field, or wait for the next search when it is empty.
+   * `query`: the IOC builder's field query to search ("" clears the search), or undefined to keep the text.
+   */
+  const applyFilters = (next: SearchFilters, query?: string) => {
+    setFilters(next);
+    setFiltersOpen(false);
+    const wanted = query ?? text.trim();
+    if (wanted) run(wanted, next);
+    else if (query === '') clear();
   };
 
   // The tenant data can arrive after a search ran: a lock that appears then clears its results.
   const clearLocked = locked !== null && state.status !== 'idle';
   useEffect(() => {
-    if (clearLocked) {
-      reset();
-      clearScans();
-    }
-  }, [clearLocked, reset, clearScans]);
+    if (clearLocked) reset();
+  }, [clearLocked, reset]);
 
-  // A search takes the whole screen, as in the modules: the tab dock leaves until it is cleared, by
-  // the field's clear button or Android's back.
   const searching = state.status !== 'idle';
-  const navigation = useNavigation();
-  useEffect(() => {
-    navigation.setOptions({ tabBarStyle: searching ? { display: 'none' } : undefined });
-  }, [navigation, searching]);
-  useFocusEffect(() => {
-    if (!searching) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      clear();
-      return true;
-    });
-    return () => back.remove();
-  });
-
-  // The list asks for more several times as it nears its end; one request at a time.
-  const fetchingMore = useRef(false);
-  /** The next page failed: the footer offers "Try again" instead of fetching on its own again. */
-  const [moreFailed, setMoreFailed] = useState(false);
-  const showMore = async (key: SearchSectionKey) => {
-    if (fetchingMore.current) return;
-    fetchingMore.current = true;
-    setMoreFailed(false);
-    try {
-      await loadMore(key);
-    } catch {
-      setMoreFailed(true);
-    } finally {
-      fetchingMore.current = false;
-    }
-  };
+  useFullScreenSearch(searching, clear);
 
   /**
    * The Stealers row: only the Stealers tab is fetched again. Choosing it counts as picking Stealers,
@@ -216,7 +113,7 @@ export default function HomeTab() {
     setSelected('stealer_model');
     setFilters((current) => ({ ...current, ioc: { ...current.ioc, stealer } }));
     refineStealers({ ...state.filters, ioc: { ...state.filters.ioc, stealer } }).catch((error: unknown) =>
-      toast.failure(errorText(error).message),
+      toast.failure(searchErrorText(error).message),
     );
   };
 
@@ -228,16 +125,10 @@ export default function HomeTab() {
   // What was searched, so Threats cards can mark the values that matched it.
   const terms = state.status === 'done' ? searchTerms(state.query) : [];
   // IOC keeps its Stealers tab (and row) even when the row's choice leaves it empty.
-  const iocResults = state.status === 'done' && state.mode === 'ioc' && (sections.length > 0 || state.filters.ioc.stealer !== 'all');
-  const iocTab = iocResults ? resolveIocTab(sections, selected === 'stealer_model' || selected === 'threat_model' ? selected : null) : null;
-  // One Deep Search section needs no chips: it is shown whole.
-  const openSection = sections.length === 1 ? sections[0] : sections.find((section) => section.key === selected);
-  /**
-   * The section whose cards are the list's rows: IOC's open tab, or the Deep Search section opened
-   * with Explore. Rows are drawn only near the screen, so thousands of stealer records stay light.
-   * Deep Search's grouped view (at most a few panels of cards) stays in the header.
-   */
-  const listed = iocTab ? (refining && iocTab === 'stealer_model' ? undefined : sections.find((section) => section.key === iocTab)) : openSection;
+  const iocResults = state.status === 'done' && (sections.length > 0 || state.filters.ioc.stealer !== 'all');
+  const iocTab = iocResults ? resolveIocTab(sections, selected) : null;
+  /** The open tab, whose cards are the list's rows: drawn only near the screen, so thousands of records stay light. */
+  const listed = refining && iocTab === 'stealer_model' ? undefined : sections.find((section) => section.key === iocTab);
   const stored: SearchResult[] = listed?.results ?? [];
 
   // The stored cards are drawn a few dozen at a time; a new search, tab or row starts again at the top.
@@ -257,70 +148,40 @@ export default function HomeTab() {
     <View className="gap-5 pb-3">
       {/* No search at all: nothing here. A locked one has no bar: the notice says why, in its place. */}
       {!hasSearch ? null : locked ? (
-        <AccessNotice name={mode === 'ioc' ? 'IOC search' : 'Deep Search'} denial={locked} />
+        <AccessNotice name="IOC search" denial={locked} />
       ) : (
-        <>
-          <View className="gap-3">
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <SearchBar
-                  value={text}
-                  onChangeText={setText}
-                  onSubmit={(query) => run(query)}
-                  onClear={clear}
-                  alwaysClearable={searching}
-                  placeholder={PLACEHOLDERS[mode]}
-                  onFocusChange={setTyping}
-                />
-              </View>
-              <FilterButton count={filterCount(filters, mode)} onPress={() => setFiltersOpen(true)} />
+        <View className="gap-3">
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <SearchBar
+                value={text}
+                onChangeText={setText}
+                onSubmit={(query) => run(query)}
+                onClear={clear}
+                alwaysClearable={searching}
+                placeholder="Email, domain, IP or hash"
+              />
             </View>
-            <ActiveFilters filters={filters} mode={mode} onChange={applyFilters} />
+            <FilterButton count={filterCount(filters, 'ioc')} onPress={() => setFiltersOpen(true)} />
           </View>
-          <SuggestionList suggestions={suggestions} typed={text} onSelect={(query) => run(query)} />
-        </>
+          <ActiveFilters filters={filters} mode="ioc" onChange={applyFilters} />
+        </View>
       )}
 
       {state.status === 'idle' ? <InsightsPanel state={insights} onRetry={retryInsights} /> : null}
 
-      {state.status === 'loading' ? (
-        <View accessibilityLabel="Searching" className="gap-3">
-          <ResultCardPlaceholder />
-          <ResultCardPlaceholder />
-          <ResultCardPlaceholder />
-        </View>
-      ) : null}
+      {state.status === 'loading' ? <SearchLoading /> : null}
+      {state.status === 'error' ? <SearchError error={state.error} onRetry={() => run(state.query, state.filters)} /> : null}
 
-      {state.status === 'error' ? (
-        <Appear className="gap-4 rounded-2xl border border-border bg-surface p-5">
-          <View className="gap-1">
-            <Text className="text-base font-semibold text-content">{errorText(state.error).title}</Text>
-            <Text className="text-sm leading-5 text-content-muted">{errorText(state.error).message}</Text>
-          </View>
-          <Button label="Try again" variant="secondary" onPress={() => void search(state.query, state.mode, state.filters)} />
-        </Appear>
-      ) : null}
-
-      {/* As on the web, the report shows once the results have loaded. */}
-      {state.status === 'done' && state.mode === 'deep' && scans.status !== 'idle' ? <ThreatScansPanel report={scans} /> : null}
-
-      {state.status === 'done' && sections.length === 0 && !iocResults ? (
-        <Appear className="gap-1 px-1 pt-4">
-          <Text className="text-base font-semibold text-content">
-            {state.mode === 'ioc' ? 'No stealer or threat records' : 'No results'}
-            {state.query ? ` for “${state.query}”` : ''}
-            {filterCount(state.filters, state.mode) ? ' with these filters' : ''}
-          </Text>
-          <Text className="text-sm leading-5 text-content-muted">
-            {filterCount(state.filters, state.mode)
-              ? state.mode === 'ioc'
-                ? 'Remove a filter or widen the dates, or try Deep Search.'
-                : 'Remove a filter or widen the dates.'
-              : state.mode === 'ioc'
-                ? 'Check the indicator, or try Deep Search for a wider search.'
-                : 'Try a different spelling or fewer words.'}
-          </Text>
-        </Appear>
+      {state.status === 'done' && !iocResults ? (
+        <SearchMessage
+          title={`No stealer or threat records for “${state.query}”${filterCount(state.filters, 'ioc') ? ' with these filters' : ''}`}
+          message={
+            filterCount(state.filters, 'ioc')
+              ? 'Remove a filter or widen the dates, or try the Search tab.'
+              : 'Check the indicator, or try the Search tab for a wider search.'
+          }
+        />
       ) : null}
 
       {iocTab && state.status === 'done' ? (
@@ -333,21 +194,6 @@ export default function HomeTab() {
           onStealerFilter={changeStealerFilter}
           refining={refining}
         />
-      ) : sections.length > 0 ? (
-        <>
-          {sections.length > 1 ? (
-            <SectionChips sections={sections} selected={openSection ? openSection.key : null} onSelect={setSelected} />
-          ) : null}
-          {openSection ? (
-            <Appear key={openSection.key}>
-              <SectionHeading section={openSection} />
-            </Appear>
-          ) : (
-            <Appear key="all">
-              <AllResults sections={sections} onOpenSection={setSelected} />
-            </Appear>
-          )}
-        </>
       ) : null}
     </View>
   );
@@ -355,7 +201,7 @@ export default function HomeTab() {
   return (
     <View {...edgePan.panHandlers} collapsable={false} style={{ paddingTop: insets.top }} className="flex-1 bg-page">
       <MenuHeader
-        title={hasSearch ? (SEARCH_MODES.find(({ value }) => value === mode)?.label ?? '') : 'Home'}
+        title="Home"
         onMenu={() => setMenuOpen(true)}
       />
       <FlatList
@@ -383,10 +229,7 @@ export default function HomeTab() {
         refreshing={state.status === 'idle' && refreshing}
         onRefresh={
           state.status === 'done'
-            ? () => {
-                void search(state.query, state.mode, state.filters, { fresh: true });
-                scanFor(state.query, state.mode);
-              }
+            ? () => void search(state.query, state.mode, state.filters, { fresh: true })
             : state.status === 'idle'
               ? refreshInsights
               : undefined
@@ -403,16 +246,11 @@ export default function HomeTab() {
         onPress={scrollToTop}
       />
 
-      <HomeDrawer
-        visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        mode={mode}
-        onSelectMode={changeMode}
-      />
+      <HomeDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <SearchFilterSheet
         visible={filtersOpen}
-        mode={mode}
+        mode="ioc"
         filters={filters}
         query={text}
         onClose={() => setFiltersOpen(false)}

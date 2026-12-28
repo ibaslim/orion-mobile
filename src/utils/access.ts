@@ -71,14 +71,14 @@ export function subscriptionAccess(user: AccessUser): AccessDecision {
   return isSubscriptionLocked(user) ? subscriptionLock(user) : ALLOWED;
 }
 
-/** Home's two searches. */
+/** The two searches: Deep Search (the Search tab) and IOC (Home). */
 export type HomeSearch = 'deep' | 'ioc';
 
 /** IOC search looks in stealer logs, which only some licences include (spec §5.2). */
 const IOC_REQUIRES: ModuleRequirement = { module: 'stealer_logs' };
 
 /**
- * Whether Home offers its searches at all. As the web's homepage (`home-search`), only the platform
+ * Whether the searches are offered at all. As the web's homepage (`home-search`), only the platform
  * admin and users with the enterprise or maintainer licence get the search bar and its tabs; the
  * maintainer licence counts here whatever the role, as it does there.
  */
@@ -87,7 +87,7 @@ function hasHomeSearch({ role, licenses }: AccessUser): boolean {
 }
 
 /**
- * Whether the user may run one of Home's searches. A `license` refusal means the search isn't the
+ * Whether the user may run a search. A `license` refusal means the search isn't the
  * user's at all, so it is hidden; a `subscription` one is shown locked, as it can come back.
  */
 export function searchAccess(user: AccessUser, search: HomeSearch): AccessDecision {

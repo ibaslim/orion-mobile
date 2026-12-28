@@ -42,7 +42,7 @@ export function SubScreenHeader({ title }: { title: string }) {
 export function SubScreen({ title, children }: { title: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50 dark:bg-slate-950">
+    <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
       <SubScreenHeader title={title} />
       {/* Keeps a focused field above the keyboard: several of these screens are forms. */}
       <FormScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 20 }}>

@@ -1,5 +1,6 @@
 import '@/global.css';
 
+import { isRunningInExpoGo } from 'expo';
 import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -25,6 +26,14 @@ import { loadThemePreference } from '@/services/theme';
 // stays until the first screen is there, so nothing half-built is ever seen.
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: false, duration: 1 });
+
+/**
+ * Expo Go doesn't report that it draws edge to edge, so KeyboardProvider would shrink the app to between
+ * the phone's bars and leave white strips behind them. The app's own builds report it and need nothing.
+ */
+const EDGE_TO_EDGE = isRunningInExpoGo()
+  ? { statusBarTranslucent: true, navigationBarTranslucent: true, preserveEdgeToEdge: true }
+  : undefined;
 
 /**
  * Guarded layout. Each group is a route only while its condition holds: the signed-in area when
@@ -64,7 +73,7 @@ export default function RootLayout() {
   return (
     // KeyboardProvider tracks the keyboard for FormScrollView (keeps focused fields above it).
     // ToastHost sits above the stack so toasts show on every screen (toast from @/services/toast).
-    <KeyboardProvider>
+    <KeyboardProvider {...EDGE_TO_EDGE}>
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         {ready ? (
@@ -72,7 +81,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, animation: screenAnimation }}>
             {/* "/" only redirects, so it is shown whichever group is open. */}
             <Stack.Screen name="index" options={{ animation: 'none' }} />
-            {/* Legal pages open from sign-in and from the Account tab, so they sit outside both guards. */}
+            {/* Legal pages open from sign-in and from the Profile tab, so they sit outside both guards. */}
             <Stack.Screen name="legal/terms" />
             <Stack.Screen name="legal/privacy" />
             <Stack.Protected guard={signedIn} redirectTo="/login">

@@ -69,13 +69,17 @@
       --color-success: #205c46; /* "Enabled" badge text and the account avatar's initial, 6.6:1 on its surface */
       --color-success-surface: #ddede4; /* "Enabled" badge */
 
-      --color-page: #f8fafc; /* slate-50: the screen background, also used by navigation */
+      --color-page: #f3f5f8; /* slate-50: the screen background, also used by navigation */
 
-      /* Tab dock (src/components/navigation/tab-dock.tsx) */
+      /* Surfaces: cards, panels and the tab dock */
       --color-surface: #ffffff;
       --color-border: #e2e8f0; /* slate-200 */
       --color-overlay: rgba(15, 23, 42, 0.45);
       --color-on-primary: #ffffff; /* the primary button's text, 5.8:1 */
+
+      /* Tab dock (src/components/navigation/tab-dock.tsx): its shadow and edge */
+      --color-dock-shadow: rgba(14, 26, 46, 0.14);
+      --color-dock-edge: rgba(14, 26, 46, 0.06);
 
       /* Toasts (src/components/ui/toast.tsx) */
       --color-toast: #ffffff;
@@ -102,11 +106,15 @@
 
       --color-page: #020617; /* slate-950 */
 
-      /* Tab dock (src/components/navigation/tab-dock.tsx) */
+      /* Surfaces: cards, panels and the tab dock */
       --color-surface: #0f172a; /* slate-900 */
       --color-border: #1e293b; /* slate-800 */
       --color-overlay: rgba(0, 0, 0, 0.6);
       --color-on-primary: #020617; /* slate-950: white is too faint on sky-400 */
+
+      /* Tab dock: a visible edge, since the shadow is lost on dark */
+      --color-dock-shadow: rgba(0, 0, 0, 0.5);
+      --color-dock-edge: #1e293b;
 
       --color-toast: #1f2937;
       --color-toast-success: #4ade80;

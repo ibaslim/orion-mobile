@@ -48,12 +48,12 @@ function Header({ title, button }: HeaderProps) {
   );
 }
 
-/** Home's header: the menu button and the name of the open search. */
+/** Home's header: the menu button and the screen's name. */
 export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => void }) {
   return (
     <Header
       title={title}
-      button={{ icon: ICONS.menu, label: 'Menu', hint: 'Choose the search or open a module', onPress: onMenu }}
+      button={{ icon: ICONS.menu, label: 'Menu', hint: 'Open a module', onPress: onMenu }}
     />
   );
 }
