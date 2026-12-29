@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useState, type ComponentRef, type Ref } from 'react';
+import { Pressable, View, type TextInput as NativeTextInput } from 'react-native';
 
 import { FieldIcon, fieldBoxClassName } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
@@ -21,6 +21,8 @@ export type SearchBarProps = {
   onFocusChange?: (focused: boolean) => void;
   /** A page-coloured box without a border, for a bar on a surface (the Search tab's header). */
   plain?: boolean;
+  /** The field itself, e.g. to focus it. */
+  inputRef?: Ref<ComponentRef<typeof NativeTextInput>>;
 };
 
 /** The field's box with a search icon, the keyboard's search key, and a clear button while there is text. */
@@ -34,6 +36,7 @@ export function SearchBar({
   allowEmpty = false,
   onFocusChange,
   plain = false,
+  inputRef,
 }: SearchBarProps) {
   const [focused, setFocused] = useState(false);
 
@@ -41,6 +44,7 @@ export function SearchBar({
     <View className={plain ? 'min-h-11 flex-row items-center gap-2.5 rounded-xl bg-page px-3.5' : fieldBoxClassName({ focused })}>
       <FieldIcon icon={ICONS.search} focused={focused} />
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={() => {

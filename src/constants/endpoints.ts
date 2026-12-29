@@ -28,8 +28,10 @@ export const ENDPOINTS = {
   tenantNode: '/api/get/tenant/node',
   /** GET. The server's public settings: its name, whether AI is on. */
   settings: '/api/public',
-  /** GET. How much each index holds and how it changed: Home before a search. */
+  /** GET. How much each index holds, how it changed, and the countries its records name: Home. */
   insight: '/api/insight',
+  /** GET ?category=&country=&page=&limit=&days=. The records behind one country on Home's map. */
+  insightCountry: '/api/insight/country',
   ai: {
     /** POST `{ data: [text] }`, asked again every 2 s while it answers pending. */
     summarize: '/api/nlp/summarize/ai',

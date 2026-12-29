@@ -1,5 +1,5 @@
 import { useFocusEffect, useNavigation } from 'expo-router';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
 
 /**
@@ -11,12 +11,20 @@ export function useFullScreenSearch(searching: boolean, clear: () => void) {
   useEffect(() => {
     navigation.setOptions({ tabBarStyle: searching ? { display: 'none' } : undefined });
   }, [navigation, searching]);
-  useFocusEffect(() => {
-    if (!searching) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      clear();
-      return true;
-    });
-    return () => back.remove();
+  // Kept in a ref: adding the handler again at each render would put it before that of an open menu or
+  // sheet, and back would clear the search under it.
+  const clearRef = useRef(clear);
+  useEffect(() => {
+    clearRef.current = clear;
   });
+  useFocusEffect(
+    useCallback(() => {
+      if (!searching) return;
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        clearRef.current();
+        return true;
+      });
+      return () => back.remove();
+    }, [searching]),
+  );
 }

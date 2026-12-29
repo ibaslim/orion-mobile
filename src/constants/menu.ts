@@ -19,11 +19,16 @@ export type PlannedItem = { title: string; icon: AppIcon; planned: string };
 
 export type MenuItem = IntelligenceModule | PlannedItem;
 
-export type MenuSection = { title: string; items: readonly MenuItem[] };
+export type MenuSection = {
+  title: string;
+  items: readonly MenuItem[];
+  /** Unfolded when the app starts; the others start folded. */
+  startsOpen?: boolean;
+};
 
 /** The side menu, from the Figma design: each inner list is one card. Its Custom Feed is left out on purpose. */
 export const MENU_CARDS: readonly (readonly MenuSection[])[] = [
-  [{ title: 'Intelligence', items: MODULES }],
+  [{ title: 'Intelligence', items: MODULES, startsOpen: true }],
   [
     {
       title: 'Analysis',

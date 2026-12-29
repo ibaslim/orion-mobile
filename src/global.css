@@ -77,6 +77,19 @@
       --color-overlay: rgba(15, 23, 42, 0.45);
       --color-on-primary: #ffffff; /* the primary button's text, 5.8:1 */
 
+      /* Home's figures: a rise or a fall (not good or bad news), 5.4:1 and 5.7:1 on a surface */
+      --color-rise: #1b7a4b;
+      --color-fall: #8a5a00;
+
+      /* Home's country map: no records, then fewer to more */
+      --color-skeleton: #e3e9f1; /* loading bars */
+      --color-map-empty: #e1e6ed;
+      --color-map-1: #bed3ef;
+      --color-map-2: #94b7e5;
+      --color-map-3: #6b9bdb;
+      --color-map-4: #417fd0;
+      --color-map-5: #1763c6;
+
       /* Tab dock (src/components/navigation/tab-dock.tsx): its shadow and edge */
       --color-dock-shadow: rgba(14, 26, 46, 0.14);
       --color-dock-edge: rgba(14, 26, 46, 0.06);
@@ -111,6 +124,18 @@
       --color-border: #1e293b; /* slate-800 */
       --color-overlay: rgba(0, 0, 0, 0.6);
       --color-on-primary: #020617; /* slate-950: white is too faint on sky-400 */
+
+      --color-rise: #86efac; /* green-300 */
+      --color-fall: #fcd34d; /* amber-300 */
+
+      /* On dark, more records is brighter */
+      --color-skeleton: #243044; /* loading bars */
+      --color-map-empty: #243044;
+      --color-map-1: #274674;
+      --color-map-2: #2f5f9f;
+      --color-map-3: #3f7cc8;
+      --color-map-4: #66a3ef;
+      --color-map-5: #b5d3fa;
 
       /* Tab dock: a visible edge, since the shadow is lost on dark */
       --color-dock-shadow: rgba(0, 0, 0, 0.5);
