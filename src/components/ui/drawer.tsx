@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { usePanelBack, usePanelDrag, usePanelMotion } from '@/hooks/use-panel-motion';
 
 const OPEN_MS = 320;
-const CLOSE_MS = 220;
+const CLOSE_MS = 300;
 /** Fills a phone, as in the Figma design; on a tablet it stops here. */
 const MAX_WIDTH = 480;
 const TAP_SLOP = 8;
@@ -55,7 +55,9 @@ export function Drawer({ visible, onClose, onClosed, children }: DrawerProps) {
 
   return (
     // Closed, or on its way out, it lets touches and screen readers through to what it covered.
+    // `collapsable={false}` here and below, as in MenuBackdrop: changing these props must not rebuild the views.
     <View
+      collapsable={false}
       pointerEvents={visible ? 'auto' : 'none'}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
@@ -76,7 +78,7 @@ export function Drawer({ visible, onClose, onClosed, children }: DrawerProps) {
           <Animated.View
             onLayout={(event) => measure(event.nativeEvent.layout.width)}
             style={[{ width, height: '100%' }, panelStyle]}>
-            <View accessibilityViewIsModal={visible} className="flex-1 bg-page">
+            <View collapsable={false} accessibilityViewIsModal={visible} className="flex-1 bg-page">
               {children}
             </View>
           </Animated.View>

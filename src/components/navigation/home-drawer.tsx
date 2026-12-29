@@ -69,11 +69,16 @@ function FooterLink({ title, icon, onPress }: { title: string; icon: AppIcon; on
   );
 }
 
-/** What the menu covers: hidden from screen readers while it is open. */
+/**
+ * What the menu covers: hidden from screen readers while it is open. `collapsable={false}`: React Native
+ * leaves a plain view out, and hiding it put it back and attached everything in it again, so the phone drew
+ * the whole screen anew in the first frame of the slide (0.1 to 0.2 s), and the menu seemed to jump.
+ */
 export function MenuBackdrop({ children }: { children: ReactNode }) {
   const open = useSideMenuOpen();
   return (
     <View
+      collapsable={false}
       accessibilityElementsHidden={open}
       importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
       className="flex-1">

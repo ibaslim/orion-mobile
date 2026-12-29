@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Keyboard, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
-import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
+import { useKeyboardHandler, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HostedPanel } from '@/components/ui/panel-host';
@@ -12,7 +12,7 @@ import { useBuiltAhead } from '@/hooks/use-built-ahead';
 import { usePanelBack, usePanelDrag, usePanelMotion, usePresence } from '@/hooks/use-panel-motion';
 
 const OPEN_MS = 340;
-const CLOSE_MS = 240;
+const CLOSE_MS = 300;
 // Gap kept above the sheet so the screen behind stays visible.
 const TOP_GAP = 24;
 // Movement past which a touch on the backdrop is a drag, not a tap.
@@ -61,7 +61,9 @@ function BuiltSheet({ onDismissed, ...props }: SheetProps) {
   usePanelBack(visible, onClose);
   if (!built) return null;
   return (
+    // `collapsable={false}` here and in the panel, as in MenuBackdrop: changing these props must not rebuild the views.
     <View
+      collapsable={false}
       pointerEvents={visible ? 'auto' : 'none'}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
@@ -145,23 +147,64 @@ function SheetPanel({
 
   // The backdrop fades as the sheet is dragged down, so the drag reads as closing.
   const backdropStyle = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
-  // Closed, a sheet kept built ignores the keyboard, which is then the screen's.
-  const lift = useDerivedValue(() => (away.get() === 1 ? 0 : Math.max(-keyboard.get(), 0)));
-  const liftStyle = useAnimatedStyle(() => ({ paddingBottom: lift.get() }));
-  const panelStyle = useAnimatedStyle(() => {
-    const maxHeight = room - lift.get();
-    return {
-      maxHeight,
-      ...(tall ? { height: Math.min(maxHeight, windowHeight * 0.85) } : {}),
-      // Off the screen until its height is known.
-      transform: [{ translateY: away.get() * (panelHeight.get() || windowHeight) }],
-    };
+  // How far the keyboard pushes the sheet up: over the phone's own buttons it only covers the room left for
+  // them. Closed, a sheet kept built ignores the keyboard, which is then the screen's.
+  // One already up when the sheet opens belongs to the screen's field and is on its way out: following it, the
+  // sheet appeared high up and squashed, then dropped. So it only counts once it has gone, or rises again.
+  const lowest = useSharedValue(0);
+  const followed = useSharedValue(false);
+  const raised = useDerivedValue(() => {
+    const up = -keyboard.get();
+    if (away.get() === 1) {
+      lowest.set(up);
+      followed.set(false);
+      return 0;
+    }
+    if (up < lowest.get()) lowest.set(up);
+    if (lowest.get() <= 0 || up > lowest.get() + 1) followed.set(true);
+    return followed.get() ? Math.max(up - insets.bottom, 0) : 0;
   });
-  // The keyboard covers the phone's own buttons, so the room left for them goes as it rises.
-  const insetStyle = useAnimatedStyle(() => ({ paddingBottom: Math.max(insets.bottom - lift.get(), 0) + 12 }));
+  const moving = useSharedValue(false);
+  useKeyboardHandler(
+    {
+      onStart: () => {
+        'worklet';
+        moving.set(true);
+      },
+      onEnd: () => {
+        'worklet';
+        moving.set(false);
+      },
+    },
+    [],
+  );
+  // The sheet's height without the keyboard. Its size meanwhile may be the squeezed one, so only a larger counts.
+  const full = useSharedValue(0);
+  /** How much of the sheet doesn't fit above the keyboard. */
+  const over = useDerivedValue(() => {
+    const up = raised.get();
+    if (up === 0 || panelHeight.get() > full.get()) full.set(panelHeight.get());
+    return Math.max(full.get() + up - room, 0);
+  });
+  // The sheet rides up as one piece: changing its size with every frame of the keyboard made it jerk, and its
+  // list scroll back and forth. One too tall for the room left stops at the top and its footer goes on up over
+  // the content; it only gets shorter once the keyboard has stopped.
+  const squeezed = useDerivedValue(() => over.get() > 0 && !moving.get());
+  const sizeStyle = useAnimatedStyle(() => {
+    const maxHeight = squeezed.get() ? room - raised.get() : room;
+    return tall ? { maxHeight, height: Math.min(maxHeight, windowHeight * 0.85) } : { maxHeight };
+  });
+  const panelStyle = useAnimatedStyle(() => {
+    const up = squeezed.get() ? raised.get() : raised.get() - over.get();
+    // Off the screen until its height is known.
+    return { transform: [{ translateY: away.get() * ((panelHeight.get() || windowHeight) + up) - up }] };
+  });
+  const footerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: squeezed.get() ? 0 : -over.get() }],
+  }));
 
   return (
-    <Animated.View style={[{ flex: 1, justifyContent: 'flex-end' }, liftStyle]}>
+    <View className="flex-1 justify-end">
       <Animated.View style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, backdropStyle]}>
         <View
           {...backdropPan.panHandlers}
@@ -174,12 +217,15 @@ function SheetPanel({
         />
       </Animated.View>
 
-      <Animated.View style={panelStyle} onLayout={(event) => measure(event.nativeEvent.layout.height)}>
+      <Animated.View style={[sizeStyle, panelStyle]} onLayout={(event) => measure(event.nativeEvent.layout.height)}>
+        {/* The sheet goes on below the screen: a keyboard that goes at once would show what is behind. */}
+        <View className="absolute inset-x-0 top-full bg-surface" style={{ height: windowHeight }} />
         {/* Auto-size sheets take their content's height: `flex-1` here would collapse them to nothing. */}
-        <Animated.View
+        <View
+          collapsable={false}
           accessibilityViewIsModal={visible}
           className={`rounded-t-[28px] bg-surface ${tall ? 'flex-1' : 'shrink'}`}
-          style={insetStyle}>
+          style={{ paddingBottom: insets.bottom + 12 }}>
           {/* The drag area. `collapsable={false}`: a flattened view would never receive the drag. */}
           <GestureDetector gesture={headerDrag}>
             <View collapsable={false}>
@@ -211,9 +257,14 @@ function SheetPanel({
           </GestureDetector>
 
           <View className={tall ? 'flex-1' : 'shrink'}>{children}</View>
-          {footer ? <View className="gap-2 px-6 pt-3">{footer}</View> : null}
-        </Animated.View>
+          {footer ? (
+            <Animated.View className="bg-surface" style={footerStyle}>
+              <View className="absolute inset-x-0 top-full bg-surface" style={{ height: windowHeight }} />
+              <View className="gap-2 px-6 pt-3">{footer}</View>
+            </Animated.View>
+          ) : null}
+        </View>
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }

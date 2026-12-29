@@ -14,7 +14,9 @@ export function PanelHost({ children }: { children: ReactNode }) {
   const covered = useSyncExternalStore(subscribePanels, isPanelOpen, isPanelOpen);
   return (
     <View className="flex-1">
+      {/* `collapsable={false}`, as in MenuBackdrop: hiding it must not rebuild the whole screen. */}
       <View
+        collapsable={false}
         accessibilityElementsHidden={covered}
         importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
         className="flex-1">

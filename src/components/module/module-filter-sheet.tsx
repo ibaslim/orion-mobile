@@ -61,6 +61,13 @@ export function ModuleFilterSheet({
     const y = lookupPositions.current.get(lookup);
     if (y !== undefined) scroll.current?.scrollTo({ y, animated: true });
   }, [lookup, keyboardHeight]);
+  // Again once the list has its new height, which it takes when the keyboard has stopped, and when the
+  // suggestions arrive: until then it can't scroll as far.
+  const showLookup = () => {
+    if (!lookup || keyboardHeight === 0) return;
+    const y = lookupPositions.current.get(lookup);
+    if (y !== undefined) scroll.current?.scrollTo({ y, animated: true });
+  };
 
   // The sheet stays built, so it would open where it was last scrolled to.
   useEffect(() => {
@@ -133,6 +140,8 @@ export function ModuleFilterSheet({
       }>
       <ScrollView
         ref={scroll}
+        onLayout={showLookup}
+        onContentSizeChange={showLookup}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerClassName="gap-6 px-6 pb-2 pt-1">

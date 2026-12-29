@@ -4,7 +4,7 @@ import { usePanGesture } from 'react-native-gesture-handler';
 import { useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { EASE_OUT, EASE_PANEL } from '@/constants/motion';
+import { EASE_OUT, EASE_PANEL, EASE_PANEL_OUT } from '@/constants/motion';
 
 /** Movement past which a touch is a drag, not a tap. */
 const DRAG_SLOP = 8;
@@ -79,7 +79,7 @@ export function usePanelMotion({ visible, onClosed, openMs, closeMs }: PanelMoti
     if (!openedRef.current || thrownRef.current) return;
     const finish = () => closedRef.current();
     away.set(
-      withTiming(1, { duration: reduceMotion ? 0 : closeMs, easing: EASE_OUT }, (finished) => {
+      withTiming(1, { duration: reduceMotion ? 0 : closeMs, easing: EASE_PANEL_OUT }, (finished) => {
         if (finished) scheduleOnRN(finish);
       }),
     );
