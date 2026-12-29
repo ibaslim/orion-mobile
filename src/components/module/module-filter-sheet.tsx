@@ -62,6 +62,11 @@ export function ModuleFilterSheet({
     if (y !== undefined) scroll.current?.scrollTo({ y, animated: true });
   }, [lookup, keyboardHeight]);
 
+  // The sheet stays built, so it would open where it was last scrolled to.
+  useEffect(() => {
+    if (visible) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [visible]);
+
   const showCalendar = (open: boolean) => {
     if (open) {
       Keyboard.dismiss();
@@ -100,6 +105,7 @@ export function ModuleFilterSheet({
 
   return (
     <Sheet
+      keepBuilt
       visible={visible}
       onClose={onClose}
       title={`${module.title} filters`}

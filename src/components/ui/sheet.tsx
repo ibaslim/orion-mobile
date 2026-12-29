@@ -1,13 +1,15 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Keyboard, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HostedPanel } from '@/components/ui/panel-host';
 import { Text } from '@/components/ui/text';
 import { ToastHost } from '@/components/ui/toast-host';
-import { usePanelDrag, usePanelMotion, usePresence } from '@/hooks/use-panel-motion';
+import { useBuiltAhead } from '@/hooks/use-built-ahead';
+import { usePanelBack, usePanelDrag, usePanelMotion, usePresence } from '@/hooks/use-panel-motion';
 
 const OPEN_MS = 340;
 const CLOSE_MS = 240;
@@ -30,13 +32,48 @@ export type SheetProps = {
   size?: 'auto' | 'tall';
   /** Called once the sheet has fully closed. Use it to open another native screen, like the image picker. */
   onDismissed?: () => void;
+  /**
+   * Builds the sheet in a quiet moment after its screen appears and keeps it, so a tap opens it at once
+   * instead of building it first. For a sheet with much in it that is opened often, like the filters. Its
+   * content keeps its state between openings: reset it, and its scroll position, on opening. Only inside
+   * the signed-in area, whose layout has the `PanelHost`.
+   */
+  keepBuilt?: boolean;
 };
 
 /**
  * Bottom sheet over the current screen, first copied from the guardgo app (components/ui/sheet.tsx).
  * Swipe its header (grab handle and title) down to close it.
  */
-export function Sheet({ onDismissed, ...props }: SheetProps) {
+export function Sheet({ keepBuilt = false, ...props }: SheetProps) {
+  if (!keepBuilt) return <ModalSheet {...props} />;
+  return (
+    <HostedPanel open={props.visible}>
+      <BuiltSheet {...props} />
+    </HostedPanel>
+  );
+}
+
+/** A plain view over the whole signed-in area: a `Modal` would be built again at each opening. */
+function BuiltSheet({ onDismissed, ...props }: SheetProps) {
+  const { visible, onClose } = props;
+  const built = useBuiltAhead(visible);
+  usePanelBack(visible, onClose);
+  if (!built) return null;
+  return (
+    <View
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+      className="absolute inset-0">
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SheetPanel {...props} onClosed={() => onDismissed?.()} />
+      </GestureHandlerRootView>
+    </View>
+  );
+}
+
+function ModalSheet({ onDismissed, ...props }: SheetProps) {
   const [present, takeDown] = usePresence(props.visible);
   return (
     <Modal
@@ -58,6 +95,8 @@ export function Sheet({ onDismissed, ...props }: SheetProps) {
             if (Platform.OS !== 'ios') onDismissed?.();
           }}
         />
+        {/* A modal covers the app-level toast, so the sheet shows its own. */}
+        <ToastHost />
       </GestureHandlerRootView>
     </Modal>
   );
@@ -93,9 +132,12 @@ function SheetPanel({
   );
 
   // A text field typed in earlier would take focus back when the sheet closes, and the scroll view
-  // would scroll to it. Drop its focus as the sheet opens (only then, so a search box can be used).
+  // would scroll to it. Drop its focus as the sheet opens (only then, so a search box can be used), and
+  // that of the sheet's own fields as it closes. Not when it is built ahead: the user may be typing.
+  const wasVisible = useRef(false);
   useEffect(() => {
-    if (visible) Keyboard.dismiss();
+    if (visible || wasVisible.current) Keyboard.dismiss();
+    wasVisible.current = visible;
   }, [visible]);
 
   const room = windowHeight - insets.top - TOP_GAP;
@@ -103,9 +145,11 @@ function SheetPanel({
 
   // The backdrop fades as the sheet is dragged down, so the drag reads as closing.
   const backdropStyle = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
-  const liftStyle = useAnimatedStyle(() => ({ paddingBottom: Math.max(-keyboard.get(), 0) }));
+  // Closed, a sheet kept built ignores the keyboard, which is then the screen's.
+  const lift = useDerivedValue(() => (away.get() === 1 ? 0 : Math.max(-keyboard.get(), 0)));
+  const liftStyle = useAnimatedStyle(() => ({ paddingBottom: lift.get() }));
   const panelStyle = useAnimatedStyle(() => {
-    const maxHeight = room - Math.max(-keyboard.get(), 0);
+    const maxHeight = room - lift.get();
     return {
       maxHeight,
       ...(tall ? { height: Math.min(maxHeight, windowHeight * 0.85) } : {}),
@@ -114,7 +158,7 @@ function SheetPanel({
     };
   });
   // The keyboard covers the phone's own buttons, so the room left for them goes as it rises.
-  const insetStyle = useAnimatedStyle(() => ({ paddingBottom: Math.max(insets.bottom + keyboard.get(), 0) + 12 }));
+  const insetStyle = useAnimatedStyle(() => ({ paddingBottom: Math.max(insets.bottom - lift.get(), 0) + 12 }));
 
   return (
     <Animated.View style={[{ flex: 1, justifyContent: 'flex-end' }, liftStyle]}>
@@ -133,7 +177,7 @@ function SheetPanel({
       <Animated.View style={panelStyle} onLayout={(event) => measure(event.nativeEvent.layout.height)}>
         {/* Auto-size sheets take their content's height: `flex-1` here would collapse them to nothing. */}
         <Animated.View
-          accessibilityViewIsModal
+          accessibilityViewIsModal={visible}
           className={`rounded-t-[28px] bg-surface ${tall ? 'flex-1' : 'shrink'}`}
           style={insetStyle}>
           {/* The drag area. `collapsable={false}`: a flattened view would never receive the drag. */}
@@ -170,8 +214,6 @@ function SheetPanel({
           {footer ? <View className="gap-2 px-6 pt-3">{footer}</View> : null}
         </Animated.View>
       </Animated.View>
-      {/* A modal covers the app-level toast, so the sheet shows its own. */}
-      <ToastHost />
     </Animated.View>
   );
 }

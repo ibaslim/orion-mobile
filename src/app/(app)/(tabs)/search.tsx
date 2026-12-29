@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 
 import { AccessNotice } from '@/components/access/access-notice';
-import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { ActiveFilters } from '@/components/search/active-filters';
 import { ResultRow } from '@/components/search/result-card';
 import { ScrollTopButton } from '@/components/search/scroll-top-button';
@@ -27,6 +26,7 @@ import { useLoadMore } from '@/hooks/use-load-more';
 import { useResultWindow } from '@/hooks/use-result-window';
 import { useSearchSuggestions } from '@/hooks/use-search-suggestions';
 import { useThreatScans } from '@/hooks/use-threat-scans';
+import { openSideMenu } from '@/lib/side-menu';
 import { searchKey } from '@/services/search-cache';
 import type { SearchSectionKey } from '@/types/search';
 import { moduleAccess, searchAccess } from '@/utils/access';
@@ -65,7 +65,6 @@ export default function SearchTab() {
   const [typing, setTyping] = useState(false);
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   // Home's search field opens this tab ready to type. The request is cleared, so the next visit doesn't repeat it.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
@@ -186,7 +185,7 @@ export default function SearchTab() {
     <View className="flex-1 bg-page">
       <SearchHeader
         locked={locked !== null}
-        onMenu={() => setMenuOpen(true)}
+        onMenu={openSideMenu}
         filterCount={filterCount(filters, 'deep')}
         onFilters={() => setFiltersOpen(true)}
         value={text}
@@ -254,7 +253,6 @@ export default function SearchTab() {
       />
 
       <ScrollTopButton visible={scrolledDown} bottom={bottomSpace + 16} onPress={scrollToTop} />
-      <HomeDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />
       <SearchFilterSheet
         visible={filtersOpen}
         mode="deep"

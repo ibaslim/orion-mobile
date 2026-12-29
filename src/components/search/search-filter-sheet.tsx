@@ -238,6 +238,11 @@ export function SearchFilterSheet({
     if (typingLength && keyboardHeight > 0) scroll.current?.scrollTo({ y: passwordPosition.current, animated: true });
   }, [typingLength, keyboardHeight]);
 
+  // The sheet stays built, so it would open where it was last scrolled to.
+  useEffect(() => {
+    if (visible) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [visible]);
+
   // Start each opening from the applied filters and search (state adjusted during render, not in an effect).
   if (visible !== wasVisible) {
     setWasVisible(visible);
@@ -303,6 +308,7 @@ export function SearchFilterSheet({
 
   return (
     <Sheet
+      keepBuilt
       visible={visible}
       onClose={onClose}
       title={title ?? (ioc ? 'IOC filters' : 'Deep Search filters')}
