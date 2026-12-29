@@ -8,6 +8,7 @@ import MessagesSquare from 'lucide-react-native/icons/messages-square';
 import Newspaper from 'lucide-react-native/icons/newspaper';
 import ShieldAlert from 'lucide-react-native/icons/shield-alert';
 import Store from 'lucide-react-native/icons/store';
+import UserSearch from 'lucide-react-native/icons/user-search';
 
 import type { SearchSectionKey } from '@/types/search';
 import type { AppIcon } from '@/types/ui';
@@ -84,7 +85,17 @@ export const MODULES: readonly IntelligenceModule[] = [
     requires: { module: 'stealer_logs' },
     href: '/module/stealerlogs',
   },
+
+
 ];
+
+  /** Entity Lookup > Wanted List. */
+  export const WANTED_LIST: IntelligenceModule = {
+    title: 'Wanted List',
+    icon: UserSearch,
+    requires: 'enterprise',
+    href: '/module/wanted-list',
+  };
 
 /** A listed module by its screen, for that screen's route. */
 export function moduleByHref(href: Href): IntelligenceModule {
