@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { BackHandler } from 'react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
 import { useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { EASE_OUT, EASE_PANEL } from '@/constants/motion';
+import { EASE_OUT, EASE_PANEL, EASE_PANEL_OUT } from '@/constants/motion';
 
 /** Movement past which a touch is a drag, not a tap. */
 const DRAG_SLOP = 8;
@@ -18,6 +19,23 @@ export function usePresence(visible: boolean) {
   const [present, setPresent] = useState(visible);
   if (visible && !present) setPresent(true);
   return [present, () => setPresent(false)] as const;
+}
+
+/** Android's back closes an open panel that isn't a `Modal` (which has its own `onRequestClose`). */
+export function usePanelBack(visible: boolean, onClose: () => void) {
+  // Kept in a ref: a new handler on each render would lose its place at the front of Android's queue.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!visible) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => back.remove();
+  }, [visible]);
 }
 
 type PanelMotionOptions = {
@@ -41,6 +59,8 @@ export function usePanelMotion({ visible, onClosed, openMs, closeMs }: PanelMoti
   const size = useSharedValue(0);
   /** A drag has already started the closing animation. */
   const thrownRef = useRef(false);
+  /** A panel built ahead of its first opening has nothing to close. */
+  const openedRef = useRef(false);
 
   // Kept in a ref: a new handler on each render must not start the closing animation again.
   const closedRef = useRef(onClosed);
@@ -50,15 +70,16 @@ export function usePanelMotion({ visible, onClosed, openMs, closeMs }: PanelMoti
 
   useEffect(() => {
     if (visible) {
+      openedRef.current = true;
       if (!measured) return;
       thrownRef.current = false;
       away.set(withTiming(0, { duration: reduceMotion ? 0 : openMs, easing: EASE_PANEL }));
       return;
     }
-    if (thrownRef.current) return;
+    if (!openedRef.current || thrownRef.current) return;
     const finish = () => closedRef.current();
     away.set(
-      withTiming(1, { duration: reduceMotion ? 0 : closeMs, easing: EASE_OUT }, (finished) => {
+      withTiming(1, { duration: reduceMotion ? 0 : closeMs, easing: EASE_PANEL_OUT }, (finished) => {
         if (finished) scheduleOnRN(finish);
       }),
     );

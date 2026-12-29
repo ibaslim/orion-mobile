@@ -19,6 +19,7 @@ import FileText from 'lucide-react-native/icons/file-text';
 import FolderOpen from 'lucide-react-native/icons/folder-open';
 import Globe from 'lucide-react-native/icons/globe';
 import KeyRound from 'lucide-react-native/icons/key-round';
+import Languages from 'lucide-react-native/icons/languages';
 import Link from 'lucide-react-native/icons/link';
 import Lock from 'lucide-react-native/icons/lock';
 import LogOut from 'lucide-react-native/icons/log-out';
@@ -74,6 +75,7 @@ export const ICONS = {
   file: FileText,
   folder: FolderOpen,
   company: Building2,
+  language: Languages,
   location: MapPin,
   trash: Trash2,
   add: Plus,

@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { SystemBarStrip } from '@/components/navigation/system-bar-strip';
+import { PanelHost } from '@/components/ui/panel-host';
 import { useScreenAnimation } from '@/hooks/use-screen-animation';
 import { clearExports } from '@/services/report-export';
 
@@ -21,15 +22,17 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <Stack
-      screenOptions={{ headerShown: false, animation: screenAnimation }}
-      // The tabs draw their own strip, behind the tab bar.
-      screenLayout={({ children, route }) => (
-        <View className="flex-1">
-          {children}
-          {route.name === '(tabs)' ? null : <SystemBarStrip />}
-        </View>
-      )}
-    />
+    <PanelHost>
+      <Stack
+        screenOptions={{ headerShown: false, animation: screenAnimation }}
+        // The tabs draw their own strip, behind the tab bar.
+        screenLayout={({ children, route }) => (
+          <View className="flex-1">
+            {children}
+            {route.name === '(tabs)' ? null : <SystemBarStrip />}
+          </View>
+        )}
+      />
+    </PanelHost>
   );
 }

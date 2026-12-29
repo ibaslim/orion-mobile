@@ -237,6 +237,15 @@ export function SearchFilterSheet({
   useEffect(() => {
     if (typingLength && keyboardHeight > 0) scroll.current?.scrollTo({ y: passwordPosition.current, animated: true });
   }, [typingLength, keyboardHeight]);
+  // Again once it has its new height, which it takes when the keyboard has stopped: until then it can't scroll as far.
+  const onListLayout = () => {
+    if (typingLength && keyboardHeight > 0) scroll.current?.scrollTo({ y: passwordPosition.current, animated: true });
+  };
+
+  // The sheet stays built, so it would open where it was last scrolled to.
+  useEffect(() => {
+    if (visible) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [visible]);
 
   // Start each opening from the applied filters and search (state adjusted during render, not in an effect).
   if (visible !== wasVisible) {
@@ -303,6 +312,7 @@ export function SearchFilterSheet({
 
   return (
     <Sheet
+      keepBuilt
       visible={visible}
       onClose={onClose}
       title={title ?? (ioc ? 'IOC filters' : 'Deep Search filters')}
@@ -331,6 +341,7 @@ export function SearchFilterSheet({
       }>
       <ScrollView
         ref={scroll}
+        onLayout={onListLayout}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerClassName="gap-6 px-6 pb-2 pt-1">

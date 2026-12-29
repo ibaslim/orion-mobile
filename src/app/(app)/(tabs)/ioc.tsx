@@ -4,7 +4,6 @@ import { FlatList, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccessNotice } from '@/components/access/access-notice';
-import { HomeDrawer } from '@/components/navigation/home-drawer';
 import { ActiveFilters } from '@/components/search/active-filters';
 import { ResultRow } from '@/components/search/result-card';
 import { SearchHeader } from '@/components/search/search-header';
@@ -20,6 +19,7 @@ import { useFullScreenSearch } from '@/hooks/use-full-screen-search';
 import { useIocKind } from '@/hooks/use-ioc-kind';
 import { useLoadMore } from '@/hooks/use-load-more';
 import { useResultWindow } from '@/hooks/use-result-window';
+import { openSideMenu } from '@/lib/side-menu';
 import { searchKey } from '@/services/search-cache';
 import { searchAccess } from '@/utils/access';
 import { asIocKind, IOC_KINDS, queryLabel, toIocQuery, type IocKind } from '@/utils/ioc-builder';
@@ -40,7 +40,6 @@ export default function IocScreen() {
   const [text, setText] = useState('');
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const types = useIocKind(text);
 
@@ -139,7 +138,7 @@ export default function IocScreen() {
     <View className="flex-1 bg-page">
       <SearchHeader
         locked={locked !== null}
-        onMenu={() => setMenuOpen(true)}
+        onMenu={openSideMenu}
         filterCount={filterCount(filters, 'ioc')}
         onFilters={() => setFiltersOpen(true)}
         value={text}
@@ -198,8 +197,6 @@ export default function IocScreen() {
         bottom={bottomSpace + 16}
         onPress={scrollToTop}
       />
-
-      <HomeDrawer visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <SearchFilterSheet
         visible={filtersOpen}

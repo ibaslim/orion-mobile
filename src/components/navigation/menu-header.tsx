@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FieldIcon } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
+import { DEEP_SEARCH_PLACEHOLDER } from '@/constants/modules';
 import { useLowerCurtain } from '@/hooks/use-lower-curtain';
 import { useAccessPreview } from '@/lib/access-preview';
 import type { AppIcon } from '@/types/ui';
@@ -18,9 +21,26 @@ type HeaderProps = {
 };
 
 function Header({ title, button, actions }: HeaderProps) {
-  useLowerCurtain();
-  // Development builds only: a reminder that the menus and locks are another user type's.
+/** Development builds only: a reminder that the menus and locks are another user type's. */
+function PreviewBadge() {
   const preview = useAccessPreview();
+  if (!__DEV__ || !preview) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Previewing access as ${preview.label}`}
+      onPress={() => router.push('/preferences/access-preview')}
+      className="max-w-28 flex-row items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 active:opacity-60">
+      <Icon icon={ICONS.eye} size={12} tone="muted" />
+      <Text numberOfLines={1} className="shrink text-xs text-content-muted">
+        {preview.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function Header({ title, button }: HeaderProps) {
+  useLowerCurtain();
   return (
     <View className="flex-row items-center gap-2 px-3 py-2">
       <Pressable
@@ -48,17 +68,40 @@ function Header({ title, button, actions }: HeaderProps) {
         </Pressable>
       ) : null}
       {actions}
+      <PreviewBadge />
     </View>
   );
 }
 
-/** Home's header: the menu button and the screen's name. */
-export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => void }) {
+/** Home's header, as the search tabs': the menu and a search field, which opens the Search tab ready to type. */
+export function HomeHeader({ onMenu }: { onMenu: () => void }) {
+  useLowerCurtain();
+  const insets = useSafeAreaInsets();
   return (
-    <Header
-      title={title}
-      button={{ icon: ICONS.menu, label: 'Menu', hint: 'Open a module', onPress: onMenu }}
-    />
+    <View style={{ paddingTop: insets.top }} className="border-b border-border bg-surface">
+      <View className="flex-row items-center gap-1.5 py-2 pl-1.5 pr-4">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Menu"
+          accessibilityHint="Open a module"
+          onPress={onMenu}
+          className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
+          <Icon icon={ICONS.menu} size={20} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="search"
+          accessibilityLabel="Search"
+          accessibilityHint="Opens the Search tab"
+          onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
+          className="min-h-11 flex-1 flex-row items-center gap-2.5 rounded-xl bg-page px-3.5 active:opacity-70">
+          <FieldIcon icon={ICONS.search} focused={false} />
+          <Text numberOfLines={1} className="flex-1 text-base text-content-muted">
+            {DEEP_SEARCH_PLACEHOLDER}
+          </Text>
+        </Pressable>
+        <PreviewBadge />
+      </View>
+    </View>
   );
 }
 

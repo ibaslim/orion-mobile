@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '@/services/api';
 import { getInsights } from '@/services/insights';
 import { toast } from '@/services/toast';
-import type { Insights } from '@/types/insights';
+import type { HomeInsights } from '@/types/insights';
 
 export type InsightsState =
   | { status: 'loading' }
-  | { status: 'done'; insights: Insights }
+  | { status: 'done'; insights: HomeInsights }
   | { status: 'error'; message: string };
 
 /** Home's insights, fetched when it opens and kept while it is mounted. */
