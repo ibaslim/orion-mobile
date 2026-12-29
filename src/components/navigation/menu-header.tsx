@@ -20,7 +20,6 @@ type HeaderProps = {
   actions?: ReactNode;
 };
 
-function Header({ title, button, actions }: HeaderProps) {
 /** Development builds only: a reminder that the menus and locks are another user type's. */
 function PreviewBadge() {
   const preview = useAccessPreview();
@@ -39,7 +38,7 @@ function PreviewBadge() {
   );
 }
 
-function Header({ title, button }: HeaderProps) {
+function Header({ title, button, actions }: HeaderProps) {
   useLowerCurtain();
   return (
     <View className="flex-row items-center gap-2 px-3 py-2">
@@ -55,20 +54,8 @@ function Header({ title, button }: HeaderProps) {
       <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-lg font-semibold text-content">
         {title}
       </Text>
-      {__DEV__ && preview ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Previewing access as ${preview.label}`}
-          onPress={() => router.push('/preferences/access-preview')}
-          className="max-w-40 flex-row items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 active:opacity-60">
-          <Icon icon={ICONS.eye} size={12} tone="muted" />
-          <Text numberOfLines={1} className="text-xs text-content-muted">
-            {preview.label}
-          </Text>
-        </Pressable>
-      ) : null}
-      {actions}
       <PreviewBadge />
+      {actions}
     </View>
   );
 }
