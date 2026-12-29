@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
@@ -12,9 +13,11 @@ type HeaderProps = {
   title: string;
   /** The round button before the title. */
   button: { icon: AppIcon; label: string; hint?: string; onPress: () => void };
+  /** Icon buttons at the end, such as Share. */
+  actions?: ReactNode;
 };
 
-function Header({ title, button }: HeaderProps) {
+function Header({ title, button, actions }: HeaderProps) {
   useLowerCurtain();
   // Development builds only: a reminder that the menus and locks are another user type's.
   const preview = useAccessPreview();
@@ -44,6 +47,7 @@ function Header({ title, button }: HeaderProps) {
           </Text>
         </Pressable>
       ) : null}
+      {actions}
     </View>
   );
 }
@@ -59,10 +63,11 @@ export function MenuHeader({ title, onMenu }: { title: string; onMenu: () => voi
 }
 
 /** A module's header: a back button to Home, where the menu is, and the module's name. */
-export function ModuleHeader({ title }: { title: string }) {
+export function ModuleHeader({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
     <Header
       title={title}
+      actions={actions}
       button={{
         icon: ICONS.back,
         label: 'Back',

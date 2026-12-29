@@ -16,6 +16,7 @@ import ExternalLink from 'lucide-react-native/icons/external-link';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
 import FileText from 'lucide-react-native/icons/file-text';
+import FolderOpen from 'lucide-react-native/icons/folder-open';
 import Globe from 'lucide-react-native/icons/globe';
 import KeyRound from 'lucide-react-native/icons/key-round';
 import Link from 'lucide-react-native/icons/link';
@@ -71,6 +72,7 @@ export const ICONS = {
   openExternal: ExternalLink,
   code: Braces,
   file: FileText,
+  folder: FolderOpen,
   company: Building2,
   location: MapPin,
   trash: Trash2,

@@ -1,0 +1,172 @@
+/**
+ * Wanted List records as the app shows them. The server passes on OpenSanctions data as it is: most
+ * fields are optional, and one value or a list of them can stand in any field.
+ */
+import { countryName } from '@/constants/countries';
+import { formatDay, parseDay } from '@/utils/calendar';
+
+export type RawEntity = Record<string, unknown>;
+
+export type EntityFact = { label: string; value: string };
+/** `label` says what kind of value it is, where a list mixes several. */
+export type EntityListItem = { label?: string; value: string };
+export type EntityList = { title: string; items: EntityListItem[] };
+
+export type Entity = {
+  id: string;
+  name: string;
+  /** "Person · Sanctions list". */
+  kind: string;
+  /** Only when the record says so: the server's data often has no status. */
+  status?: { label: string; active: boolean };
+  country?: string;
+  /** When the record last changed. */
+  changed?: string;
+  description?: string;
+  link?: string;
+  facts: EntityFact[];
+  topics: string[];
+  lists: EntityList[];
+  summary?: string;
+  raw: RawEntity;
+};
+
+const clean = (value: unknown): string =>
+  typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
+
+/** Every value of the given fields, without blanks and repeats (letter case aside). */
+function valuesOf(raw: RawEntity, ...keys: string[]): string[] {
+  const seen = new Set<string>();
+  return keys
+    .flatMap((key) => raw[key])
+    .map(clean)
+    .filter((value) => {
+      const key = value.toLowerCase();
+      if (!value || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+const firstOf = (raw: RawEntity, ...keys: string[]): string | undefined => valuesOf(raw, ...keys)[0];
+
+/** "PublicBody" → "Public body", "crime.war" → "Crime war". */
+function sentence(value: string): string {
+  const words = value
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[._-]+/g, ' ')
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A full date as "3 Dec 2026". A year alone, or anything else, stays as sent. */
+function dateText(value: string | undefined): string | undefined {
+  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return value;
+  const date = value.length === 10 ? parseDay(value) : new Date(value);
+  return date && !Number.isNaN(date.getTime()) ? formatDay(date) : value;
+}
+
+/** OpenSanctions' topic codes that don't read well by themselves. */
+const TOPICS: Record<string, string> = {
+  sanction: 'Sanctions',
+  'sanction.linked': 'Linked to sanctions',
+  'sanction.counter': 'Counter-sanctions',
+  'role.pep': 'Politically exposed',
+  'role.rca': 'Close associate',
+  poi: 'Person of interest',
+  'reg.action': 'Regulator action',
+  'reg.warn': 'Regulator warning',
+  'export.control': 'Export controls',
+};
+
+const topicLabel = (topic: string) => TOPICS[topic.toLowerCase()] ?? sentence(topic);
+
+/** The list a record is on, by the topic that matters most. */
+function listName(topics: string[]): string | undefined {
+  const has = (topic: string) => topics.some((item) => item.toLowerCase() === topic);
+  if (has('wanted')) return 'Wanted list';
+  if (has('sanction')) return 'Sanctions list';
+  if (has('debarment')) return 'Debarment list';
+  return topics.length ? topicLabel(topics[0]) : undefined;
+}
+
+const ACRONYMS = new Set(['ofac', 'repet', 'fbi', 'interpol']);
+
+/** A source's code as a name: "us_ofac_sdn" → "US OFAC SDN", "us_sam_exclusions" → "US SAM Exclusions". */
+const sourceName = (code: string) =>
+  code
+    .split('_')
+    .map((word) =>
+      word.length <= 3 || ACRONYMS.has(word) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(' ');
+
+const IDENTIFIERS: readonly [label: string, key: string][] = [
+  ['ID number', 'id_number'],
+  ['Passport', 'passport_number'],
+  ['Tax number', 'tax_number'],
+  ['Registration number', 'registration_number'],
+  ['IMO number', 'imo_number'],
+];
+const CONTACTS: readonly [label: string, key: string][] = [
+  ['Email', 'email'],
+  ['Phone', 'phone'],
+  ['Website', 'website'],
+];
+
+const labelled = (raw: RawEntity, fields: readonly [string, string][]): EntityListItem[] =>
+  fields.flatMap(([label, key]) => valuesOf(raw, key).map((value) => ({ label, value })));
+
+const plain = (values: string[]): EntityListItem[] => values.map((value) => ({ value }));
+
+export function toEntity(raw: RawEntity, fallbackId: string): Entity {
+  const name = firstOf(raw, 'name', 'caption', 'entity') ?? 'Unnamed entity';
+  const topics = valuesOf(raw, 'topics');
+  const schema = firstOf(raw, 'schema');
+  const status = firstOf(raw, 'status');
+  const countries = valuesOf(raw, 'country').map(countryName).join(', ');
+  const nationalities = valuesOf(raw, 'nationality', 'citizenship').map(countryName);
+  const changed = dateText(firstOf(raw, 'last_change'));
+  const aliases = valuesOf(raw, 'alias', 'weak_alias', 'previous_name').filter(
+    (alias) => alias.toLowerCase() !== name.toLowerCase(),
+  );
+  const authority = valuesOf(raw, 'authority').join(', ');
+
+  const facts: [string, string | undefined][] = [
+    ['First seen', dateText(firstOf(raw, 'first_seen'))],
+    ['Last changed', changed],
+    ['Program', valuesOf(raw, 'program', 'program_id').join(', ')],
+    // Who listed it, or failing that the lists it was found on.
+    authority ? ['Authority', authority] : ['Sources', valuesOf(raw, 'datasets').map(sourceName).join(', ')],
+    ['Status', status ? sentence(status) : undefined],
+    ['Country', countries],
+    // Beyond the design: these tell people who share a name apart.
+    ['Date of birth', valuesOf(raw, 'birth_date').map(dateText).join(', ')],
+    ['Place of birth', valuesOf(raw, 'birth_place').join(', ')],
+    ['Gender', valuesOf(raw, 'gender').map(sentence).join(', ')],
+  ];
+  const lists: EntityList[] = [
+    { title: 'Aliases', items: plain(aliases) },
+    { title: 'Nationality', items: plain(nationalities) },
+    { title: 'Addresses', items: plain(valuesOf(raw, 'address')) },
+    { title: 'Identifiers', items: labelled(raw, IDENTIFIERS) },
+    { title: 'Contacts', items: labelled(raw, CONTACTS) },
+  ];
+  const description = valuesOf(raw, 'description').join('\n\n');
+
+  return {
+    id: firstOf(raw, 'id', 'm_hash') ?? fallbackId,
+    name,
+    kind: [schema && sentence(schema), listName(topics)].filter(Boolean).join(' · '),
+    status: status ? { label: sentence(status), active: /^(active|listed|wanted|current)$/i.test(status) } : undefined,
+    country: countries || nationalities.join(', ') || undefined,
+    changed,
+    description: description || (aliases.length ? `Also known as ${aliases.slice(0, 2).join(' and ')}.` : undefined),
+    link: firstOf(raw, 'source_url'),
+    facts: facts.flatMap(([label, value]) => (value ? [{ label, value }] : [])),
+    topics: topics.map(topicLabel),
+    lists: lists.filter((list) => list.items.length > 0),
+    summary: valuesOf(raw, 'summary', 'notes').join('\n\n') || undefined,
+    raw,
+  };
+}

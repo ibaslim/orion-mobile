@@ -5,8 +5,11 @@
 import type { RawReport, ReportType } from '@/services/report';
 import { fieldText, joined, keyLabel } from '@/utils/report';
 
+/** What can be exported: every report, and a Wanted List record, which has no report on the server. */
+export type ExportType = ReportType | 'wanted';
+
 /** The report an export is made from. */
-export type ReportSource = { type: ReportType; id: string; raw: RawReport };
+export type ReportSource = { type: ExportType; id: string; raw: RawReport };
 
 export type ExportFormat = 'pdf' | 'json' | 'csv';
 
@@ -16,6 +19,7 @@ const isExported = ([key, value]: [string, unknown]) => key !== 'm_embedding' &&
 /** The address the web exports: the channel's for social and chat, else the page's. */
 function addressOf({ type, raw }: ReportSource): string {
   if (type === 'social' || type === 'chat') return fieldText(raw.m_channel_url);
+  if (type === 'wanted') return fieldText([raw.source_url].flat()[0]);
   return fieldText(raw.m_url) || fieldText(raw.m_source_url) || fieldText(raw.m_base_url);
 }
 
@@ -56,7 +60,7 @@ export function exportName({ type, id }: ReportSource, now = new Date()): string
   return [type, 'report', short, now.toISOString().slice(0, 10)].filter(Boolean).join('-').toLowerCase();
 }
 
-const TYPE_TITLES: Record<ReportType, string> = {
+const TYPE_TITLES: Record<ExportType, string> = {
   social: 'Social',
   chat: 'Chat',
   breach: 'Data Breach',
@@ -67,6 +71,7 @@ const TYPE_TITLES: Record<ReportType, string> = {
   apt: 'Threat Actor',
   malware: 'Malware',
   defacement: 'Compromise Monitoring',
+  wanted: 'Wanted List',
 };
 
 /** The web's "Metadata" table: a label and the fields it is read from, the first with a value winning. */
