@@ -10,8 +10,8 @@ import Settings from 'lucide-react-native/icons/settings';
 import Users from 'lucide-react-native/icons/users';
 import Vault from 'lucide-react-native/icons/vault';
 import Waypoints from 'lucide-react-native/icons/waypoints';
-
-import { MODULES, type IntelligenceModule } from '@/constants/modules';
+// import { MODULES, WANTED_LIST, type IntelligenceModule } from '@/constants/modules';
+import { MODULES,WANTED_LIST, type IntelligenceModule } from '@/constants/modules';
 import type { AppIcon } from '@/types/ui';
 
 /** Something the design lists that isn't built yet: it opens a screen that says so. */
@@ -38,6 +38,12 @@ export const MENU_CARDS: readonly (readonly MenuSection[])[] = [
         { title: 'Directory', icon: FolderOpen, planned: 'directory' },
       ],
     },
+      {
+        title: 'Entity Lookup',
+        items: [WANTED_LIST],
+      },
+
+
     {
       title: 'Workspace',
       items: [

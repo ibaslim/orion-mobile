@@ -65,6 +65,11 @@ export const ENDPOINTS = {
     /** POST. IOC lookup in stealer logs: the IOC tab. */
     stealerIoc: '/api/search/stealer/ioc',
   },
+  /** Entity Lookup. */
+  lookup: {
+    /** POST `{ text: { query } }`. Wanted List: answers at once with `{ cards_data }`, 100 records at most. Needs the server's `scanning` right. */
+    wanted: '/api/dynamic/wanted',
+  },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
   scans: {
     /** POST `{ domain, scanType }` (`?force_new=true`): starts a basic, SEO or repo scan job. */
