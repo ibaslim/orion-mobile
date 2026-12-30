@@ -28,10 +28,12 @@ import Mail from 'lucide-react-native/icons/mail';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import TextAlignJustifyStart from 'lucide-react-native/icons/text-align-justify-start';
 import Minus from 'lucide-react-native/icons/minus';
+import Plane from 'lucide-react-native/icons/plane';
 import Plus from 'lucide-react-native/icons/plus';
 import Search from 'lucide-react-native/icons/search';
 import Share2 from 'lucide-react-native/icons/share-2';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
+import Ship from 'lucide-react-native/icons/ship';
 import Settings2 from 'lucide-react-native/icons/settings-2';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import Trash2 from 'lucide-react-native/icons/trash-2';
@@ -82,6 +84,8 @@ export const ICONS = {
   language: Languages,
   location: MapPin,
   layers: Layers,
+  plane: Plane,
+  ship: Ship,
   trash: Trash2,
   add: Plus,
   minus: Minus,

@@ -1,5 +1,5 @@
 import type { CameraRef, LngLatBounds } from '@maplibre/maplibre-react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
@@ -7,14 +7,18 @@ import { FacilityCard } from '@/components/geo/facility-card';
 import { FacilityDot } from '@/components/geo/facility-dot';
 import { FacilityLayer } from '@/components/geo/facility-layer';
 import { FacilityTypesSheet } from '@/components/geo/facility-types-sheet';
+import { LiveCard } from '@/components/geo/live-card';
+import { LiveButtons, LiveStatus, type LiveShown } from '@/components/geo/live-controls';
+import { LiveImages, LiveLayer } from '@/components/geo/live-layer';
 import { WorldMap } from '@/components/geo/world-map';
 import { ZoomButtons } from '@/components/geo/zoom-buttons';
 import { Appear } from '@/components/ui/appear';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
-import { FACILITY_ZOOM, furthestZoom, MAP_MAX_ZOOM, MAP_MIN_ZOOM, MAP_START } from '@/constants/map';
+import { FACILITY_ZOOM, furthestZoom, MAP_MAX_ZOOM, MAP_MIN_ZOOM, MAP_START, MOVING_ZOOM } from '@/constants/map';
 import { useFacilities, useFacilitySearch } from '@/hooks/use-facilities';
+import { useLiveDetails, useLiveTracking } from '@/hooks/use-live-tracking';
 import { useMapOffline } from '@/hooks/use-map-offline';
 import { getErrorMessage, isApiError } from '@/services/api';
 import {
@@ -25,9 +29,20 @@ import {
   type FacilitiesState,
 } from '@/services/facilities';
 import { facilityLabel, type Facility } from '@/utils/facilities';
+import {
+  areaAround,
+  itemsIn,
+  stillCovers,
+  WORLD,
+  type Area,
+  type LiveItem,
+  type LiveKind,
+} from '@/utils/live-tracking';
 
 const MOVE_MS = 600;
 const ZOOM_MS = 300;
+/** The map must rest this long before a new area is asked for. */
+const REST_MS = 500;
 const count = (value: number) => value.toLocaleString('en-US');
 
 /** Why parts of the map are blank, over the map. */
@@ -118,6 +133,9 @@ function SearchResults({
   );
 }
 
+/** What the open card is about. */
+type Selected = { facility: Facility } | { kind: LiveKind; item: LiveItem };
+
 type GeoMapProps = {
   /** The text in the header's search field. */
   query: string;
@@ -125,34 +143,61 @@ type GeoMapProps = {
   onSearchDone: () => void;
 };
 
-/** Geo Fencing's map: every facility in the world with a search by name, and details. */
+/** Geo Fencing's map: every facility in the world with a search by name, live planes and ships, and details. */
 export function GeoMap({ query, onSearchDone }: GeoMapProps) {
   const camera = useRef<CameraRef>(null);
   const state = useFacilities();
   const mapOffline = useMapOffline();
   const found = useFacilitySearch(query);
-  const [selected, setSelected] = useState<Facility>();
+  const [selected, setSelected] = useState<Selected>();
   const [choosing, setChoosing] = useState(false);
   const { types, status } = state;
 
+  const [shown, setShown] = useState<LiveShown>({ planes: false, ships: false });
+  /** What the map shows, and the larger area around it that is loaded and drawn. */
+  const [view, setView] = useState<Area | null>(null);
+  const [area, setArea] = useState<Area | null>(null);
   const height = useRef(0);
-  const [opened, setOpened] = useState(false);
   const [zoom, setZoom] = useState(MAP_START.zoom);
   const [furthest, setFurthest] = useState(MAP_MIN_ZOOM);
   /** Where the zoom buttons are taking the map, and until when. */
   const zooming = useRef({ to: 0, until: 0 });
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(rest.current), []);
+  const live = {
+    planes: useLiveTracking('planes', shown.planes, area),
+    ships: useLiveTracking('ships', shown.ships, WORLD),
+  };
+  const near = {
+    planes: area ? itemsIn(live.planes.items, area) : [],
+    ships: area ? itemsIn(live.ships.items, area) : [],
+  };
+  const counts = {
+    planes: view ? itemsIn(near.planes, view).length : 0,
+    ships: view ? itemsIn(near.ships, view).length : 0,
+  };
   // Until the map has opened, it says itself that it can't load.
-  const offline = mapOffline && opened;
-  const seeView = (_bounds: LngLatBounds, now: number) => {
+  const offline = mapOffline && view !== null;
+  const facility = selected && 'facility' in selected ? selected.facility : undefined;
+  const tracked = selected && 'item' in selected ? selected : undefined;
+  // Its newest position, or the last known one when it has left the list.
+  const item = tracked && (live[tracked.kind].items.find(({ id }) => id === tracked.item.id) ?? tracked.item);
+  const details = useLiveDetails(tracked?.kind, tracked?.item.id);
+
+  const seeView = (bounds: LngLatBounds, now: number) => {
     setZoom(now);
-    setOpened(true);
+    clearTimeout(rest.current);
+    rest.current = setTimeout(() => {
+      setView(areaAround(bounds, 0));
+      setArea((asked) => (asked && stillCovers(asked, bounds) ? asked : areaAround(bounds)));
+    }, REST_MS);
   };
 
-  const select = (facility: Facility, y: number) => {
+  const select = (next: Selected, place: { lat: number; lon: number }, y: number) => {
     Keyboard.dismiss();
-    setSelected(facility);
+    setSelected(next);
     // In the lower half its card would cover it.
-    if (y > height.current / 2) camera.current?.easeTo({ center: [facility.lon, facility.lat], duration: MOVE_MS });
+    if (y > height.current / 2) camera.current?.easeTo({ center: [place.lon, place.lat], duration: MOVE_MS });
   };
 
   const zoomBy = (levels: number) => {
@@ -163,6 +208,12 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
     camera.current?.zoomTo(to, { duration: ZOOM_MS });
   };
 
+  const toggleLive = (kind: LiveKind) => {
+    Keyboard.dismiss();
+    if (shown[kind] && tracked?.kind === kind) setSelected(undefined);
+    setShown({ ...shown, [kind]: !shown[kind] });
+  };
+
   const pick = (index: number) => {
     const picked = facilityAt(index);
     if (!picked) return;
@@ -170,7 +221,7 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
     onSearchDone();
     // It may be of a type that isn't shown, and would be missing under its ring.
     if (!types.has(picked.type)) showFacilityTypes([...types, picked.type]);
-    setSelected(picked);
+    setSelected({ facility: picked });
     camera.current?.flyTo({ center: [picked.lon, picked.lat], zoom: FACILITY_ZOOM, duration: MOVE_MS * 2 });
   };
 
@@ -190,18 +241,33 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
         }}>
         <FacilityLayer
           data={state.mapData}
-          selected={selected}
+          selected={facility}
           onSelect={(index, y) => {
             const tapped = facilityAt(index);
-            if (tapped) select(tapped, y);
+            if (tapped) select({ facility: tapped }, tapped, y);
           }}
           onCluster={(center, zoom) =>
             camera.current?.easeTo({ center, zoom: Math.min(zoom + 0.5, MAP_MAX_ZOOM), duration: MOVE_MS })
           }
         />
+        <LiveImages />
+        {(['ships', 'planes'] as const).map((kind) =>
+          shown[kind] ? (
+            <LiveLayer
+              key={kind}
+              kind={kind}
+              items={near[kind]}
+              selected={tracked?.kind === kind ? item : undefined}
+              details={tracked?.kind === kind ? details.raw : null}
+              moving={zoom >= MOVING_ZOOM}
+              onSelect={(tapped, y) => select({ kind, item: tapped }, tapped, y)}
+            />
+          ) : null,
+        )}
       </WorldMap>
 
-      <View pointerEvents="box-none" className="absolute right-3 top-14">
+      <View pointerEvents="box-none" className="absolute right-3 top-14 gap-5">
+        <LiveButtons shown={shown} onToggle={toggleLive} />
         <ZoomButtons zoom={zoom} furthest={furthest} onZoom={zoomBy} />
       </View>
 
@@ -212,15 +278,29 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
           <View pointerEvents="box-none" className="items-start gap-2">
             {offline ? <OfflineLabel /> : null}
             <LoadStatus state={state} />
+            <LiveStatus
+              shown={shown}
+              status={{ planes: live.planes.status, ships: live.ships.status }}
+              counts={counts}
+            />
           </View>
         )}
       </View>
 
       <View pointerEvents="box-none" className="absolute inset-x-3 bottom-4">
-        {selected ? (
+        {facility ? (
           <FacilityCard
-            key={`${selected.lat},${selected.lon}`}
-            facility={selected}
+            key={`${facility.lat},${facility.lon}`}
+            facility={facility}
+            onClose={() => setSelected(undefined)}
+          />
+        ) : tracked && item ? (
+          <LiveCard
+            key={`${tracked.kind}:${item.id}`}
+            kind={tracked.kind}
+            item={item}
+            details={details.raw}
+            loading={details.loading}
             onClose={() => setSelected(undefined)}
           />
         ) : (

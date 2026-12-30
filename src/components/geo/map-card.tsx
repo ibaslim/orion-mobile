@@ -7,8 +7,7 @@ import { Appear } from '@/components/ui/appear';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
-
-export type Fact = { label: string; value: string };
+import type { Fact } from '@/utils/live-tracking';
 
 function FactRow({ label, value }: Fact) {
   return (
@@ -70,7 +69,7 @@ export function MapCard({ title, subtitle, dot, facts, loading = false, onClose 
           <Icon icon={ICONS.close} size={20} tone="muted" />
         </Pressable>
       </View>
-      {/* Short enough to leave the map in view. */}
+      {/* Short enough to leave the map in view: a plane has more facts than fit. */}
       <ScrollView className="mt-2 max-h-48 border-t border-border" contentContainerClassName="pt-1">
         {facts.map((fact) => (
           <FactRow key={fact.label} {...fact} />

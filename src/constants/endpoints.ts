@@ -69,6 +69,14 @@ export const ENDPOINTS = {
   geo: {
     /** POST `{ size }`. Every facility in the world, streamed as lines of `size` records. Over 100 MB: load it once. */
     facilities: '/api/search/map-entities/stream',
+    /** POST `{ lat_min, lat_max, lon_min, lon_max }`. The planes there now, about 660 bytes each. */
+    planes: '/api/satellite/livetrack/aircraft',
+    /** POST `{ icao24 }`. One plane, with the path it flew. */
+    plane: '/api/satellite/livetrack/aircraft/icao',
+    /** POST the same four bounds. The ships there now. */
+    ships: '/api/satellite/livetrack/ships',
+    /** POST `{ mmsi }`. */
+    ship: '/api/satellite/livetrack/ships/mmsi',
   },
   /** Entity Lookup. */
   lookup: {

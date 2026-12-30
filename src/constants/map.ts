@@ -17,6 +17,8 @@ export const furthestZoom = (height: number) => Math.max(MAP_MIN_ZOOM, Math.log2
 
 /** How close the map goes to a facility picked from the search. */
 export const FACILITY_ZOOM = 12;
+/** From this zoom planes and ships are seen to move from one second to the next. */
+export const MOVING_ZOOM = 7;
 /** Past this zoom every facility is drawn on its own rather than in a cluster. */
 export const CLUSTER_MAX_ZOOM = 11;
 /** The one font both street styles come with, so the numbers on clusters must use it. */
