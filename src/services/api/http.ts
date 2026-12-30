@@ -12,8 +12,12 @@ import {
   RETRY_BACKOFF_MAX_MS,
 } from '@/constants/api';
 import { getServerUrl } from '@/lib/tenant-domain';
+import { wait } from '@/lib/wait';
 import { ApiError, codeForResponse, fallbackMessage, parseErrorBody } from '@/services/api/errors';
 import type { HttpMethod, QueryParams, RequestOptions } from '@/types/api';
+
+/** How long a stream is read before the app gets a turn. Much shorter slows a long download down. */
+const STREAM_SLICE_MS = 100;
 
 /** A body sent as `application/x-www-form-urlencoded` (FastAPI `OAuth2PasswordRequestForm`). */
 export class FormBody {
@@ -44,7 +48,55 @@ export async function httpRequest<T>(
   }
 }
 
-async function send<T>(method: HttpMethod, url: string, body: unknown, options: HttpOptions): Promise<T> {
+/**
+ * Sends a request whose answer is a long list of lines (newline-delimited JSON), calling `onLine` with
+ * each as it arrives. The timeout is for silence, not for the whole answer, which can take minutes.
+ * Never retried: some lines may already have been read.
+ */
+export async function httpStream(
+  method: HttpMethod,
+  path: string,
+  body: unknown,
+  onLine: (line: string) => void,
+  options: HttpOptions = {},
+): Promise<void> {
+  const url = buildUrl(options.baseUrl ?? getServerUrl(), path, options.query);
+  const { signal, didTimeOut, restart, dispose } = linkAbort(options.signal, options.timeoutMs ?? env.apiTimeoutMs);
+  const startedAt = Date.now();
+  let outcome: number | string = 'network';
+  try {
+    const response = await fetch(url, { method, signal, ...requestInit(body, options) });
+    outcome = response.status;
+    if (!response.ok) throw httpError(response, await readBody(response), method, url);
+
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+    let rest = '';
+    let since = Date.now();
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      restart();
+      const lines = (rest + decoder.decode(value, { stream: true })).split('\n');
+      rest = lines.pop() ?? '';
+      for (const line of lines) {
+        onLine(line);
+        if (Date.now() - since < STREAM_SLICE_MS) continue;
+        // What has already arrived is read without a break, which would hold up taps until it is all done.
+        await wait(0);
+        since = Date.now();
+      }
+    }
+    if (rest) onLine(rest);
+  } catch (cause) {
+    throw cause instanceof ApiError ? cause : transportError(cause, didTimeOut(), options.signal, method, url);
+  } finally {
+    dispose();
+    logRequest(method, url, outcome, startedAt);
+  }
+}
+
+function requestInit(body: unknown, options: HttpOptions): { headers: Record<string, string>; body?: string } {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
 
@@ -57,18 +109,45 @@ async function send<T>(method: HttpMethod, url: string, body: unknown, options: 
     payload = JSON.stringify(body);
   }
 
+  return { headers, body: payload };
+}
+
+/** A request that got no answer: cancelled, timed out or offline. */
+function transportError(cause: unknown, timedOut: boolean, signal: AbortSignal | undefined, method: string, url: string) {
+  const kind = timedOut ? 'timeout' : signal?.aborted ? 'aborted' : 'network';
+  const code = kind === 'timeout' ? 'TIMEOUT' : kind === 'aborted' ? 'ABORTED' : 'NETWORK';
+  return new ApiError({ kind, code, message: fallbackMessage(code), method, url, cause });
+}
+
+/** A request the server refused or failed. */
+function httpError(response: Response, data: unknown, method: string, url: string) {
+  const code = codeForResponse(response.status, data, response.headers.get('X-Subscription-Error'));
+  const { message, fieldErrors } = parseErrorBody(data);
+  return new ApiError({
+    kind: 'http',
+    code,
+    message: message || fallbackMessage(code),
+    method,
+    url,
+    status: response.status,
+    fieldErrors,
+    body: data,
+    retryAfterSeconds: parseRetryAfter(response.headers.get('Retry-After')),
+  });
+}
+
+async function send<T>(method: HttpMethod, url: string, body: unknown, options: HttpOptions): Promise<T> {
   const { signal, didTimeOut, dispose } = linkAbort(options.signal, options.timeoutMs ?? env.apiTimeoutMs);
   const startedAt = Date.now();
 
   let response: Response;
   try {
-    response = await fetch(url, { method, headers, body: payload, signal });
+    response = await fetch(url, { method, signal, ...requestInit(body, options) });
   } catch (cause) {
     dispose();
-    const kind = didTimeOut() ? 'timeout' : options.signal?.aborted ? 'aborted' : 'network';
-    const code = kind === 'timeout' ? 'TIMEOUT' : kind === 'aborted' ? 'ABORTED' : 'NETWORK';
-    logRequest(method, url, kind, startedAt);
-    throw new ApiError({ kind, code, message: fallbackMessage(code), method, url, cause });
+    const error = transportError(cause, didTimeOut(), options.signal, method, url);
+    logRequest(method, url, error.kind, startedAt);
+    throw error;
   }
 
   let data: unknown;
@@ -89,22 +168,7 @@ async function send<T>(method: HttpMethod, url: string, body: unknown, options: 
     logRequest(method, url, response.status, startedAt);
   }
 
-  if (!response.ok) {
-    const code = codeForResponse(response.status, data, response.headers.get('X-Subscription-Error'));
-    const { message, fieldErrors } = parseErrorBody(data);
-    throw new ApiError({
-      kind: 'http',
-      code,
-      message: message || fallbackMessage(code),
-      method,
-      url,
-      status: response.status,
-      fieldErrors,
-      body: data,
-      retryAfterSeconds: parseRetryAfter(response.headers.get('Retry-After')),
-    });
-  }
-
+  if (!response.ok) throw httpError(response, data, method, url);
   return data as T;
 }
 
@@ -147,14 +211,21 @@ function linkAbort(external: AbortSignal | undefined, timeoutMs: number) {
   if (external?.aborted) controller.abort();
   else external?.addEventListener('abort', onExternalAbort);
 
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, timeoutMs);
+  const start = () =>
+    setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  let timer = start();
 
   return {
     signal: controller.signal,
     didTimeOut: () => timedOut,
+    /** Gives the request its full time again, e.g. when part of a long answer arrives. */
+    restart: () => {
+      clearTimeout(timer);
+      timer = start();
+    },
     dispose: () => {
       clearTimeout(timer);
       external?.removeEventListener('abort', onExternalAbort);

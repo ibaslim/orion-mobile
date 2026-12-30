@@ -4,6 +4,7 @@ import Bug from 'lucide-react-native/icons/bug';
 import Database from 'lucide-react-native/icons/database';
 import FileText from 'lucide-react-native/icons/file-text';
 import KeyRound from 'lucide-react-native/icons/key-round';
+import MapPinned from 'lucide-react-native/icons/map-pinned';
 import MessagesSquare from 'lucide-react-native/icons/messages-square';
 import Newspaper from 'lucide-react-native/icons/newspaper';
 import ShieldAlert from 'lucide-react-native/icons/shield-alert';
@@ -96,6 +97,14 @@ export const MODULES: readonly IntelligenceModule[] = [
     requires: 'enterprise',
     href: '/module/wanted-list',
   };
+
+/** Analysis > Geo Fencing: the web's Satellite Map, without Threat Lens and Imagery Analysis. */
+export const GEO_FENCING: IntelligenceModule = {
+  title: 'Geo Fencing',
+  icon: MapPinned,
+  requires: { flag: 'geo_fencing' },
+  href: '/module/geo-fencing',
+};
 
 /** A listed module by its screen, for that screen's route. */
 export function moduleByHref(href: Href): IntelligenceModule {

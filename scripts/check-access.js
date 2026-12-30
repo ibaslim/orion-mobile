@@ -35,7 +35,7 @@ function load(id) {
   return module.exports;
 }
 
-const { isSearchOffered, moduleAccess, searchAccess, subscriptionAccess, workspaceAccess } = load('@/utils/access');
+const { moduleAccess, searchAccess, subscriptionAccess, workspaceAccess } = load('@/utils/access');
 const { ApiError, codeForResponse, fallbackMessage, getErrorMessage } = load('@/services/api/errors');
 const { readTenantNode } = load('@/utils/tenant-node');
 
@@ -57,6 +57,11 @@ const tenant = (overrides = {}) => ({
   ...overrides,
 });
 const maintainer = (overrides = {}) => ({ role: 'member', licenses: ['osint_basic', 'maintainer'], ...overrides });
+/** Whether the user's licences include a search, even while the subscription locks it. */
+const isSearchOffered = (user, search) => {
+  const access = searchAccess(user, search);
+  return access.allowed || access.reason === 'subscription';
+};
 const openItems = (user) => ITEMS.filter((item) => workspaceAccess(user, item).allowed);
 
 // ------------------------------------------------------------------ workspace items
@@ -152,6 +157,13 @@ test('modules by licence', async (t) => {
   for (const [licenses, expected] of cases) {
     await t.test(licenses.join(' + ') || 'no licence', () => assert.deepEqual(open(...licenses), expected));
   }
+  await t.test('Geo Fencing comes with OSINT Advanced and Enterprise only', () => {
+    const geo = (...licenses) => moduleAccess({ role: 'member', licenses }, { flag: 'geo_fencing' });
+    for (const license of ['osint_advanced', 'enterprise']) assert.deepEqual(geo(license), { allowed: true }, license);
+    for (const license of ['free', 'feeder', 'osint_basic', 'social_mapper', 'pentester', 'maintainer']) {
+      assert.deepEqual(geo(license), { allowed: false, reason: 'license', needs: 'osint_advanced' }, license);
+    }
+  });
   await t.test('a locked module names the cheapest licence that adds it', () => {
     const free = { role: 'member', licenses: ['free'] };
     assert.deepEqual(moduleAccess(free, { module: 'breach' }), { allowed: false, reason: 'license', needs: 'osint_basic' });

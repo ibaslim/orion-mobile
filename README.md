@@ -18,6 +18,7 @@ The iOS and Android companion to the Orion Intelligence web app. It lets securit
 
 - **Search:** IOC search looks up domains, emails, usernames, IP addresses, card BINs and phone numbers in stealer logs, and detects which one was typed. Deep Search covers every intelligence module at once. Both have suggestions and filters, and IOC search has a query builder. Each has its own tab, Search and IOC. Home shows how much is indexed, a world map of the countries the latest records name, and how both change; its side menu opens the modules.
 - **Intelligence modules:** General Intelligence, Data Breach, Marketplace, Compromise Monitoring, Social, Exploit, Actors & Malware, News Feed, and Stealerlogs, each with its own search and filters.
+- **Geo Fencing:** a world map of power plants, airports, ports, military and industrial sites, with filters by type, a search by name, and details.
 - **Reports:** the full record behind a result, with its metadata, formatted raw JSON, and copy, open and share actions. Reports can be exported as PDF, JSON (STIX) or CSV, and summarized with AI.
 - **Authentication:** login with two-factor authentication, signup, email verification, password reset and account recovery. Users whose company runs Orion on its own domain choose it from the sign-in screen, which always shows the address in use.
 - **Account:** password, two-factor authentication and account deletion, plus a light, dark or system theme.
@@ -32,6 +33,7 @@ The iOS and Android companion to the Orion Intelligence web app. It lets securit
 | Styling | Tailwind CSS v4 via [Uniwind](https://uniwind.dev) |
 | Forms and validation | React Hook Form, Zod |
 | Animation | React Native Reanimated |
+| Maps | [MapLibre](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) |
 | Secure storage | Expo SecureStore (Keychain / Keystore) |
 
 ## Requirements
@@ -67,7 +69,7 @@ The iOS and Android companion to the Orion Intelligence web app. It lets securit
    npx expo start
    ```
 
-The app uses native modules that Expo Go doesn't include (`react-native-keyboard-controller`), and needs a new build after a native module is added (`expo-print` and `expo-sharing` are the latest), so run it in a [development build](https://docs.expo.dev/develop/development-builds/introduction/): `npm run android` or `npm run ios` builds one and installs it.
+The app uses native modules that Expo Go doesn't include (`react-native-keyboard-controller`), and needs a new build after a native module is added (`@maplibre/maplibre-react-native` is the latest), so run it in a [development build](https://docs.expo.dev/develop/development-builds/introduction/): `npm run android` or `npm run ios` builds one and installs it.
 
 ## Scripts
 

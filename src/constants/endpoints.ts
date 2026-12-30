@@ -65,6 +65,11 @@ export const ENDPOINTS = {
     /** POST. IOC lookup in stealer logs: the IOC tab. */
     stealerIoc: '/api/search/stealer/ioc',
   },
+  /** Geo Fencing. */
+  geo: {
+    /** POST `{ size }`. Every facility in the world, streamed as lines of `size` records. Over 100 MB: load it once. */
+    facilities: '/api/search/map-entities/stream',
+  },
   /** Entity Lookup. */
   lookup: {
     /** POST `{ text: { query } }`. Wanted List: answers at once with `{ cards_data }`, 100 records at most. Needs the server's `scanning` right. */
