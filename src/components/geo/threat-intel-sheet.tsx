@@ -12,6 +12,7 @@ import {
   toggleThreatCategory,
   type ThreatState,
 } from '@/services/threat-intel';
+import { formatCount } from '@/utils/numbers';
 
 type ThreatIntelSheetProps = { visible: boolean; onClose: () => void; state: ThreatState };
 
@@ -25,7 +26,7 @@ export function ThreatIntelSheet({ visible, onClose, state }: ThreatIntelSheetPr
       title="Threat intel"
       options={THREAT_CATEGORIES}
       chosen={categories}
-      counts={loaded ? counts : undefined}
+      count={loaded ? (category) => formatCount(counts[category] ?? 0) : undefined}
       marker={(category) => <ThreatMark category={category} />}
       onToggle={toggleThreatCategory}
       onClear={() => showThreatCategories([])}
@@ -36,7 +37,7 @@ export function ThreatIntelSheet({ visible, onClose, state }: ThreatIntelSheetPr
         </Group>
         <Text className="text-[13px] text-content-muted">
           {loaded
-            ? `${placed.length.toLocaleString('en-US')} of ${loaded.toLocaleString('en-US')} records name a city the map can find.`
+            ? `${formatCount(placed.length)} of ${formatCount(loaded)} records name a city the map can find.`
             : `The newest ${THREAT_PAGE_SIZE * THREAT_PAGES} of each kind, where they name a city.`}
         </Text>
       </View>

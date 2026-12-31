@@ -6,11 +6,11 @@ import { Appear } from '@/components/ui/appear';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
+import { useFacilitiesProgress } from '@/hooks/use-facilities';
 import { getErrorMessage, isApiError } from '@/services/api';
-import { loadFacilities, type FacilitiesState } from '@/services/facilities';
+import { loadFacilities } from '@/services/facilities';
 import { retryThreatIntel, type ThreatState } from '@/services/threat-intel';
-
-const count = (value: number) => value.toLocaleString('en-US');
+import { formatCount } from '@/utils/numbers';
 
 /** Why parts of the map are blank, over the map. */
 export function OfflineLabel() {
@@ -60,13 +60,14 @@ function Failed({ error, reached, nothing, onRetry }: { error: unknown; reached:
 }
 
 /** How far the facilities' download is, over the map. Nothing once it is done. */
-export function FacilitiesStatus({ state: { status, total, error } }: { state: FacilitiesState }) {
-  if (status === 'loading') return <Loading text={total ? `Loading facilities: ${count(total)}` : 'Loading facilities'} />;
+export function FacilitiesStatus() {
+  const { status, total, error } = useFacilitiesProgress();
+  if (status === 'loading') return <Loading text={total ? `Loading facilities: ${formatCount(total)}` : 'Loading facilities'} />;
   if (status !== 'error') return null;
   return (
     <Failed
       error={error}
-      reached={total ? `Stopped at ${count(total)} facilities.` : ''}
+      reached={total ? `Stopped at ${formatCount(total)} facilities.` : ''}
       nothing="Facilities didn’t load."
       onRetry={() => void loadFacilities()}
     />
@@ -77,7 +78,7 @@ export function FacilitiesStatus({ state: { status, total, error } }: { state: F
 export function ThreatStatus({ state: { status, placed, counts, categories, error } }: { state: ThreatState }) {
   if (!categories.size) return null;
   if (status === 'loading') {
-    return <Loading text={placed.length ? `Loading threat intel: ${count(placed.length)} placed` : 'Loading threat intel'} />;
+    return <Loading text={placed.length ? `Loading threat intel: ${formatCount(placed.length)} placed` : 'Loading threat intel'} />;
   }
   if (status === 'error') {
     return (

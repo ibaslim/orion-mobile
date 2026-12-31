@@ -1,21 +1,23 @@
 import { FacilityDot } from '@/components/geo/facility-dot';
 import { LayerSheet } from '@/components/geo/layer-sheet';
-import { FACILITY_TYPES } from '@/constants/facilities';
-import {
-  showAllFacilityTypes,
-  showFacilityTypes,
-  toggleFacilityType,
-  type FacilitiesState,
-} from '@/services/facilities';
+import { FACILITY_TYPES, type FacilityType } from '@/constants/facilities';
+import { useFacilityCount, useFacilityTypes } from '@/hooks/use-facilities';
+import { showAllFacilityTypes, showFacilityTypes, toggleFacilityType } from '@/services/facilities';
+import { formatCount } from '@/utils/numbers';
+
+/** On its own: drawing every row again at each count slowed the download to a crawl. */
+function FacilityCount({ type, live }: { type: FacilityType; live: boolean }) {
+  return formatCount(useFacilityCount(type, live));
+}
 
 type FacilityTypesSheetProps = {
   visible: boolean;
   onClose: () => void;
-  state: Pick<FacilitiesState, 'types' | 'counts'>;
 };
 
 /** Which facilities the map shows. */
-export function FacilityTypesSheet({ visible, onClose, state: { types, counts } }: FacilityTypesSheetProps) {
+export function FacilityTypesSheet({ visible, onClose }: FacilityTypesSheetProps) {
+  const types = useFacilityTypes();
   return (
     <LayerSheet
       visible={visible}
@@ -23,7 +25,7 @@ export function FacilityTypesSheet({ visible, onClose, state: { types, counts } 
       title="Facilities"
       options={FACILITY_TYPES}
       chosen={types}
-      counts={counts}
+      count={(type) => <FacilityCount type={type} live={visible} />}
       marker={(type) => <FacilityDot type={type} />}
       onToggle={toggleFacilityType}
       onClear={() => showFacilityTypes([])}

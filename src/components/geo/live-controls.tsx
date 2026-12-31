@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { LiveState } from '@/hooks/use-live-tracking';
 import type { LiveKind } from '@/utils/live-tracking';
+import { formatCount } from '@/utils/numbers';
 
 const KINDS = [
   { kind: 'planes', icon: ICONS.plane, one: 'plane', label: 'Live planes' },
@@ -26,7 +27,7 @@ export function LiveButtons({ shown, onToggle }: { shown: LiveShown; onToggle: (
 }
 
 function statusText(one: string, status: LiveState['status'], count: number): string {
-  const many = `${count.toLocaleString('en-US')} ${count === 1 ? one : `${one}s`}`;
+  const many = `${formatCount(count)} ${count === 1 ? one : `${one}s`}`;
   switch (status) {
     case 'loading':
       return `Looking for ${one}s`;

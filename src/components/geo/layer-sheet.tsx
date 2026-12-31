@@ -13,8 +13,8 @@ type LayerSheetProps<K extends string> = {
   title: string;
   options: readonly { key: K; label: string }[];
   chosen: ReadonlySet<K>;
-  /** Left out until they are known. */
-  counts?: Readonly<Partial<Record<K, number>>>;
+  /** How many there are of the option, as text. Left out until that is known. */
+  count?: (key: K) => ReactNode;
   /** How the option looks on the map. */
   marker: (key: K) => ReactNode;
   onToggle: (key: K) => void;
@@ -31,7 +31,7 @@ export function LayerSheet<K extends string>({
   title,
   options,
   chosen,
-  counts,
+  count,
   marker,
   onToggle,
   onClear,
@@ -73,9 +73,7 @@ export function LayerSheet<K extends string>({
               className="min-h-12 flex-row items-center gap-3 active:opacity-60">
               {marker(key)}
               <Text className="flex-1 text-base text-content">{label}</Text>
-              {counts ? (
-                <Text className="text-sm text-content-muted">{(counts[key] ?? 0).toLocaleString('en-US')}</Text>
-              ) : null}
+              {count ? <Text className="text-sm text-content-muted">{count(key)}</Text> : null}
               <View
                 className={`size-6 items-center justify-center rounded-md border ${checked ? 'border-primary bg-primary' : 'border-field-border bg-field'}`}>
                 {checked ? <Icon icon={ICONS.tick} size={16} tone="onPrimary" /> : null}

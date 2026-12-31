@@ -20,11 +20,11 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { FACILITY_ZOOM, furthestZoom, latitudeBelow, MAP_MAX_ZOOM, MAP_MIN_ZOOM, MAP_START, MOVING_ZOOM } from '@/constants/map';
-import { useFacilities, useFacilitySearch } from '@/hooks/use-facilities';
+import { useFacilities, useFacilitySearch, useShownCount } from '@/hooks/use-facilities';
 import { useLiveDetails, useLiveTracking } from '@/hooks/use-live-tracking';
 import { useMapOffline } from '@/hooks/use-map-offline';
 import { useThreatIntel } from '@/hooks/use-threat-intel';
-import { countShown, facilityAt, showFacilityTypes } from '@/services/facilities';
+import { facilityAt, showFacilityTypes } from '@/services/facilities';
 import { facilityLabel, type Facility } from '@/utils/facilities';
 import {
   areaAround,
@@ -35,13 +35,13 @@ import {
   type LiveItem,
   type LiveKind,
 } from '@/utils/live-tracking';
+import { formatCount } from '@/utils/numbers';
 import type { ThreatLink, ThreatPlace } from '@/utils/threat-intel';
 
 const MOVE_MS = 600;
 const ZOOM_MS = 300;
 /** The map must rest this long before a new area is asked for. */
 const REST_MS = 500;
-const count = (value: number) => value.toLocaleString('en-US');
 
 function SearchResults({
   indexes,
@@ -84,6 +84,11 @@ function SearchResults({
   );
 }
 
+/** On its own, so that only this is drawn again as facilities load. */
+function ShownCount() {
+  return `${formatCount(useShownCount())} shown`;
+}
+
 /** What the open card is about. */
 type Selected =
   | { facility: Facility }
@@ -101,12 +106,11 @@ type GeoMapProps = {
 /** Geo Fencing's map: every facility in the world with a search by name, live planes and ships, threat intel, and details. */
 export function GeoMap({ query, onSearchDone }: GeoMapProps) {
   const camera = useRef<CameraRef>(null);
-  const state = useFacilities();
+  const { types, mapData, status } = useFacilities();
   const mapOffline = useMapOffline();
   const found = useFacilitySearch(query);
   const [selected, setSelected] = useState<Selected>();
   const [choosing, setChoosing] = useState(false);
-  const { types, status } = state;
   const threats = useThreatIntel();
   const [choosingThreats, setChoosingThreats] = useState(false);
 
@@ -212,7 +216,7 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
           setSelected(undefined);
         }}>
         <FacilityLayer
-          data={state.mapData}
+          data={mapData}
           selected={facility}
           onSelect={(index, y) => {
             const tapped = facilityAt(index);
@@ -274,7 +278,7 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
         ) : (
           <View pointerEvents="box-none" className="items-start gap-2">
             {offline ? <OfflineLabel /> : null}
-            <FacilitiesStatus state={state} />
+            <FacilitiesStatus />
             <ThreatStatus state={threats.state} />
             <LiveStatus
               shown={shown}
@@ -315,13 +319,13 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
             className="min-h-12 flex-row items-center gap-2.5 self-center rounded-full border border-border bg-surface px-5 active:bg-surface-muted">
             <Icon icon={ICONS.layers} size={18} tone="primary" />
             <Text className="text-[15px] font-semibold text-content">
-              {types.size ? `${count(countShown(state))} shown` : 'Choose facilities to show'}
+              {types.size ? <ShownCount /> : 'Choose facilities to show'}
             </Text>
           </Pressable>
         )}
       </View>
 
-      <FacilityTypesSheet visible={choosing} onClose={() => setChoosing(false)} state={state} />
+      <FacilityTypesSheet visible={choosing} onClose={() => setChoosing(false)} />
       <ThreatIntelSheet visible={choosingThreats} onClose={() => setChoosingThreats(false)} state={threats.state} />
     </View>
   );
