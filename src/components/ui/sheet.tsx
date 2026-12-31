@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Keyboard, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { useMemo, type ReactNode } from 'react';
+import { Modal, PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useKeyboardHandler, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { HostedPanel } from '@/components/ui/panel-host';
 import { Text } from '@/components/ui/text';
 import { ToastHost } from '@/components/ui/toast-host';
 import { useBuiltAhead } from '@/hooks/use-built-ahead';
+import { useDropFocus, usePanelKeyboard } from '@/hooks/use-panel-keyboard';
 import { usePanelBack, usePanelDrag, usePanelMotion, usePresence } from '@/hooks/use-panel-motion';
 
 const OPEN_MS = 340;
@@ -118,8 +119,6 @@ function SheetPanel({
   const motion = usePanelMotion({ visible, onClosed, openMs: OPEN_MS, closeMs: CLOSE_MS });
   const { away, size: panelHeight, measure } = motion;
   const headerDrag = usePanelDrag({ motion, direction: 'down', onClose });
-  // Follows the keyboard frame by frame (0, down to minus its height), so the sheet rides up with it.
-  const { height: keyboard } = useReanimatedKeyboardAnimation();
 
   // Tap-to-close only. A Pressable covering the screen also fired after a swipe that ended on it.
   const backdropPan = useMemo(
@@ -133,37 +132,15 @@ function SheetPanel({
     [onClose]
   );
 
-  // A text field typed in earlier would take focus back when the sheet closes, and the scroll view
-  // would scroll to it. Drop its focus as the sheet opens (only then, so a search box can be used), and
-  // that of the sheet's own fields as it closes. Not when it is built ahead: the user may be typing.
-  const wasVisible = useRef(false);
-  useEffect(() => {
-    if (visible || wasVisible.current) Keyboard.dismiss();
-    wasVisible.current = visible;
-  }, [visible]);
+  useDropFocus(visible);
 
   const room = windowHeight - insets.top - TOP_GAP;
   const tall = size === 'tall';
 
   // The backdrop fades as the sheet is dragged down, so the drag reads as closing.
   const backdropStyle = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
-  // How far the keyboard pushes the sheet up: over the phone's own buttons it only covers the room left for
-  // them. Closed, a sheet kept built ignores the keyboard, which is then the screen's.
-  // One already up when the sheet opens belongs to the screen's field and is on its way out: following it, the
-  // sheet appeared high up and squashed, then dropped. So it only counts once it has gone, or rises again.
-  const lowest = useSharedValue(0);
-  const followed = useSharedValue(false);
-  const raised = useDerivedValue(() => {
-    const up = -keyboard.get();
-    if (away.get() === 1) {
-      lowest.set(up);
-      followed.set(false);
-      return 0;
-    }
-    if (up < lowest.get()) lowest.set(up);
-    if (lowest.get() <= 0 || up > lowest.get() + 1) followed.set(true);
-    return followed.get() ? Math.max(up - insets.bottom, 0) : 0;
-  });
+  /** How far the keyboard pushes the sheet up. */
+  const raised = usePanelKeyboard(away);
   const moving = useSharedValue(false);
   useKeyboardHandler(
     {

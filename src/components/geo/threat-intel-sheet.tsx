@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { LayerSheet } from '@/components/geo/layer-sheet';
 import { ThreatMark } from '@/components/geo/threat-mark';
-import { Choices, Group } from '@/components/search/search-filter-sheet';
+import { Choices, Group } from '@/components/search/choice-chips';
 import { Text } from '@/components/ui/text';
 import { THREAT_CATEGORIES, THREAT_PAGE_SIZE, THREAT_PAGES, THREAT_PERIODS } from '@/constants/threat-intel';
 import {

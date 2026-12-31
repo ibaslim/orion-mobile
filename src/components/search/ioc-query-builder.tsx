@@ -185,7 +185,7 @@ function Row({
 /**
  * The web app's IOC Advanced Filter Builder: up to eight rows of field and value, each joined to the
  * row above by And or Or. Values are checked per field (a domain, an email, an IP address…) once
- * "Show results" has been tried. Under the rows, the query they build is shown as it will be sent.
+ * "Apply" has been tried. Under the rows, the query they build is shown as it will be sent.
  */
 export function IocQueryBuilder({
   rows,
@@ -204,7 +204,7 @@ export function IocQueryBuilder({
   onRowPosition: (id: string, y: number) => void;
 }) {
   const update = (index: number, row: IocBuilderRow) => onChange(rows.map((item, at) => (at === index ? row : item)));
-  /** What "Show results" will search, in the field syntax sent to the server. */
+  /** What "Apply" will search, in the field syntax sent to the server. */
   const query = buildIocQuery(rows);
 
   return (
