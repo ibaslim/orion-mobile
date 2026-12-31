@@ -3,13 +3,11 @@ import { FlatList, Keyboard, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ModuleHeader } from '@/components/navigation/menu-header';
 import { FilterChips } from '@/components/search/active-filters';
-import { FilterButton } from '@/components/search/filter-button';
 import { ModuleFilterSheet } from '@/components/module/module-filter-sheet';
+import { ModuleSearchHeader } from '@/components/module/module-search-header';
 import { ResultCardPlaceholder, ResultRow } from '@/components/search/result-card';
 import { ScrollTopButton } from '@/components/search/scroll-top-button';
-import { SearchBar } from '@/components/search/search-bar';
 import { LoadMoreFooter, SectionHeading } from '@/components/search/search-results';
 import { SuggestionList } from '@/components/search/suggestion-list';
 import { Appear } from '@/components/ui/appear';
@@ -64,34 +62,6 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
 
   const header = (
     <View className="gap-5 pb-3">
-      <View className="gap-3">
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <SearchBar
-              value={text}
-              onChangeText={setText}
-              onSubmit={(next) => run(next)}
-              // Clearing a search goes back to the whole list; clearing unsent text changes nothing else.
-              onClear={() => (query ? run('') : setText(''))}
-              placeholder={module.placeholder}
-              allowEmpty
-              onFocusChange={setTyping}
-            />
-          </View>
-          <FilterButton count={chips.length} onPress={() => setFiltersOpen(true)} />
-        </View>
-        {module.sections ? (
-          <Tabs
-            options={module.sections}
-            value={filters.section}
-            scroll={module.sections.length > 4}
-            onChange={(next) => run(text.trim(), withSection(module, filters, next))}
-          />
-        ) : null}
-        <FilterChips
-          chips={chips.map(({ id, label, without }) => ({ id, label, onRemove: () => run(text.trim(), without) }))}
-        />
-      </View>
       <SuggestionList suggestions={suggestions} typed={text} onSelect={(next) => run(next)} />
 
       {loading ? (
@@ -138,8 +108,42 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
   );
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
-      <ModuleHeader title={module.title} />
+    <View className="flex-1 bg-page">
+      <ModuleSearchHeader
+        title={module.title}
+        filterCount={chips.length}
+        onFilters={() => setFiltersOpen(true)}
+        value={text}
+        onChangeText={setText}
+        onSubmit={(next) => run(next)}
+        // Clearing a search goes back to the whole list; clearing unsent text changes nothing else.
+        onClear={() => (query ? run('') : setText(''))}
+        placeholder={module.placeholder}
+        allowEmpty
+        onFocusChange={(focused) => {
+          setTyping(focused);
+          // Suggestions are at the top of the list.
+          if (focused) list.current?.scrollToOffset({ offset: 0, animated: false });
+        }}>
+        {module.sections ? (
+          <Tabs
+            prominent
+            scroll
+            options={module.sections}
+            value={filters.section}
+            onChange={(next) => run(text.trim(), withSection(module, filters, next))}
+          />
+        ) : null}
+      </ModuleSearchHeader>
+
+      {chips.length ? (
+        <View className="px-5 pt-3">
+          <FilterChips
+            chips={chips.map(({ id, label, without }) => ({ id, label, onRemove: () => run(text.trim(), without) }))}
+          />
+        </View>
+      ) : null}
+
       <FlatList
         ref={list}
         data={data?.results ?? []}
@@ -179,7 +183,7 @@ export function ModuleScreen({ module }: { module: ReportModule }) {
         removeClippedSubviews
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: insets.bottom + 24 }}
       />
       <ScrollTopButton
         visible={scrolledDown}

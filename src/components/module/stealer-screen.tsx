@@ -2,13 +2,11 @@ import { useState } from 'react';
 import { FlatList, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ModuleHeader } from '@/components/navigation/menu-header';
+import { ModuleSearchHeader } from '@/components/module/module-search-header';
 import { FilterChips } from '@/components/search/active-filters';
 import { DomainIndex } from '@/components/search/domain-index';
-import { FilterButton } from '@/components/search/filter-button';
 import { ResultCardPlaceholder, ResultRow } from '@/components/search/result-card';
 import { ScrollTopButton } from '@/components/search/scroll-top-button';
-import { SearchBar } from '@/components/search/search-bar';
 import { SearchFilterSheet } from '@/components/search/search-filter-sheet';
 import { LoadMoreFooter, SectionHeading } from '@/components/search/search-results';
 import { Appear } from '@/components/ui/appear';
@@ -81,27 +79,6 @@ export function StealerScreen() {
 
   const header = (
     <View className="gap-5 pb-3">
-      <View className="gap-3">
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <SearchBar
-              value={text}
-              onChangeText={setText}
-              onSubmit={(next) => run(next)}
-              // Clearing a search goes back to the whole list; clearing unsent text changes nothing else.
-              onClear={() => (query ? run('') : setText(''))}
-              placeholder="Email, domain, IP or username"
-              allowEmpty
-            />
-          </View>
-          <FilterButton count={chips.length} onPress={() => setFiltersOpen(true)} />
-        </View>
-        {types.kind ? <Tabs options={IOC_KINDS} value={types.kind} scroll onChange={chooseType} /> : null}
-        <FilterChips
-          chips={chips.map(({ id, label, without }) => ({ id, label, onRemove: () => run(text.trim(), without.ioc) }))}
-        />
-      </View>
-
       {loading ? (
         <View accessibilityLabel="Loading stealer logs" className="gap-3">
           <ResultCardPlaceholder />
@@ -147,8 +124,29 @@ export function StealerScreen() {
   );
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-page">
-      <ModuleHeader title="Stealerlogs" />
+    <View className="flex-1 bg-page">
+      <ModuleSearchHeader
+        title="Stealerlogs"
+        filterCount={chips.length}
+        onFilters={() => setFiltersOpen(true)}
+        value={text}
+        onChangeText={setText}
+        onSubmit={(next) => run(next)}
+        // Clearing a search goes back to the whole list; clearing unsent text changes nothing else.
+        onClear={() => (query ? run('') : setText(''))}
+        placeholder="Email, domain, IP or username"
+        allowEmpty>
+        {types.kind ? <Tabs prominent scroll options={IOC_KINDS} value={types.kind} onChange={chooseType} /> : null}
+      </ModuleSearchHeader>
+
+      {narrowed ? (
+        <View className="px-5 pt-3">
+          <FilterChips
+            chips={chips.map(({ id, label, without }) => ({ id, label, onRemove: () => run(text.trim(), without.ioc) }))}
+          />
+        </View>
+      ) : null}
+
       <FlatList
         ref={list}
         data={rows}
@@ -174,13 +172,12 @@ export function StealerScreen() {
         onRefresh={() => search(query, filters, { fresh: true })}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: insets.bottom + 24 }}
       />
       <ScrollTopButton visible={scrolledDown} bottom={insets.bottom + 16} onPress={scrollToTop} />
       <SearchFilterSheet
         visible={filtersOpen}
         mode="ioc"
-        title="Stealerlogs filters"
         passwordScheme
         filters={asSearchFilters(filters)}
         query={text}

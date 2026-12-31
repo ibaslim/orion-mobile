@@ -114,7 +114,7 @@ export function TabDock({ state, descriptors, emitter, navigateToTab, insets, ta
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.2}
-                  className={`text-xs font-medium ${focused ? 'text-primary' : 'text-content-muted'}`}>
+                  className={`text-xs font-semibold ${focused ? 'text-primary' : 'text-content-muted'}`}>
                   {title}
                 </Text>
               </Pressable>

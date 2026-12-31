@@ -42,7 +42,7 @@ function PreviewBadge() {
 function Header({ title, button, actions }: HeaderProps) {
   useLowerCurtain();
   return (
-    <View className="flex-row items-center gap-2 px-3 py-2">
+    <View className="flex-row items-center gap-1.5 px-1.5 py-2">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={button.label}
