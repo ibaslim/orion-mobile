@@ -3,10 +3,11 @@
  * functions: `services/report-export.ts` fetches, writes and shares the files.
  */
 import type { RawReport, ReportType } from '@/services/report';
+import { isLookupKey, LOOKUP_TITLES, type LookupKey } from '@/types/lookup';
 import { fieldText, joined, keyLabel } from '@/utils/report';
 
-/** What can be exported: every report, and a Wanted List record, which has no report on the server. */
-export type ExportType = ReportType | 'wanted';
+/** What can be exported: every report, and Entity Lookup's records, which have no report on the server. */
+export type ExportType = ReportType | LookupKey;
 
 /** The report an export is made from. */
 export type ReportSource = { type: ExportType; id: string; raw: RawReport };
@@ -19,7 +20,7 @@ const isExported = ([key, value]: [string, unknown]) => key !== 'm_embedding' &&
 /** The address the web exports: the channel's for social and chat, else the page's. */
 function addressOf({ type, raw }: ReportSource): string {
   if (type === 'social' || type === 'chat') return fieldText(raw.m_channel_url);
-  if (type === 'wanted') return fieldText([raw.source_url].flat()[0]);
+  if (isLookupKey(type)) return fieldText([raw.source_url ?? raw.m_app_url].flat()[0]);
   return fieldText(raw.m_url) || fieldText(raw.m_source_url) || fieldText(raw.m_base_url);
 }
 
@@ -71,7 +72,7 @@ const TYPE_TITLES: Record<ExportType, string> = {
   apt: 'Threat Actor',
   malware: 'Malware',
   defacement: 'Compromise Monitoring',
-  wanted: 'Wanted List',
+  ...LOOKUP_TITLES,
 };
 
 /** The web's "Metadata" table: a label and the fields it is read from, the first with a value winning. */

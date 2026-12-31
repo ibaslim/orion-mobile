@@ -12,6 +12,7 @@ import { ENDPOINTS } from '@/constants/endpoints';
 import { api, isApiError } from '@/services/api';
 import { getAppSettings } from '@/services/app-settings';
 import { toast } from '@/services/toast';
+import { isLookupKey } from '@/types/lookup';
 import {
   exportName,
   exportRecord,
@@ -55,7 +56,7 @@ export function clearExports() {
  */
 async function jsonExport(source: ReportSource, signal: AbortSignal) {
   // The server makes no STIX bundle for these.
-  if (source.type === 'wanted') return { data: exportRecord(source), stix: false };
+  if (isLookupKey(source.type)) return { data: exportRecord(source), stix: false };
   try {
     const path = `${ENDPOINTS.search.report}/${source.type}/stix/${encodeURIComponent(source.id)}`;
     const data = await api.get<unknown>(path, { signal });

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { copy, openLink, shortUrl } from '@/components/report/report-parts';
+import { canOpen, copy, openLink, shortUrl } from '@/components/report/report-parts';
 import { Chevron } from '@/components/ui/chevron';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Fold } from '@/components/ui/fold';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -25,7 +26,7 @@ function Title({ children }: { children: string }) {
   );
 }
 
-/** One of the lists under "About this entity": its count, and its values once opened. */
+/** One of the lists under "About this …": its count, and its values once opened. */
 function ListSection({ list, first }: { list: EntityList; first: boolean }) {
   const [open, setOpen] = useState(first);
   return (
@@ -86,8 +87,17 @@ function Summary({ text }: { text: string }) {
   );
 }
 
-/** A Wanted List record in full, from the Figma design. Parts the record has no data for are left out. */
-export function EntityView({ entity }: { entity: Entity }) {
+type EntityViewProps = {
+  entity: Entity;
+  /** What the lookup calls it: "entity", "listing". */
+  noun: string;
+  /** Opening its link asks first, with this. */
+  linkWarning?: string;
+};
+
+/** An Entity Lookup record in full, from the Figma design. Parts the record has no data for are left out. */
+export function EntityView({ entity, noun, linkWarning }: EntityViewProps) {
+  const [asking, setAsking] = useState(false);
   const { name, kind, description, link, facts, topics, lists, summary } = entity;
   return (
     <View className="gap-2.5">
@@ -95,7 +105,7 @@ export function EntityView({ entity }: { entity: Entity }) {
         <View className="gap-1 py-4">
           {kind ? (
             <View className="flex-row items-center gap-2">
-              <View className="size-[7px] rounded-full bg-danger" />
+              {entity.flagged ? <View className="size-[7px] rounded-full bg-danger" /> : null}
               <Text className="flex-1 text-[13px] text-content-muted">{kind}</Text>
             </View>
           ) : null}
@@ -108,7 +118,7 @@ export function EntityView({ entity }: { entity: Entity }) {
           <Pressable
             accessibilityRole="link"
             accessibilityLabel={`Source: ${shortUrl(link)}`}
-            onPress={() => void openLink(link)}
+            onPress={() => (linkWarning && canOpen(link) ? setAsking(true) : void openLink(link))}
             className="min-h-13 flex-row items-center gap-3 border-t border-border py-3 active:opacity-60">
             <Text numberOfLines={1} ellipsizeMode="middle" className={`flex-1 text-sm ${LINK}`}>
               {shortUrl(link)}
@@ -148,7 +158,7 @@ export function EntityView({ entity }: { entity: Entity }) {
 
       {lists.length ? (
         <>
-          <Title>About this entity</Title>
+          <Title>{`About this ${noun}`}</Title>
           <Card>
             {lists.map((list, index) => (
               <ListSection key={list.title} list={list} first={index === 0} />
@@ -162,6 +172,18 @@ export function EntityView({ entity }: { entity: Entity }) {
           <Title>Summary</Title>
           <Summary text={summary} />
         </>
+      ) : null}
+
+      {link && linkWarning ? (
+        <ConfirmDialog
+          visible={asking}
+          onClose={() => setAsking(false)}
+          title="Open this site?"
+          message={linkWarning}
+          confirmLabel="Open site"
+          tone="danger"
+          onConfirm={() => void openLink(link)}
+        />
       ) : null}
     </View>
   );

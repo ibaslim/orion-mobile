@@ -1,13 +1,45 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Pulse } from '@/components/ui/pulse';
 import { Text } from '@/components/ui/text';
-import type { Entity } from '@/utils/entity';
+import type { Entity, EntityFact } from '@/utils/entity';
 
-/** One Wanted List result: its name, what it is, and its status and country when the record has them. */
+/** A line of a table card: 46 high, with a rule above every one but the first. */
+function Row({ label, first, children }: { label: string; first: boolean; children: ReactNode }) {
+  return (
+    <View className={`flex-row items-center gap-4 py-2.5 ${first ? 'min-h-[46px]' : 'min-h-[47px] border-t border-border'}`}>
+      <Text className="text-sm text-content-muted">{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** A result as labels and values, from Software Scanner's Figma design. */
+function TableCard({ rows, onPress }: { rows: EntityFact[]; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rows.map(({ label, value }) => `${label}: ${value}`).join(', ')}
+      accessibilityHint="Opens the full record"
+      onPress={onPress}
+      className="rounded-2xl bg-surface px-4 py-1 active:bg-sky-100 dark:active:bg-surface-muted">
+      {rows.map(({ label, value }, index) => (
+        <Row key={label} label={label} first={index === 0}>
+          <Text numberOfLines={2} className="flex-1 text-right text-sm font-semibold text-content">
+            {value}
+          </Text>
+        </Row>
+      ))}
+    </Pressable>
+  );
+}
+
+/** One Entity Lookup result: its name, what it is, and its status and detail when the record has them. */
 export function EntityCard({ entity, onPress }: { entity: Entity; onPress: () => void }) {
-  const { name, kind, status, country, changed } = entity;
-  const place = [status?.label, country].filter(Boolean).join(' · ');
+  const { name, kind, status, detail, changed, rows } = entity;
+  if (rows) return <TableCard rows={rows} onPress={onPress} />;
+  const place = [status?.label, detail].filter(Boolean).join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,7 +71,20 @@ export function EntityCard({ entity, onPress }: { entity: Entity; onPress: () =>
 }
 
 /** Where a result will be, while searching. */
-export function EntityCardPlaceholder() {
+export function EntityCardPlaceholder({ rows }: { rows?: readonly string[] }) {
+  if (rows) {
+    return (
+      <View accessible={false} className="rounded-2xl bg-surface px-4 py-1">
+        {rows.map((label, index) => (
+          <Row key={label} label={label} first={index === 0}>
+            <Pulse className="flex-1 items-end">
+              <View className={`h-3 rounded bg-surface-muted ${index % 2 ? 'w-1/3' : 'w-1/2'}`} />
+            </Pulse>
+          </Row>
+        ))}
+      </View>
+    );
+  }
   return (
     <View accessible={false} className="rounded-2xl bg-surface p-4">
       <Pulse className="gap-2.5">

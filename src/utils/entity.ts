@@ -1,6 +1,6 @@
 /**
- * Wanted List records as the app shows them. The server passes on OpenSanctions data as it is: most
- * fields are optional, and one value or a list of them can stand in any field.
+ * Entity Lookup records as the app shows them, and Wanted List's reader (`toEntity`). The server passes on
+ * what it finds as it is: most fields are optional, and one value or a list of them can stand in any field.
  */
 import { countryName } from '@/constants/countries';
 import { formatDay, parseDay } from '@/utils/calendar';
@@ -15,11 +15,16 @@ export type EntityList = { title: string; items: EntityListItem[] };
 export type Entity = {
   id: string;
   name: string;
-  /** "Person · Sanctions list". */
+  /** Marked with a red dot: it is on a wanted or sanctions list. */
+  flagged?: boolean;
+  /** What it is: "Person · Sanctions list". */
   kind: string;
   /** Only when the record says so: the server's data often has no status. */
   status?: { label: string; active: boolean };
-  country?: string;
+  /** Its card as a table of these, in place of the name over two lines (Software Scanner's design). */
+  rows?: EntityFact[];
+  /** One more line on its card: a country, or a version and size. */
+  detail?: string;
   /** When the record last changed. */
   changed?: string;
   description?: string;
@@ -35,7 +40,7 @@ const clean = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
 
 /** Every value of the given fields, without blanks and repeats (letter case aside). */
-function valuesOf(raw: RawEntity, ...keys: string[]): string[] {
+export function valuesOf(raw: RawEntity, ...keys: string[]): string[] {
   const seen = new Set<string>();
   return keys
     .flatMap((key) => raw[key])
@@ -48,10 +53,10 @@ function valuesOf(raw: RawEntity, ...keys: string[]): string[] {
     });
 }
 
-const firstOf = (raw: RawEntity, ...keys: string[]): string | undefined => valuesOf(raw, ...keys)[0];
+export const firstOf = (raw: RawEntity, ...keys: string[]): string | undefined => valuesOf(raw, ...keys)[0];
 
 /** "PublicBody" → "Public body", "crime.war" → "Crime war". */
-function sentence(value: string): string {
+export function sentence(value: string): string {
   const words = value
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[._-]+/g, ' ')
@@ -60,7 +65,7 @@ function sentence(value: string): string {
 }
 
 /** A full date as "3 Dec 2026". A year alone, or anything else, stays as sent. */
-function dateText(value: string | undefined): string | undefined {
+export function dateText(value: string | undefined): string | undefined {
   if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return value;
   const date = value.length === 10 ? parseDay(value) : new Date(value);
   return date && !Number.isNaN(date.getTime()) ? formatDay(date) : value;
@@ -119,6 +124,20 @@ const labelled = (raw: RawEntity, fields: readonly [string, string][]): EntityLi
 
 const plain = (values: string[]): EntityListItem[] => values.map((value) => ({ value }));
 
+const isRecord = (value: unknown): value is RawEntity =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The records in a lookup's answer, wherever it holds them: the places the web's `cardsData` looks. */
+export function readEntities(answer: unknown, toRecord: (raw: RawEntity, fallbackId: string) => Entity): Entity[] {
+  const { cards_data: cards, data, result } = isRecord(answer) ? answer : {};
+  const inside = (value: unknown) => (isRecord(value) ? [value.cards_data, value.result] : [value]);
+  const records = [cards, ...inside(data), ...inside(result)].find(Array.isArray);
+  // Never read an answer without a list as "no matches": that would clear someone who may be listed.
+  if (!records) throw new Error('The server’s answer had no results in it');
+  return records.filter(isRecord).map((raw, index) => toRecord(raw, `entity-${index}`));
+}
+
+/** A Wanted List record. */
 export function toEntity(raw: RawEntity, fallbackId: string): Entity {
   const name = firstOf(raw, 'name', 'caption', 'entity') ?? 'Unnamed entity';
   const topics = valuesOf(raw, 'topics');
@@ -158,8 +177,9 @@ export function toEntity(raw: RawEntity, fallbackId: string): Entity {
     id: firstOf(raw, 'id', 'm_hash') ?? fallbackId,
     name,
     kind: [schema && sentence(schema), listName(topics)].filter(Boolean).join(' · '),
+    flagged: true,
     status: status ? { label: sentence(status), active: /^(active|listed|wanted|current)$/i.test(status) } : undefined,
-    country: countries || nationalities.join(', ') || undefined,
+    detail: countries || nationalities.join(', ') || undefined,
     changed,
     description: description || (aliases.length ? `Also known as ${aliases.slice(0, 2).join(' and ')}.` : undefined),
     link: firstOf(raw, 'source_url'),

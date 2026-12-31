@@ -12,15 +12,18 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
-import { WANTED_LIST } from '@/constants/modules';
-import { heldEntity } from '@/services/wanted-list';
+import { LOOKUPS, type Lookup } from '@/constants/lookups';
+import { heldEntity } from '@/services/lookup';
+import { isLookupKey } from '@/types/lookup';
 import type { AppIcon } from '@/types/ui';
 
-/** Entity Lookup > Wanted List > one record, opened from its card. */
+/** Entity Lookup > a module > one record, opened from its card. */
 export default function EntityRoute() {
+  const { id, lookup: key } = useLocalSearchParams<{ id: string; lookup?: string }>();
+  const lookup = LOOKUPS[isLookupKey(key) ? key : 'wanted'];
   return (
-    <ModuleGate module={WANTED_LIST}>
-      <EntityScreen />
+    <ModuleGate module={lookup.module}>
+      <EntityScreen id={id} lookup={lookup} />
     </ModuleGate>
   );
 }
@@ -37,10 +40,10 @@ function HeaderButton({ icon, label, onPress }: { icon: AppIcon; label: string; 
   );
 }
 
-function EntityScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+function EntityScreen({ id, lookup }: { id: string; lookup: Lookup }) {
+  const { module, noun, linkWarning } = lookup;
   // Read once: the record stays while this screen is open, whatever happens to the list under it.
-  const [entity] = useState(() => heldEntity(id));
+  const [entity] = useState(() => heldEntity(lookup.key, id));
   const [exporting, setExporting] = useState(false);
   const insets = useSafeAreaInsets();
   const link = entity?.link;
@@ -49,7 +52,7 @@ function EntityScreen() {
     <View className="flex-1 bg-page">
       <View style={{ paddingTop: insets.top }} className="bg-surface">
         <ModuleHeader
-          title="Entity"
+          title={noun.one.charAt(0).toUpperCase() + noun.one.slice(1)}
           actions={
             entity ? (
               <>
@@ -62,15 +65,17 @@ function EntityScreen() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 24 }}>
         {entity ? (
-          <EntityView entity={entity} />
+          <EntityView entity={entity} noun={noun.one} linkWarning={linkWarning} />
         ) : (
           // Opened from a link, or the app was reloaded here: the server can't fetch one record by its id.
           <EmptyState
-            icon={WANTED_LIST.icon}
-            title="Search for this entity again"
+            icon={module.icon}
+            title={`Search for this ${noun.one} again`}
             description="Its details are only kept while the search is open."
           >
-            <Button label="Go to Wanted List" onPress={() => router.replace('/module/wanted-list')} />
+            {module.href ? (
+              <Button label={`Go to ${module.title}`} onPress={() => module.href && router.replace(module.href)} />
+            ) : null}
           </EmptyState>
         )}
       </ScrollView>
@@ -78,7 +83,7 @@ function EntityScreen() {
         <ExportSheet
           visible={exporting}
           onClose={() => setExporting(false)}
-          source={{ type: 'wanted', id: entity.id, raw: entity.raw }}
+          source={{ type: lookup.key, id: entity.id, raw: entity.raw }}
           title={entity.name}
         />
       ) : null}
