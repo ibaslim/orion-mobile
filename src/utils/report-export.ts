@@ -10,7 +10,13 @@ import { fieldText, joined, keyLabel } from '@/utils/report';
 export type ExportType = ReportType | LookupKey | CheckKey;
 
 /** The report an export is made from. */
-export type ReportSource = { type: ExportType; id: string; raw: RawReport };
+export type ReportSource = {
+  type: ExportType;
+  id: string;
+  raw: RawReport;
+  /** Several records in one export: a CSV line and a PDF row each, named by their first value. */
+  list?: { title: string; rows: Record<string, string>[] };
+};
 
 export type ExportFormat = 'pdf' | 'json' | 'csv';
 
@@ -20,7 +26,7 @@ const isExported = ([key, value]: [string, unknown]) => key !== 'm_embedding' &&
 /** The address the web exports: the channel's for social and chat, else the page's. */
 function addressOf({ type, raw }: ReportSource): string {
   if (type === 'social' || type === 'chat') return fieldText(raw.m_channel_url);
-  if (isFromLookup(type)) return fieldText([raw.source_url ?? raw.m_app_url].flat()[0]);
+  if (isFromLookup(type)) return fieldText([raw.source_url ?? raw.m_app_url ?? raw.final_url].flat()[0]);
   return fieldText(raw.m_url) || fieldText(raw.m_source_url) || fieldText(raw.m_base_url);
 }
 
@@ -48,10 +54,15 @@ function csvCell(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-/** One row under a header row. Starts with a BOM, without which Excel misreads accents. */
+/** One row under a header row, or one for each record of a list. Starts with a BOM, without which Excel misreads accents. */
 export function toReportCsv(source: ReportSource, appName: string): string {
-  const entries = Object.entries({ tenant_name: appName, ...exportRecord(source) });
   const line = (cells: unknown[]) => cells.map(csvCell).join(',');
+  if (source.list) {
+    const { rows } = source.list;
+    const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+    return `\uFEFF${[columns, ...rows.map((row) => columns.map((column) => row[column] ?? ''))].map(line).join('\r\n')}\r\n`;
+  }
+  const entries = Object.entries({ tenant_name: appName, ...exportRecord(source) });
   return `﻿${line(entries.map(([key]) => key))}\r\n${line(entries.map(([, value]) => value))}\r\n`;
 }
 
@@ -143,7 +154,7 @@ export function toReportHtml(
   { title, appName, pageMargin }: { title: string; appName: string; pageMargin: boolean },
   now = new Date(),
 ): string {
-  const { raw, type, id } = source;
+  const { raw, type, id, list } = source;
   const content = typeof raw.m_content === 'string' ? fieldText(raw.m_content) : '';
   const metadata = METADATA.flatMap(([label, keys]): Row[] => {
     const value = keys.map((key) => joined(raw[key])).find(Boolean);
@@ -152,9 +163,15 @@ export function toReportHtml(
   const fields = Object.entries(raw)
     .filter(isExported)
     .filter(([key]) => key !== 'm_content')
+    // A list's records have a section of their own.
+    .filter(([, value]) => !list || !Array.isArray(value))
     .map(([key, value]): Row => [keyLabel(key), joined(value)])
     .filter(([, value]) => value);
   const details = fields.slice(0, PDF_FIELDS).map(([label, value]): Row => [label, clip(value, PDF_VALUE)]);
+  const records = (list?.rows ?? []).map((row): Row => {
+    const [[, name], ...rest] = Object.entries(row);
+    return [name, rest.map(([label, value]) => `${label}: ${clip(value, PDF_VALUE)}`).join('\n')];
+  });
   const cut =
     content.length > PDF_CONTENT || fields.length > PDF_FIELDS || fields.some(([, value]) => value.length > PDF_VALUE);
   const summary: Row[] = [
@@ -173,6 +190,7 @@ export function toReportHtml(
     metadata.length ? section('Metadata', table(metadata)) : '',
     content ? section('Content', `<p class="content">${escapeHtml(clip(content, PDF_CONTENT))}</p>`) : '',
     details.length ? section('Report details', table(details)) : '',
+    list && records.length ? section(escapeHtml(list.title), table(records)) : '',
     cut ? '<p class="note">Some values are shortened here. The CSV export has the whole record.</p>' : '',
     '</body></html>',
   ].join('\n');

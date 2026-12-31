@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { Lookup } from '@/constants/lookups';
-import { dropEntity, runLookup, type LookupResult } from '@/services/lookup';
+import { dropEntity, runLookup, type LookupResult, type ScanProgress } from '@/services/lookup';
 
 type State =
   | { status: 'idle' }
-  /** `progress` once it turns out to be a scan that takes a while. */
-  | { status: 'loading'; query: string; progress?: number }
+  /** `scan` once it turns out to be one that takes a while. */
+  | { status: 'loading'; query: string; scan?: ScanProgress }
   | ({ status: 'done'; query: string } & LookupResult)
   | { status: 'error'; query: string; fresh: boolean; error: unknown };
 
@@ -36,7 +36,7 @@ export function useLookup(lookup: Lookup) {
     runLookup(lookup, query, {
       signal,
       fresh,
-      onProgress: (progress) => show({ status: 'loading', query, progress }),
+      onProgress: (scan) => show({ status: 'loading', query, scan }),
     })
       .then((result) => show({ status: 'done', query, ...result }))
       .catch((error: unknown) => show({ status: 'error', query, fresh, error }));

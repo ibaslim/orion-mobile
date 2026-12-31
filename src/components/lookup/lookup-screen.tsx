@@ -5,17 +5,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModuleGate } from '@/components/access/module-gate';
 import { EntityCard, EntityCardPlaceholder } from '@/components/entity/entity-card';
-import { ModuleHeader } from '@/components/navigation/menu-header';
+import { HeaderButton, ModuleHeader } from '@/components/navigation/menu-header';
+import { ExportSheet } from '@/components/report/export-sheet';
 import { SearchBar } from '@/components/search/search-bar';
 import { SearchError } from '@/components/search/search-status';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NoResults } from '@/components/ui/no-results';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { Tabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
+import { ICONS } from '@/constants/icons';
 import type { Lookup } from '@/constants/lookups';
 import { useLookup } from '@/hooks/use-lookup';
-import { holdEntity } from '@/services/lookup';
+import { holdEntity, type ScanProgress } from '@/services/lookup';
 import { timeLabel } from '@/utils/calendar';
-import type { Entity } from '@/utils/entity';
+import { toListExport, type Entity } from '@/utils/entity';
 
 /** An Entity Lookup module, from the Figma design, with an empty state in place of its recent searches. */
 export function LookupScreen({ lookup }: { lookup: Lookup }) {
@@ -50,20 +54,35 @@ function EarlierScan({ scannedAt, onScanAgain }: { scannedAt: string; onScanAgai
   );
 }
 
-function Searching({ progress, rows }: { progress?: number; rows?: readonly string[] }) {
+/** A scan that takes a while: how far it is, and that it needn't be waited for. */
+function ScanStatus({ scan, long }: { scan: ScanProgress; long: Lookup['long'] }) {
+  const hint = `This can take ${long?.takes ?? 'a minute'}. If you leave, the scan goes on: search for the same thing later to see it.`;
+  if (!long) {
+    return (
+      <View className="gap-0.5 px-1 pb-3">
+        {/* No bar: these stay at 5% until they are done. */}
+        <Text accessibilityLiveRegion="polite" className="text-sm font-semibold text-content">
+          {scan.progress > 5 ? `Scanning, ${Math.round(scan.progress)}%` : 'Scanning'}
+        </Text>
+        <Text className="text-[13px] leading-[18px] text-content-muted">{hint}</Text>
+      </View>
+    );
+  }
+  return (
+    <View className="mb-2.5 gap-2.5 rounded-2xl bg-surface p-4">
+      <View className="flex-row items-baseline gap-3">
+        <Text className="flex-1 text-sm font-semibold text-content">{scan.step}</Text>
+        <Text className="text-sm font-semibold text-content">{`${Math.round(scan.progress)}%`}</Text>
+      </View>
+      <ProgressBar value={scan.progress} />
+      <Text className="text-[13px] leading-[18px] text-content-muted">{hint}</Text>
+    </View>
+  );
+}
+
+function Searching({ rows }: { rows?: readonly string[] }) {
   return (
     <View accessibilityLabel="Searching" className="gap-2.5">
-      {progress === undefined ? null : (
-        <View accessibilityLiveRegion="polite" className="gap-0.5 px-1 pb-1">
-          {/* It stays at 5% while the scan waits for its turn. */}
-          <Text className="text-sm font-semibold text-content">
-            {progress > 5 ? `Scanning, ${Math.round(progress)}%` : 'Scanning'}
-          </Text>
-          <Text className="text-[13px] leading-[18px] text-content-muted">
-            This can take a minute. If you leave, the scan goes on: search for the same thing later to see it.
-          </Text>
-        </View>
-      )}
       <EntityCardPlaceholder rows={rows} />
       <EntityCardPlaceholder rows={rows} />
       <EntityCardPlaceholder rows={rows} />
@@ -71,19 +90,44 @@ function Searching({ progress, rows }: { progress?: number; rows?: readonly stri
   );
 }
 
+const ALL = 'all';
+
+/** The tabs over the records: all of them, then each group that has some. */
+function tabsOf(entities: Entity[], groups: Lookup['groups'] = []) {
+  const tabs = groups.flatMap(({ value, label }) => {
+    const count = entities.filter(({ group }) => group === value).length;
+    return count ? [{ value, label: `${label} ${count}` }] : [];
+  });
+  return tabs.length ? [{ value: ALL, label: `All ${entities.length}` }, ...tabs] : [];
+}
+
 function LookupSearch({ lookup }: { lookup: Lookup }) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string>();
   const { state, search, clear } = useLookup(lookup);
-  const results = state.status === 'done' ? state.entities : [];
+  const [group, setGroup] = useState(ALL);
+  const [exporting, setExporting] = useState(false);
+  const scan = state.status === 'loading' ? state.scan : undefined;
+  const found = (state.status === 'done' ? state.entities : scan?.found) ?? [];
+  const tabs = tabsOf(found, lookup.groups);
+  // A tab can go while a scan runs, such as "Checking" once everything is checked.
+  const tab = tabs.some(({ value }) => value === group) ? group : ALL;
+  const results = tab === ALL ? found : found.filter((entity) => entity.group === tab);
+  const notes = state.status === 'done' ? (state.notes ?? []) : [];
+  const exported =
+    lookup.exportsList && state.status === 'done' && found.length
+      ? { query: state.query, ...toListExport(state.query, found, { title: lookup.module.title, groups: lookup.groups, notes }) }
+      : null;
 
-  const run = (query: string) => {
+  const run = (text: string) => {
+    const query = lookup.tidy ? lookup.tidy(text) : text;
     const reason = lookup.check?.(query);
     setProblem(reason);
     if (reason) return;
     Keyboard.dismiss();
     setText(query);
+    setGroup(ALL);
     search(query);
   };
   const open = (entity: Entity) => {
@@ -98,7 +142,12 @@ function LookupSearch({ lookup }: { lookup: Lookup }) {
   return (
     <View className="flex-1 bg-page">
       <View style={{ paddingTop: insets.top }} className="bg-surface">
-        <ModuleHeader title={lookup.module.title} />
+        <ModuleHeader
+          title={lookup.module.title}
+          actions={
+            exported ? <HeaderButton icon={ICONS.download} label="Export" onPress={() => setExporting(true)} /> : null
+          }
+        />
         <View className="gap-1.5 px-3 pb-3">
           <SearchBar
             plain
@@ -122,29 +171,40 @@ function LookupSearch({ lookup }: { lookup: Lookup }) {
             </Text>
           ) : null}
         </View>
+        {tabs.length ? (
+          <View className="px-5">
+            <Tabs options={tabs} value={tab} onChange={setGroup} prominent scroll />
+          </View>
+        ) : null}
       </View>
       <FlatList
+        // Another tab starts at its top.
+        key={tab}
         data={results}
         keyExtractor={keyOf}
         renderItem={({ item }) => <EntityCard entity={item} onPress={() => open(item)} />}
         ItemSeparatorComponent={CardGap}
         ListHeaderComponent={
-          results.length ? (
-            <>
+          <>
+            {scan ? <ScanStatus scan={scan} long={lookup.long} /> : null}
+            {results.length ? (
               <Text
                 accessibilityRole="header"
                 className={`px-1 pt-1 text-sm font-semibold text-content ${earlier ? 'pb-2' : 'pb-3'}`}>
                 {countLabel(results.length, lookup)}
               </Text>
-              {earlier}
-            </>
-          ) : (
-            earlier
-          )
+            ) : null}
+            {earlier}
+            {notes.map((note) => (
+              <Text key={note} className="px-1 pb-3 text-[13px] leading-[18px] text-content-muted">
+                {note}
+              </Text>
+            ))}
+          </>
         }
         ListEmptyComponent={
           state.status === 'loading' ? (
-            <Searching progress={state.progress} rows={lookup.cardRows} />
+            <Searching rows={lookup.cardRows} />
           ) : state.status === 'error' ? (
             <SearchError error={state.error} onRetry={() => search(state.query, state.fresh)} />
           ) : state.status === 'done' ? (
@@ -164,6 +224,14 @@ function LookupSearch({ lookup }: { lookup: Lookup }) {
           paddingBottom: insets.bottom + 24,
         }}
       />
+      {exported ? (
+        <ExportSheet
+          visible={exporting}
+          onClose={() => setExporting(false)}
+          source={{ type: lookup.key, id: exported.query, raw: exported.raw, list: exported.list }}
+          title={exported.query}
+        />
+      ) : null}
     </View>
   );
 }

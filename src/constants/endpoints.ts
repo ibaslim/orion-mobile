@@ -95,6 +95,11 @@ export const ENDPOINTS = {
      * an id: the same request is sent again until it is done, about 3 s. Without a selector it lists the domain's.
      */
     dkim: '/api/dkim/check',
+    /**
+     * POST `{ domain, scanType: 'typosquatting_deep' }`. Lookalike Scanner: a scan of about 2 minutes, whose
+     * answers hold what it has found so far.
+     */
+    lookalike: '/api/urlscan/typosquatting',
   },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
   scans: {

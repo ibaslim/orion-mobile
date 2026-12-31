@@ -17,6 +17,10 @@ const OPTIONS: { format: ExportFormat; title: string; hint: string }[] = [
   { format: 'json', title: 'JSON', hint: 'A STIX bundle for other security tools, or the full record if there is none' },
   { format: 'csv', title: 'CSV', hint: 'Every field in one spreadsheet row' },
 ];
+const LIST_HINTS: Partial<Record<ExportFormat, string>> = {
+  json: 'Everything the server sent, for other tools',
+  csv: 'A spreadsheet with a row for each result',
+};
 
 export type ExportSheetProps = { visible: boolean; onClose: () => void; source: ReportSource; title: string };
 
@@ -27,6 +31,9 @@ export type ExportSheetProps = { visible: boolean; onClose: () => void; source: 
  */
 export function ExportSheet({ visible, onClose, source, title }: ExportSheetProps) {
   const spinner = useCSSVariable('--color-content');
+  const options = source.list
+    ? OPTIONS.map((option) => ({ ...option, hint: LIST_HINTS[option.format] ?? option.hint }))
+    : OPTIONS;
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [made, setMade] = useState<ExportFile | null>(null);
   const work = useRef<AbortController | null>(null);
@@ -100,7 +107,7 @@ export function ExportSheet({ visible, onClose, source, title }: ExportSheetProp
         </View>
       ) : (
         <View className="px-6 pb-2">
-          {OPTIONS.map(({ format, title: label, hint }, index) => (
+          {options.map(({ format, title: label, hint }, index) => (
             <Pressable
               key={format}
               accessibilityRole="button"
