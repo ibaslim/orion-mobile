@@ -30,6 +30,7 @@ import TextAlignJustifyStart from 'lucide-react-native/icons/text-align-justify-
 import Minus from 'lucide-react-native/icons/minus';
 import Plane from 'lucide-react-native/icons/plane';
 import Plus from 'lucide-react-native/icons/plus';
+import Radar from 'lucide-react-native/icons/radar';
 import Search from 'lucide-react-native/icons/search';
 import Share2 from 'lucide-react-native/icons/share-2';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
@@ -86,6 +87,7 @@ export const ICONS = {
   layers: Layers,
   plane: Plane,
   ship: Ship,
+  threats: Radar,
   trash: Trash2,
   add: Plus,
   minus: Minus,

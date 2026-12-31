@@ -15,6 +15,12 @@ export const MAP_MAX_ZOOM = 18;
 /** The furthest a map this high really goes: the world, 512 wide and high at zoom 0, has to fill it. */
 export const furthestZoom = (height: number) => Math.max(MAP_MIN_ZOOM, Math.log2(height / 512));
 
+/** The latitude to centre the map on so that this one is `up` dp above the middle. */
+export function latitudeBelow(lat: number, up: number, zoom: number): number {
+  const mercator = Math.asinh(Math.tan((lat * Math.PI) / 180)) - (up / (512 * 2 ** zoom)) * 2 * Math.PI;
+  return (Math.atan(Math.sinh(mercator)) * 180) / Math.PI;
+}
+
 /** How close the map goes to a facility picked from the search. */
 export const FACILITY_ZOOM = 12;
 /** From this zoom planes and ships are seen to move from one second to the next. */

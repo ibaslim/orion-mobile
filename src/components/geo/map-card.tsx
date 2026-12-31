@@ -23,19 +23,19 @@ function FactRow({ label, value }: Fact) {
   );
 }
 
-type MapCardProps = {
+type FrameProps = {
   title: string;
   subtitle: string;
   /** The marker's colour, beside the subtitle. */
   dot: ReactNode;
-  facts: readonly Fact[];
-  /** More facts are on their way. */
+  /** More is on its way. */
   loading?: boolean;
   onClose: () => void;
+  children: ReactNode;
 };
 
-/** What is known about the tapped marker. Tapping a value copies it, as on the report cards. */
-export function MapCard({ title, subtitle, dot, facts, loading = false, onClose }: MapCardProps) {
+/** The card over the map for what was tapped: its name, and a way to close it, over the details. */
+export function MapCardFrame({ title, subtitle, dot, loading = false, onClose, children }: FrameProps) {
   const spinner = useCSSVariable('--color-content-muted');
   return (
     <Appear className="rounded-2xl border border-border bg-surface px-4 pb-2.5 pt-3">
@@ -69,12 +69,23 @@ export function MapCard({ title, subtitle, dot, facts, loading = false, onClose 
           <Icon icon={ICONS.close} size={20} tone="muted" />
         </Pressable>
       </View>
+      {children}
+    </Appear>
+  );
+}
+
+type MapCardProps = Omit<FrameProps, 'children'> & { facts: readonly Fact[] };
+
+/** What is known about the tapped marker. Tapping a value copies it, as on the report cards. */
+export function MapCard({ facts, ...frame }: MapCardProps) {
+  return (
+    <MapCardFrame {...frame}>
       {/* Short enough to leave the map in view: a plane has more facts than fit. */}
       <ScrollView className="mt-2 max-h-48 border-t border-border" contentContainerClassName="pt-1">
         {facts.map((fact) => (
           <FactRow key={fact.label} {...fact} />
         ))}
       </ScrollView>
-    </Appear>
+    </MapCardFrame>
   );
 }

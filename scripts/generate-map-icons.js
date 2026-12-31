@@ -1,5 +1,6 @@
 /**
- * Draws Geo Fencing's plane and ship markers into assets/map/, from the web app's own shapes.
+ * Draws Geo Fencing's marker pictures into assets/map/: planes and ships from the web app's own shapes, and
+ * threat intel's from the Lucide icons its lists show.
  * They are signed distance fields: the picture holds how far each point is from the outline, not
  * colours, so the map can give one picture any colour, outline and size and it stays sharp.
  *
@@ -9,10 +10,40 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 
-/** Both point north, on a 24 x 24 canvas. */
+const filled = (d) => `<path d="${d}"/>`;
+
+/** A Lucide icon's lines, drawn a little heavier than in lists: they are smaller on the map. */
+function lucide(name) {
+  const folder = path.join(__dirname, '..', 'node_modules', 'lucide-react-native', 'dist', 'esm', 'icons');
+  const source = fs.readFileSync(path.join(folder, `${name}.mjs`), 'utf8');
+  // An icon that was renamed only points to its new file.
+  const renamed = /^export \{ default \} from '\.\/([\w-]+)\.mjs'/.exec(source);
+  if (renamed) return lucide(renamed[1]);
+  const shapes = [...source.matchAll(/\[\s*"(path|circle|rect|line|polyline|polygon|ellipse)",\s*\{([^}]*)\}\s*\]/g)];
+  // Each shape has a key.
+  if (!shapes.length || shapes.length !== source.split(/\bkey: "/).length - 1) throw new Error(`Can't read Lucide's ${name}`);
+  const lines = shapes.map(([, tag, attributes]) => {
+    const pairs = [...attributes.matchAll(/(\w+):\s*"([^"]*)"/g)].filter(([, key]) => key !== 'key');
+    return `<${tag} ${pairs.map(([, key, value]) => `${key}="${value}"`).join(' ')}/>`;
+  });
+  return `<g fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${lines.join('')}</g>`;
+}
+
+/** All on a 24 x 24 canvas. The plane and the ship point north. */
 const SHAPES = {
-  plane: 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9L2 14v2l8-2.5V19l-2 1.5V22l3-1 3 1v-1.5L12 19v-5.5L21 16z',
-  ship: 'M12 2L19 20L12 16L5 20L12 2Z',
+  plane: filled('M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9L2 14v2l8-2.5V19l-2 1.5V22l3-1 3 1v-1.5L12 19v-5.5L21 16z'),
+  ship: filled('M12 2L19 20L12 16L5 20L12 2Z'),
+  // The icons of THREAT_CATEGORIES in src/constants/threat-intel.ts, and one for several kinds together.
+  'threat-leak': lucide('database'),
+  'threat-tracking': lucide('hat-glasses'),
+  'threat-news': lucide('newspaper'),
+  'threat-exploit': lucide('bug'),
+  'threat-defacement': lucide('shield-alert'),
+  'threat-chat': lucide('message-circle'),
+  'threat-social': lucide('users'),
+  'threat-generic': lucide('globe'),
+  'threat-market': lucide('store'),
+  'threat-mixed': lucide('layers'),
 };
 /** The finished picture, at three pixels to a point, with room around the shape for its outline. */
 const SIZE = 96;
@@ -26,7 +57,7 @@ const DETAIL = 4;
 async function draw(name, shape) {
   const large = SIZE * DETAIL;
   const scale = ((SIZE - 2 * MARGIN) * DETAIL) / 24;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${large}" height="${large}"><path transform="translate(${MARGIN * DETAIL} ${MARGIN * DETAIL}) scale(${scale})" d="${shape}"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${large}" height="${large}"><g transform="translate(${MARGIN * DETAIL} ${MARGIN * DETAIL}) scale(${scale})">${shape}</g></svg>`;
   const alpha = await sharp(Buffer.from(svg)).ensureAlpha().extractChannel(3).raw().toBuffer();
   const inside = (x, y) => x >= 0 && y >= 0 && x < large && y < large && alpha[y * large + x] > 127;
 

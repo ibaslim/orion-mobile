@@ -1,5 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { MapButton } from '@/components/geo/map-button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
@@ -13,22 +14,14 @@ const KINDS = [
 
 export type LiveShown = Readonly<Record<LiveKind, boolean>>;
 
-/** A round button each for planes and ships, over the map. */
+/** A round button each for planes and ships. */
 export function LiveButtons({ shown, onToggle }: { shown: LiveShown; onToggle: (kind: LiveKind) => void }) {
   return (
-    <View className="gap-2.5">
+    <>
       {KINDS.map(({ kind, icon, label }) => (
-        <Pressable
-          key={kind}
-          accessibilityRole="switch"
-          accessibilityLabel={label}
-          accessibilityState={{ checked: shown[kind] }}
-          onPress={() => onToggle(kind)}
-          className={`size-12 items-center justify-center rounded-full border active:opacity-70 ${shown[kind] ? 'border-primary bg-primary' : 'border-border bg-surface'}`}>
-          <Icon icon={icon} size={22} tone={shown[kind] ? 'onPrimary' : 'default'} />
-        </Pressable>
+        <MapButton key={kind} role="switch" icon={icon} label={label} on={shown[kind]} onPress={() => onToggle(kind)} />
       ))}
-    </View>
+    </>
   );
 }
 

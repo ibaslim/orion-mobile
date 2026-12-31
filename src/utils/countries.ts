@@ -23,16 +23,17 @@ const CODES = new Map<string, string>([
   ...Object.keys(COUNTRIES.names).map((code): [string, string] => [code, code]),
 ]);
 
-const readCode = (value: string) => CODES.get(fold(value));
+/** The country a text names as a whole: "Paris, France" is none. */
+export const readCountry = (value: string): string | undefined => CODES.get(fold(value));
 
 /** The countries a record names, each once. Anything that isn't a country (a city, "Special") is left out. */
 export function readCountries(value: unknown): Set<string> {
   const codes = new Set<string>();
   for (const entry of Array.isArray(value) ? value : [value]) {
     if (typeof entry !== 'string') continue;
-    const whole = readCode(entry);
+    const whole = readCountry(entry);
     // Several in one text are split, but only when the whole isn't a name that holds a comma itself.
-    for (const code of whole ? [whole] : entry.split(/[,;|]/).map(readCode)) if (code) codes.add(code);
+    for (const code of whole ? [whole] : entry.split(/[,;|]/).map(readCountry)) if (code) codes.add(code);
   }
   return codes;
 }

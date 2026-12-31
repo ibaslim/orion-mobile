@@ -77,6 +77,10 @@ export const ENDPOINTS = {
     ships: '/api/satellite/livetrack/ships',
     /** POST `{ mmsi }`. */
     ship: '/api/satellite/livetrack/ships/mmsi',
+    /** POST a consolidated search with `location_only`. Every kind of record at once: no filter for one kind works. */
+    threats: '/api/threat/lens',
+    /** POST `{ places: [{ city, country }] }`. Where those cities are, about 4 ms each. */
+    cities: '/api/threat/lens/cities',
   },
   /** Entity Lookup. */
   lookup: {
