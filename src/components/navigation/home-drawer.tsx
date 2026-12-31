@@ -37,7 +37,7 @@ function DrawerRow({ title, icon, locked, onPress }: RowProps) {
       onPress={onPress}
       className="min-h-11 flex-row items-center gap-3.5 px-4 active:bg-surface-muted">
       <Icon icon={icon} size={20} tone="muted" />
-      <Text className="flex-1 text-base font-medium text-content">{title}</Text>
+      <Text className="flex-1 text-base leading-[22px] font-medium tracking-[-0.1px] text-content">{title}</Text>
       {locked ? <Icon icon={ICONS.locked} size={16} tone="muted" /> : null}
     </Pressable>
   );
@@ -51,7 +51,7 @@ function SectionHeader({ title, open, onPress }: { title: string; open: boolean;
       accessibilityState={{ expanded: open }}
       onPress={onPress}
       className="min-h-10 flex-row items-center justify-between px-4 active:opacity-60">
-      <Text className="text-[13px] font-semibold text-content-muted">{title}</Text>
+      <Text className="text-[13px] leading-[18px] font-semibold tracking-[0.1px] text-content-muted">{title}</Text>
       <Chevron open={open} />
     </Pressable>
   );
