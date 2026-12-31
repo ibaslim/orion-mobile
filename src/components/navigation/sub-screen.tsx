@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScreenTitle } from '@/components/navigation/screen-title';
 import { FormScrollView } from '@/components/ui/form-scroll-view';
 import { Icon } from '@/components/ui/icon';
-import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useLowerCurtain } from '@/hooks/use-lower-curtain';
 
@@ -21,11 +21,9 @@ export function SubScreenHeader({ title }: { title: string }) {
         hitSlop={8}
         onPress={() => router.back()}
         className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
-        <Icon icon={ICONS.back} size={22} />
+        <Icon icon={ICONS.back} size={24} />
       </Pressable>
-      <Text accessibilityRole="header" className="text-lg font-semibold text-content">
-        {title}
-      </Text>
+      <ScreenTitle>{title}</ScreenTitle>
     </View>
   );
 }

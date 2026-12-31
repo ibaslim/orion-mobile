@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScreenTitle } from '@/components/navigation/screen-title';
 import { FieldIcon } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -49,11 +50,9 @@ function Header({ title, button, actions }: HeaderProps) {
         hitSlop={8}
         onPress={button.onPress}
         className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
-        <Icon icon={button.icon} size={22} />
+        <Icon icon={button.icon} size={button.icon === ICONS.back ? 24 : 22} />
       </Pressable>
-      <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-lg font-semibold text-content">
-        {title}
-      </Text>
+      <ScreenTitle>{title}</ScreenTitle>
       <PreviewBadge />
       {actions}
     </View>
