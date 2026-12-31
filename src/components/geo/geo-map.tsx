@@ -269,7 +269,11 @@ export function GeoMap({ query, onSearchDone }: GeoMapProps) {
             }}
           />
         </View>
-        <ZoomButtons zoom={zoom} furthest={furthest} onZoom={zoomBy} />
+        <ZoomButtons
+          atClosest={zoom >= MAP_MAX_ZOOM - 0.01}
+          atFurthest={zoom <= furthest + 0.01}
+          onZoom={zoomBy}
+        />
       </View>
 
       <View pointerEvents="box-none" className="absolute inset-x-3 top-3">
