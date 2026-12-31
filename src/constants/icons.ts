@@ -1,4 +1,3 @@
-import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Braces from 'lucide-react-native/icons/braces';
 import Building2 from 'lucide-react-native/icons/building-2';
@@ -44,10 +43,6 @@ import X from 'lucide-react-native/icons/x';
 
 import type { AppIcon } from '@/types/ui';
 
-/**
- * Icons used by the shared UI components, from Lucide (lucide.dev), as in the Figma design. Import
- * each from its own file, never from 'lucide-react-native' itself: that would bundle every icon.
- */
 export const ICONS = {
   user: UserRound,
   lock: Lock,
@@ -65,7 +60,7 @@ export const ICONS = {
   locked: Lock,
   error: CircleAlert,
   offline: WifiOff,
-  back: ArrowLeft,
+  back: ChevronLeft,
   chevronLeft: ChevronLeft,
   chevronRight: ChevronRight,
   calendar: Calendar,

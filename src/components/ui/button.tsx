@@ -55,10 +55,14 @@ export type ButtonProps = {
   disabled?: boolean;
   /** Shows a spinner beside the label and blocks presses, e.g. while a request runs. */
   loading?: boolean;
+  /** On a page-coloured panel, as the filters' design draws them: rounder, and `secondary` plain white. */
+  panel?: boolean;
 };
 
-export function Button({ label, icon, onPress, variant = 'primary', disabled, loading = false }: ButtonProps) {
+export function Button({ label, icon, onPress, variant = 'primary', disabled, loading = false, panel = false }: ButtonProps) {
   const spinnerColor = useCSSVariable(spinnerTones[variant]);
+  const surface = panel && variant === 'secondary' ? 'bg-surface active:bg-surface-muted' : surfaces[variant];
+  const text = panel ? texts[variant].replace(/font-\w+/, 'font-semibold') : texts[variant];
   const inactive = disabled || loading || !onPress;
 
   // It gives a little under the finger.
@@ -79,14 +83,14 @@ export function Button({ label, icon, onPress, variant = 'primary', disabled, lo
         onPress={onPress}
         onPressIn={() => press(1)}
         onPressOut={() => press(0)}
-        className={`min-h-12 items-center justify-center rounded-xl ${surfaces[variant]} ${inactive && !loading ? 'opacity-60' : ''}`}>
+        className={`min-h-12 items-center justify-center ${panel ? 'rounded-[14px]' : 'rounded-xl'} ${surface} ${inactive && !loading ? 'opacity-60' : ''}`}>
         <View className="flex-row items-center gap-2">
           {loading ? (
             <ActivityIndicator size="small" color={typeof spinnerColor === 'string' ? spinnerColor : undefined} />
           ) : icon ? (
             <Icon icon={icon} size={18} tone={iconTones[variant]} />
           ) : null}
-          <Text className={`${variant === 'link' ? 'text-sm' : 'text-base'} ${texts[variant]}`}>{label}</Text>
+          <Text className={`${variant === 'link' ? 'text-sm' : 'text-base'} ${text}`}>{label}</Text>
         </View>
       </Pressable>
     </Animated.View>

@@ -50,7 +50,7 @@ export function AuthScreen({ title, description, step, action, onBack, children 
                 onPress={onBack}
                 hitSlop={8}
                 className="-ml-2 size-11 items-center justify-center rounded-full active:bg-surface-muted">
-                <Icon icon={ICONS.back} size={22} tone="default" />
+                <Icon icon={ICONS.back} size={24} tone="default" />
               </Pressable>
             ) : null}
           </View>

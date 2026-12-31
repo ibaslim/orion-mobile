@@ -1,24 +1,20 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Keyboard, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, View } from 'react-native';
 
+import { ChoiceCard, DateCard, FilterCard, FilterFooter, TickRows } from '@/components/search/filter-cards';
 import { IocQueryBuilder } from '@/components/search/ioc-query-builder';
-import { Chip } from '@/components/search/section-chips';
-import { Button } from '@/components/ui/button';
-import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { FieldError } from '@/components/ui/field';
-import { Sheet } from '@/components/ui/sheet';
+import { halfRangeProblem, type HalfRange } from '@/components/ui/date-range-picker';
+import { SideSheet, type SideSheetRef } from '@/components/ui/side-sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import {
   NETWORKS,
   PASSWORD_CHARACTERS,
   PLATFORMS,
-  type DeepFilters,
-  type IocFilters,
   type PasswordScheme,
   type SearchFilters,
 } from '@/constants/search-filters';
-import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { setFilterGroupOpen } from '@/lib/filter-groups';
 import type { SearchMode } from '@/services/search';
 import {
   buildIocQuery,
@@ -35,81 +31,40 @@ type SearchFilterSheetProps = {
   /** The tab the sheet filters; the other tab's filters are kept as they are. */
   mode: SearchMode;
   filters: SearchFilters;
-  /** The sheet's name, when it isn't the tab's. */
-  title?: string;
   /** IOC: also offer the web's Password Scheme Filter (the Stealerlogs screen). */
   passwordScheme?: boolean;
   /** The search text in use: a field query opens the IOC builder on its rows. */
   query: string;
   onClose: () => void;
   /**
-   * The filters as set when "Show results" is pressed, and for IOC the builder's query: a new query
+   * The filters as set when "Apply" is pressed, and for IOC the builder's query: a new query
    * to search, "" when every row was emptied, undefined when the builder wasn't used.
    */
   onApply: (filters: SearchFilters, query?: string) => void;
 };
 
-export function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <View className="gap-3">
-      <View className="gap-0.5">
-        <Text className="text-sm font-medium text-content-muted">{title}</Text>
-        {hint ? <Text className="text-[13px] text-content-muted">{hint}</Text> : null}
-      </View>
-      {children}
-    </View>
-  );
+// The groups' names, also used to unfold one that needs a correction.
+const FIELDS = 'Match fields';
+const PASSWORD = 'Password';
+const IOC_DATES = 'Date';
+const DEEP_DATES = 'Creation date';
+
+function fieldSummary(rows: IocBuilderRow[]): string | undefined {
+  const filled = rows.filter((row) => row.value.trim()).length;
+  return filled ? `${filled} ${filled === 1 ? 'field' : 'fields'}` : undefined;
 }
 
-/** One choice out of a few, as a wrapping row of chips. */
-export function Choices<V extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: readonly { value: V; label: string }[];
-  value: V;
-  onChange: (value: V) => void;
-}) {
-  return (
-    <View className="flex-row flex-wrap gap-2">
-      {options.map((option) => (
-        <Chip
-          key={option.value}
-          label={option.label}
-          selected={value === option.value}
-          onPress={() => onChange(option.value)}
-        />
-      ))}
-    </View>
-  );
-}
-
-/** What the date picker needs from the sheet: whether it is open, and a half-picked range. */
-type CalendarState = Pick<
-  Parameters<typeof DateRangePicker>[0],
-  'open' | 'onOpenChange' | 'pending' | 'onPendingChange'
->;
-
-/** The web app's IOC filter: a date range, picked on a calendar as the web's date picker does. */
-function IocSections({
-  filters,
-  onChange,
-  calendar,
-}: {
-  filters: IocFilters;
-  onChange: (filters: IocFilters) => void;
-  calendar: CalendarState;
-}) {
-  return (
-    <Group title="Date range">
-      <DateRangePicker
-        {...calendar}
-        value={filters.daterange}
-        onChange={(daterange) => onChange({ ...filters, daterange })}
-      />
-    </Group>
-  );
+function passwordSummary({ minLength, maxLength, ...characters }: PasswordScheme): string {
+  const length =
+    minLength !== null && maxLength !== null
+      ? `${minLength} to ${maxLength} long`
+      : minLength !== null
+        ? `${minLength}+ long`
+        : maxLength !== null
+          ? `Up to ${maxLength} long`
+          : null;
+  const kinds = PASSWORD_CHARACTERS.filter(({ key }) => characters[key]).map(({ label }) => label);
+  return [length, ...kinds].filter(Boolean).join(', ') || 'Any';
 }
 
 /** The longest password length that can be asked for, in digits. */
@@ -122,16 +77,14 @@ const lengthsCross = ({ minLength, maxLength }: PasswordScheme) =>
   minLength !== null && maxLength !== null && minLength > maxLength;
 
 /** The web's Password Scheme Filter: a length range, and the kinds of character the password must have. */
-function PasswordSection({
+function PasswordCard({
   scheme,
   onChange,
   onFocus,
-  onBlur,
 }: {
   scheme: PasswordScheme;
   onChange: (scheme: PasswordScheme) => void;
   onFocus: () => void;
-  onBlur: () => void;
 }) {
   const length = (key: 'minLength' | 'maxLength', label: string) => (
     <View className="flex-1">
@@ -143,73 +96,38 @@ function PasswordSection({
         keyboardType="number-pad"
         maxLength={LENGTH_DIGITS}
         onFocus={onFocus}
-        onBlur={onBlur}
       />
     </View>
   );
   return (
-    <Group title="Password" hint="Only records whose password has this length and these characters">
-      <View className="flex-row gap-3">
-        {length('minLength', 'Min length')}
-        {length('maxLength', 'Max length')}
+    <FilterCard title={PASSWORD} summary={passwordSummary(scheme)}>
+      <View className="gap-3 px-3 pb-2">
+        <Text className="px-1 text-[13px] text-content-muted">
+          Only records whose password has this length and these characters
+        </Text>
+        <View className="flex-row gap-3">
+          {length('minLength', 'Min length')}
+          {length('maxLength', 'Max length')}
+        </View>
       </View>
-      <View className="flex-row flex-wrap gap-2">
-        {PASSWORD_CHARACTERS.map(({ key, label }) => (
-          <Chip
-            key={key}
-            label={label}
-            selected={scheme[key]}
-            onPress={() => onChange({ ...scheme, [key]: !scheme[key] })}
-          />
-        ))}
-      </View>
-    </Group>
-  );
-}
-
-/** The web app's Deep Search filters: network type, creation date range (on the calendar, as IOC's) and platform. */
-function DeepSections({
-  filters,
-  onChange,
-  calendar,
-}: {
-  filters: DeepFilters;
-  onChange: (filters: DeepFilters) => void;
-  calendar: CalendarState;
-}) {
-  return (
-    <>
-      <Group title="Network type">
-        <Choices options={NETWORKS} value={filters.network} onChange={(network) => onChange({ ...filters, network })} />
-      </Group>
-      <Group title="Creation date range">
-        <DateRangePicker
-          {...calendar}
-          value={filters.daterange}
-          onChange={(daterange) => onChange({ ...filters, daterange })}
-        />
-      </Group>
-      <Group title="Platform">
-        <Choices
-          options={PLATFORMS}
-          value={filters.platform}
-          onChange={(platform) => onChange({ ...filters, platform })}
-        />
-      </Group>
-    </>
+      <TickRows
+        options={PASSWORD_CHARACTERS}
+        isOn={(key) => scheme[key]}
+        onToggle={(key) => onChange({ ...scheme, [key]: !scheme[key] })}
+      />
+    </FilterCard>
   );
 }
 
 /**
- * Search filters for the open tab, in the shared bottom sheet (swipe the header down, tap outside or
- * use back to close). Edits stay in the sheet until "Show results"; each opening starts from the
- * filters in use.
+ * Search filters for the open tab, in the shared side sheet: Deep Search has the web's network type, creation
+ * date range and platform; IOC its field builder and date range. Edits stay in the sheet until "Apply"; each
+ * opening starts from the filters in use.
  */
 export function SearchFilterSheet({
   visible,
   mode,
   filters,
-  title,
   passwordScheme = false,
   query,
   onClose,
@@ -223,29 +141,12 @@ export function SearchFilterSheet({
   const [showErrors, setShowErrors] = useState(false);
   /** The one open dropdown: 'date' for the calendar, else the id of the row choosing its field. */
   const [panel, setPanel] = useState<string | null>(null);
-  /** The calendar's first day, while the last isn't picked yet. */
-  const [pendingDay, setPendingDay] = useState<Date | null>(null);
-  /** "Show results" was pressed with only the first day picked. */
+  /** One end of the date range, while the other isn't picked yet. */
+  const [pendingRange, setPendingRange] = useState<HalfRange | null>(null);
+  /** "Apply" was pressed with only one end picked. */
   const [dayMissing, setDayMissing] = useState(false);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const sheet = useRef<SideSheetRef>(null);
   const rowPositions = useRef(new Map<string, number>());
-  const passwordPosition = useRef(0);
-  const [typingLength, setTypingLength] = useState(false);
-  const keyboardHeight = useKeyboardHeight();
-
-  // The sheet gets shorter when the keyboard opens: bring the length fields back above it.
-  useEffect(() => {
-    if (typingLength && keyboardHeight > 0) scroll.current?.scrollTo({ y: passwordPosition.current, animated: true });
-  }, [typingLength, keyboardHeight]);
-  // Again once it has its new height, which it takes when the keyboard has stopped: until then it can't scroll as far.
-  const onListLayout = () => {
-    if (typingLength && keyboardHeight > 0) scroll.current?.scrollTo({ y: passwordPosition.current, animated: true });
-  };
-
-  // The sheet stays built, so it would open where it was last scrolled to.
-  useEffect(() => {
-    if (visible) scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [visible]);
 
   // Start each opening from the applied filters and search (state adjusted during render, not in an effect).
   if (visible !== wasVisible) {
@@ -257,7 +158,7 @@ export function SearchFilterSheet({
       setFromQuery(parsed.length > 0);
       setShowErrors(false);
       setPanel(null);
-      setPendingDay(null);
+      setPendingRange(null);
       setDayMissing(false);
     }
   }
@@ -269,22 +170,22 @@ export function SearchFilterSheet({
   const showPanel = (next: string | null) => {
     Keyboard.dismiss();
     setPanel(next);
-    setPendingDay(null);
+    setPendingRange(null);
     setDayMissing(false);
   };
-  const calendar: CalendarState = {
+  const calendar = {
     open: panel === 'date',
-    onOpenChange: (open) => showPanel(open ? 'date' : null),
-    pending: pendingDay,
-    onPendingChange: (day) => {
-      setPendingDay(day);
+    onOpenChange: (open: boolean) => showPanel(open ? 'date' : null),
+    pending: pendingRange,
+    onPendingChange: (range: HalfRange) => {
+      setPendingRange(range);
       setDayMissing(false);
     },
   };
   const invalidRow = ioc && showErrors ? rows.find((row) => rowError(row)) : undefined;
   const problem =
-    dayMissing && pendingDay
-      ? 'Pick the last day, or clear the date range'
+    dayMissing && pendingRange
+      ? halfRangeProblem(pendingRange)
       : invalidRow
         ? 'Check the highlighted field'
         : showErrors && lengthsCross(draft.ioc.password)
@@ -293,15 +194,22 @@ export function SearchFilterSheet({
 
   const apply = () => {
     // Half a range can't be searched, and leaving it out unsaid would look like it had been applied.
-    if (pendingDay) return setDayMissing(true);
+    if (pendingRange) {
+      setFilterGroupOpen(ioc ? IOC_DATES : DEEP_DATES, true);
+      return setDayMissing(true);
+    }
     if (!ioc) return onApply(draft);
-    if (lengthsCross(draft.ioc.password)) return setShowErrors(true);
+    if (lengthsCross(draft.ioc.password)) {
+      setFilterGroupOpen(PASSWORD, true);
+      return setShowErrors(true);
+    }
     if (hasBuilderValues(rows)) {
       // Nothing is searched while a value is wrong: the rows show why, scrolled into view.
       const wrong = rows.find((row) => rowError(row));
       if (wrong) {
         Keyboard.dismiss();
-        scroll.current?.scrollTo({ y: rowPositions.current.get(wrong.id) ?? 0 });
+        setFilterGroupOpen(FIELDS, true);
+        sheet.current?.scrollTo(rowPositions.current.get(wrong.id) ?? 0);
         return setShowErrors(true);
       }
       return onApply(draft, buildIocQuery(rows));
@@ -311,86 +219,80 @@ export function SearchFilterSheet({
   };
 
   return (
-    <Sheet
-      keepBuilt
+    <SideSheet
+      ref={sheet}
       visible={visible}
       onClose={onClose}
-      title={title ?? (ioc ? 'IOC filters' : 'Deep Search filters')}
+      title="Filters"
       footer={
-        <>
-          {problem ? <FieldError message={problem} /> : null}
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <Button
-                label="Clear all"
-                variant="secondary"
-                disabled={empty && !pendingDay}
-                onPress={() => {
-                  setDraft((current) => clearFilters(current, mode));
-                  setRows([newBuilderRow()]);
-                  setShowErrors(false);
-                  showPanel(null);
-                }}
-              />
-            </View>
-            <View className="flex-[2]">
-              <Button label="Show results" onPress={apply} />
-            </View>
-          </View>
-        </>
+        <FilterFooter
+          problem={problem}
+          canReset={!empty || !!pendingRange}
+          onReset={() => {
+            setDraft((current) => clearFilters(current, mode));
+            setRows([newBuilderRow()]);
+            setShowErrors(false);
+            showPanel(null);
+          }}
+          onApply={apply}
+        />
       }>
-      <ScrollView
-        ref={scroll}
-        onLayout={onListLayout}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerClassName="gap-6 px-6 pb-2 pt-1">
-        {ioc ? (
-          <>
-            <Group title="Match fields">
-              <IocQueryBuilder
-                rows={rows}
-                showErrors={showErrors}
-                openRow={panel}
-                onOpenRowChange={showPanel}
-                onRowPosition={(id, y) => rowPositions.current.set(id, y)}
-                onChange={(next) => {
-                  setRows(next);
-                  if (next.length !== rows.length) setShowErrors(false);
-                }}
-              />
-            </Group>
-            {passwordScheme ? (
-              <View onLayout={(event) => (passwordPosition.current = event.nativeEvent.layout.y)}>
-                <PasswordSection
-                  scheme={draft.ioc.password}
-                  onChange={(password) => setDraft((current) => ({ ...current, ioc: { ...current.ioc, password } }))}
-                  onFocus={() => {
-                    if (panel) {
-                      setPanel(null);
-                      setPendingDay(null);
-                      setDayMissing(false);
-                    }
-                    setTypingLength(true);
-                  }}
-                  onBlur={() => setTypingLength(false)}
-                />
-              </View>
-            ) : null}
-            <IocSections
-              calendar={calendar}
-              filters={draft.ioc}
-              onChange={(next) => setDraft((current) => ({ ...current, ioc: next }))}
+      {ioc ? (
+        <>
+          <FilterCard padded title={FIELDS} summary={fieldSummary(rows)}>
+            <IocQueryBuilder
+              rows={rows}
+              showErrors={showErrors}
+              openRow={panel}
+              onOpenRowChange={showPanel}
+              onRowPosition={(id, y) => rowPositions.current.set(id, y)}
+              onChange={(next) => {
+                setRows(next);
+                if (next.length !== rows.length) setShowErrors(false);
+              }}
             />
-          </>
-        ) : (
-          <DeepSections
-            calendar={calendar}
-            filters={draft.deep}
-            onChange={(deep) => setDraft((current) => ({ ...current, deep }))}
+          </FilterCard>
+          {passwordScheme ? (
+            <PasswordCard
+              scheme={draft.ioc.password}
+              onChange={(password) => setDraft((current) => ({ ...current, ioc: { ...current.ioc, password } }))}
+              onFocus={() => {
+                if (!panel) return;
+                setPanel(null);
+                setPendingRange(null);
+                setDayMissing(false);
+              }}
+            />
+          ) : null}
+          <DateCard
+            {...calendar}
+            title={IOC_DATES}
+            value={draft.ioc.daterange}
+            onChange={(daterange) => setDraft((current) => ({ ...current, ioc: { ...current.ioc, daterange } }))}
           />
-        )}
-      </ScrollView>
-    </Sheet>
+        </>
+      ) : (
+        <>
+          <ChoiceCard
+            title="Network"
+            options={NETWORKS}
+            value={draft.deep.network}
+            onChange={(network) => setDraft((current) => ({ ...current, deep: { ...current.deep, network } }))}
+          />
+          <DateCard
+            {...calendar}
+            title={DEEP_DATES}
+            value={draft.deep.daterange}
+            onChange={(daterange) => setDraft((current) => ({ ...current, deep: { ...current.deep, daterange } }))}
+          />
+          <ChoiceCard
+            title="Platform"
+            options={PLATFORMS}
+            value={draft.deep.platform}
+            onChange={(platform) => setDraft((current) => ({ ...current, deep: { ...current.deep, platform } }))}
+          />
+        </>
+      )}
+    </SideSheet>
   );
 }

@@ -144,7 +144,7 @@ export const SOCIAL_MODULE: ReportModule = {
   section: 'social_model',
   recordSections: ['chat_model'],
   heading: 'Posts',
-  placeholder: 'Keyword, username or channel',
+  placeholder: 'Search social posts',
   noun: 'posts',
   extraFilters: ['platform'],
   sections: [

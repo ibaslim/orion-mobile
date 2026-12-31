@@ -1,0 +1,81 @@
+import PackageSearch from 'lucide-react-native/icons/package-search';
+import UserSearch from 'lucide-react-native/icons/user-search';
+
+import { ENDPOINTS } from '@/constants/endpoints';
+import type { IntelligenceModule } from '@/constants/modules';
+import { LOOKUP_TITLES, type LookupKey } from '@/types/lookup';
+import { readEntities, toEntity, type Entity } from '@/utils/entity';
+import type { ModuleRequirement } from '@/utils/licenses';
+import { LISTING_ROWS, toSoftwareListing } from '@/utils/software-listing';
+
+/**
+ * An Entity Lookup module: one field to search, and records to open. They share their screen
+ * (`components/lookup/lookup-screen.tsx`), search, details and exports, and differ only by their entry
+ * here. To add one: its name in `types/lookup.ts`, its entry here, and a route file for its `href`.
+ */
+export type Lookup = {
+  key: LookupKey;
+  module: IntelligenceModule;
+  /** Where it is asked for, and what is sent. A scan that takes a while is followed to its end. */
+  path: string;
+  body: (query: string) => unknown;
+  /** The records in the server's answer. Throws when it isn't one: that must never look like "nothing found". */
+  read: (answer: unknown) => Entity[];
+  placeholder: string;
+  /** Why the text can't be searched, before the server is asked. */
+  check?: (query: string) => string | undefined;
+  /** What a record is called. */
+  noun: { one: string; many: string };
+  /** The labels on its cards, when they are tables (`Entity.rows`): shown while searching. */
+  cardRows?: readonly string[];
+  /** Under the module's icon, before a search. */
+  intro: { title: string; description: string };
+  /** What to try when nothing is found. */
+  noResults: string;
+  /** The server sends this many at most, and has no further pages. */
+  limit?: number;
+  /** Records' links lead somewhere harmful: opening one asks first, with this. */
+  linkWarning?: string;
+};
+
+/** All of Entity Lookup needs this, on the web and at the server. */
+const REQUIRES: ModuleRequirement = { flag: 'scanning' };
+
+export const LOOKUPS: Record<LookupKey, Lookup> = {
+  wanted: {
+    key: 'wanted',
+    module: { title: LOOKUP_TITLES.wanted, icon: UserSearch, requires: REQUIRES, href: '/module/wanted-list' },
+    path: ENDPOINTS.lookup.wanted,
+    body: (query) => ({ text: { query } }),
+    read: (answer) => readEntities(answer, toEntity),
+    placeholder: 'Search a name or alias',
+    noun: { one: 'entity', many: 'entities' },
+    intro: { title: 'Search the wanted list', description: 'Enter a name or alias to look someone up.' },
+    noResults: 'Try the full name or a known alias.',
+    limit: 100,
+  },
+  software: {
+    key: 'software',
+    module: {
+      title: LOOKUP_TITLES.software,
+      icon: PackageSearch,
+      requires: REQUIRES,
+      href: '/module/software-scanner',
+    },
+    path: ENDPOINTS.lookup.software,
+    body: (name) => ({ text: { name } }),
+    read: (answer) => readEntities(answer, toSoftwareListing),
+    placeholder: 'Search a program or game',
+    check: (query) => (query.length < 2 ? 'Enter at least 2 characters.' : undefined),
+    noun: { one: 'listing', many: 'listings' },
+    cardRows: LISTING_ROWS,
+    intro: {
+      title: 'Find unofficial copies',
+      description: 'Enter a program or game to see where cracked or repackaged copies are offered.',
+    },
+    noResults: 'Try a shorter name, without the version.',
+    linkWarning: 'It offers unofficial copies of software, which often carry malware. Don’t download anything from it.',
+  },
+};
+
+export const LOOKUP_MODULES: readonly IntelligenceModule[] = [LOOKUPS.wanted.module, LOOKUPS.software.module];

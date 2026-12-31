@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScreenTitle } from '@/components/navigation/screen-title';
 import { FieldIcon } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -41,7 +42,7 @@ function PreviewBadge() {
 function Header({ title, button, actions }: HeaderProps) {
   useLowerCurtain();
   return (
-    <View className="flex-row items-center gap-2 px-3 py-2">
+    <View className="flex-row items-center gap-1.5 px-1.5 py-2">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={button.label}
@@ -49,11 +50,9 @@ function Header({ title, button, actions }: HeaderProps) {
         hitSlop={8}
         onPress={button.onPress}
         className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
-        <Icon icon={button.icon} size={22} />
+        <Icon icon={button.icon} size={button.icon === ICONS.back ? 24 : 22} />
       </Pressable>
-      <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-lg font-semibold text-content">
-        {title}
-      </Text>
+      <ScreenTitle>{title}</ScreenTitle>
       <PreviewBadge />
       {actions}
     </View>

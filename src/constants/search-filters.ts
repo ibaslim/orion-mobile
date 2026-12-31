@@ -23,7 +23,7 @@ export type DateRange = (typeof DATE_RANGES)[number]['value'];
 /** The web's "Network Type" (COMMON_NETWORK). `all` sends nothing. */
 export const NETWORKS = [
   { value: 'all', label: 'All' },
-  { value: 'onion', label: 'Onion' },
+  { value: 'onion', label: 'Tor' },
   { value: 'i2p', label: 'I2P' },
   { value: 'clearnet', label: 'Clearnet' },
 ] as const;

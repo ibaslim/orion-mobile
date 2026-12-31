@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import type { AppIcon } from '@/types/ui';
 
 type EmptyStateProps = {
-  /** The section's own icon, e.g. `WANTED_LIST.icon`, or one from `ICONS`. */
+  /** The section's own icon, e.g. `CTI_GRAPH.icon`, or one from `ICONS`. */
   icon: AppIcon;
   title: string;
   description?: string;

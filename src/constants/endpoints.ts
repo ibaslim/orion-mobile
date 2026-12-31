@@ -84,16 +84,18 @@ export const ENDPOINTS = {
     /** POST `{ places: [{ city, country }] }`. Where those cities are, about 4 ms each. */
     cities: '/api/threat/lens/cities',
   },
-  /** Entity Lookup. */
+  /** Entity Lookup. All need the server's `scanning` right. */
   lookup: {
-    /** POST `{ text: { query } }`. Wanted List: answers at once with `{ cards_data }`, 100 records at most. Needs the server's `scanning` right. */
+    /** POST `{ text: { query } }`. Wanted List: answers at once with `{ cards_data }`, 100 records at most. */
     wanted: '/api/dynamic/wanted',
+    /** POST `{ text: { name } }`. A scan (`services/scan-job.ts`): 10 s or so, about 90 records for "photoshop". */
+    software: '/api/dynamic/software',
   },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
   scans: {
     /** POST `{ domain, scanType }` (`?force_new=true`): starts a basic, SEO or repo scan job. */
     urlscanDomain: '/api/urlscan/domain',
-    /** Scan jobs: `POST <jobs>/<scan_id>/poll` reads a job's progress and, once done, its result. */
+    /** Scan jobs: `POST <jobs>/<scan_id>/poll` reads a job's progress and, once done, its result; `GET <jobs>/<scan_id>` the whole job. */
     jobs: '/api/scan-jobs',
     /** POST `{ text: { ... } }`, asked again every 2 s while it answers pending: live lookups by kind. */
     live: {

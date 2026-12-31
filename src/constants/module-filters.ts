@@ -10,8 +10,8 @@ import type { Network } from '@/constants/search-filters';
 
 /** The web's "search by" menu, sent as `matchtype`. `or` is its default. */
 export const MATCH_TYPES = [
-  { value: 'or', label: 'Any term' },
-  { value: 'and', label: 'Every term' },
+  { value: 'or', label: 'Any word' },
+  { value: 'and', label: 'Every word' },
   { value: 'full', label: 'Full query' },
   { value: 'semantic', label: 'Semantic' },
 ] as const;
@@ -22,26 +22,21 @@ export type MatchType = (typeof MATCH_TYPES)[number]['value'];
 export const CONTENT_TYPES = [
   { value: 'all', label: 'All' },
   { value: 'general', label: 'General' },
-  { value: 'swarm', label: 'Swarm' },
   { value: 'forums', label: 'Forums' },
   { value: 'news', label: 'News' },
-  { value: 'stolen', label: 'Stolen' },
-  { value: 'drugs', label: 'Drugs' },
+  { value: 'leaks', label: 'Leaks' },
   { value: 'hacking', label: 'Hacking' },
   { value: 'marketplaces', label: 'Marketplaces' },
+  { value: 'stolen', label: 'Stolen' },
+  { value: 'drugs', label: 'Drugs' },
   { value: 'cryptocurrency', label: 'Cryptocurrency' },
-  { value: 'leaks', label: 'Leaks' },
+  { value: 'swarm', label: 'Swarm' },
 ] as const;
 
 export type ContentType = (typeof CONTENT_TYPES)[number]['value'];
 
-/** The web's "Safe Search". On is its default, and like the web the app then sends nothing. */
-export const SAFE_SEARCH = [
-  { value: 'yes', label: 'On' },
-  { value: 'no', label: 'Off' },
-] as const;
-
-export type SafeSearch = (typeof SAFE_SEARCH)[number]['value'];
+/** The web's "Safe Search". `yes` is its default, and like the web the app then sends nothing. */
+export type SafeSearch = 'yes' | 'no';
 
 /** The web's Compromise Monitoring "Type of Content" (DEFACEMENT_CONTENT_OPTIONS), sent as `content`. `all` sends nothing. */
 export const THREAT_TYPES = [

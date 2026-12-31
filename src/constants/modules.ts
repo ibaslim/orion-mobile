@@ -9,7 +9,6 @@ import MessagesSquare from 'lucide-react-native/icons/messages-square';
 import Newspaper from 'lucide-react-native/icons/newspaper';
 import ShieldAlert from 'lucide-react-native/icons/shield-alert';
 import Store from 'lucide-react-native/icons/store';
-import UserSearch from 'lucide-react-native/icons/user-search';
 import Waypoints from 'lucide-react-native/icons/waypoints';
 
 import type { SearchSectionKey } from '@/types/search';
@@ -30,7 +29,7 @@ export const ACTORS_REQUIRE: ModuleRequirement = { flag: 'apt_intel' };
 /**
  * The in-scope modules (spec §6.1), in the spec's order, with what unlocks each (spec §5.2).
  * Out-of-scope modules (§6.2) are never listed.
- * Entity Lookup and Network Intel are in the spec but left out of the list on purpose.
+ * Entity Lookup's modules are in `constants/lookups.ts`. Network Intel is in the spec but left out on purpose.
  */
 export const MODULES: readonly IntelligenceModule[] = [
   {
@@ -87,17 +86,7 @@ export const MODULES: readonly IntelligenceModule[] = [
     requires: { module: 'stealer_logs' },
     href: '/module/stealerlogs',
   },
-
-
 ];
-
-  /** Entity Lookup > Wanted List. */
-  export const WANTED_LIST: IntelligenceModule = {
-    title: 'Wanted List',
-    icon: UserSearch,
-    requires: 'enterprise',
-    href: '/module/wanted-list',
-  };
 
 /** Analysis > Geo Fencing: the web's Satellite Map, without Threat Lens and Imagery Analysis. */
 export const GEO_FENCING: IntelligenceModule = {

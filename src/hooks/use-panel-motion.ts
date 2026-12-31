@@ -102,7 +102,7 @@ type PanelDragOptions = {
     closeMs: number;
   };
   /** The way the panel leaves. */
-  direction: 'down' | 'left';
+  direction: 'down' | 'left' | 'right';
   onClose: () => void;
 };
 
@@ -113,6 +113,8 @@ type PanelDragOptions = {
 export function usePanelDrag({ motion, direction, onClose }: PanelDragOptions) {
   const { away, size, closedRef, thrownRef, closeMs } = motion;
   const down = direction === 'down';
+  /** Which way along its axis the panel leaves. */
+  const sign = direction === 'left' ? -1 : 1;
   const origin = useSharedValue(0);
 
   const dismiss = () => {
@@ -125,22 +127,22 @@ export function usePanelDrag({ motion, direction, onClose }: PanelDragOptions) {
     // Written out key by key: the worklets plugin refuses a spread here.
     activeOffsetY: down ? DRAG_SLOP : undefined,
     failOffsetX: down ? [-24, 24] : undefined,
-    activeOffsetX: down ? undefined : -DRAG_SLOP,
+    activeOffsetX: down ? undefined : sign * DRAG_SLOP,
     failOffsetY: down ? undefined : [-12, 12],
     onActivate: (event) => {
       'worklet';
       // From where the panel is, less the slop already travelled, so it doesn't jump to the finger.
-      const travelled = down ? event.translationY : -event.translationX;
+      const travelled = down ? event.translationY : sign * event.translationX;
       origin.set(away.get() - travelled / Math.max(size.get(), 1));
     },
     onUpdate: (event) => {
       'worklet';
-      const travelled = down ? event.translationY : -event.translationX;
+      const travelled = down ? event.translationY : sign * event.translationX;
       away.set(Math.min(Math.max(origin.get() + travelled / Math.max(size.get(), 1), 0), 1));
     },
     onDeactivate: (event) => {
       'worklet';
-      const speed = down ? event.velocityY : -event.velocityX;
+      const speed = down ? event.velocityY : sign * event.velocityX;
       const leaves = !event.canceled && (speed > DISMISS_VELOCITY || (away.get() > DISMISS_SHARE && speed > -DISMISS_VELOCITY));
       if (!leaves) {
         away.set(withTiming(0, { duration: closeMs, easing: EASE_OUT }));
