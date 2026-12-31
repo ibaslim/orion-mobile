@@ -5,15 +5,20 @@ import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-nat
 import { AiSummaryCard } from '@/components/report/ai-summary-card';
 import { ExportSheet } from '@/components/report/export-sheet';
 import { Appear } from '@/components/ui/appear';
+import { Button } from '@/components/ui/button';
 import { Chevron } from '@/components/ui/chevron';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { Markdown } from '@/components/ui/markdown';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
+import { CTI_GRAPH } from '@/constants/modules';
+import { useAccessUser } from '@/hooks/use-access';
 import { useAiSummary } from '@/hooks/use-ai-summary';
+import { openGraph } from '@/lib/open-graph';
 import { toast } from '@/services/toast';
 import type { AppIcon } from '@/types/ui';
+import { moduleAccess } from '@/utils/access';
 import type { ReportList } from '@/utils/report';
 import type { ReportSource } from '@/utils/report-export';
 
@@ -347,7 +352,7 @@ export async function openLink(link: string) {
 
 /**
  * The report's actions, under its title: Export, AI summary, Open (Copy for a dark web link) and Share in one
- * row, with the summary below them once asked for. The raw record has its own copy button. Opening an `unsafe` link asks first.
+ * row, the CTI graph under it when the licence has it, and the summary below them once asked for. The raw record has its own copy button. Opening an `unsafe` link asks first.
  */
 export function ReportActions({
   source,
@@ -369,6 +374,7 @@ export function ReportActions({
   const opens = canOpen(target);
   // As on the web, a reported site has no text to summarize.
   const { m_content: content } = source.raw;
+  const graph = moduleAccess(useAccessUser(), CTI_GRAPH.requires).allowed;
   const summary = useAiSummary(source.type !== 'defacement' && typeof content === 'string' ? content : '');
   return (
     <View className="gap-2">
@@ -399,6 +405,14 @@ export function ReportActions({
           />
         ) : null}
       </View>
+      {graph ? (
+        <Button
+          label="Open CTI graph"
+          icon={CTI_GRAPH.icon}
+          variant="secondary"
+          onPress={() => openGraph({ kind: 'report', id: source.id }, title)}
+        />
+      ) : null}
       {summary.state.status === 'idle' ? null : (
         <View className="pt-2">
           <AiSummaryCard

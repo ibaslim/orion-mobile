@@ -10,6 +10,7 @@ import Newspaper from 'lucide-react-native/icons/newspaper';
 import ShieldAlert from 'lucide-react-native/icons/shield-alert';
 import Store from 'lucide-react-native/icons/store';
 import UserSearch from 'lucide-react-native/icons/user-search';
+import Waypoints from 'lucide-react-native/icons/waypoints';
 
 import type { SearchSectionKey } from '@/types/search';
 import type { AppIcon } from '@/types/ui';
@@ -104,6 +105,14 @@ export const GEO_FENCING: IntelligenceModule = {
   icon: MapPinned,
   requires: { flag: 'geo_fencing' },
   href: '/module/geo-fencing',
+};
+
+/** Analysis > CTI Graph. Reports have a button for it too. */
+export const CTI_GRAPH: IntelligenceModule = {
+  title: 'CTI Graph',
+  icon: Waypoints,
+  requires: { flag: 'cti_graph' },
+  href: '/module/cti-graph',
 };
 
 /** A listed module by its screen, for that screen's route. */

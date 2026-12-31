@@ -62,6 +62,8 @@ export const ENDPOINTS = {
     exploitSuggestions: '/api/search/exploit/suggestions',
     /** POST. Marketplace. */
     marketplace: '/api/search/marketplace',
+    /** POST `{ data_point_type, model_type, query_value, edge, depth }`, all text. The CTI graph around something. */
+    graph: '/api/graph',
     /** POST. IOC lookup in stealer logs: the IOC tab. */
     stealerIoc: '/api/search/stealer/ioc',
   },

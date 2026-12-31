@@ -2,21 +2,20 @@ import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
-import { MAP_MAX_ZOOM } from '@/constants/map';
 
 type ZoomButtonsProps = {
-  zoom: number;
-  /** The furthest the map goes. */
-  furthest: number;
+  /** It can't go any closer, or any further away. */
+  atClosest: boolean;
+  atFurthest: boolean;
   /** Closer by this many levels, or further away when negative. */
   onZoom: (levels: number) => void;
 };
 
-/** Zooms the map in and out with one hand, over the map. */
-export function ZoomButtons({ zoom, furthest, onZoom }: ZoomButtonsProps) {
+/** Zooms the map, or the CTI graph, in and out with one hand, over it. */
+export function ZoomButtons({ atClosest, atFurthest, onZoom }: ZoomButtonsProps) {
   const buttons = [
-    { label: 'Zoom in', icon: ICONS.add, levels: 1, end: zoom >= MAP_MAX_ZOOM - 0.01 },
-    { label: 'Zoom out', icon: ICONS.minus, levels: -1, end: zoom <= furthest + 0.01 },
+    { label: 'Zoom in', icon: ICONS.add, levels: 1, end: atClosest },
+    { label: 'Zoom out', icon: ICONS.minus, levels: -1, end: atFurthest },
   ];
   return (
     <View className="w-12 overflow-hidden rounded-3xl border border-border bg-surface">

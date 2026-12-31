@@ -9,9 +9,8 @@ import ScrollText from 'lucide-react-native/icons/scroll-text';
 import Settings from 'lucide-react-native/icons/settings';
 import Users from 'lucide-react-native/icons/users';
 import Vault from 'lucide-react-native/icons/vault';
-import Waypoints from 'lucide-react-native/icons/waypoints';
 // import { MODULES, WANTED_LIST, type IntelligenceModule } from '@/constants/modules';
-import { GEO_FENCING, MODULES, WANTED_LIST, type IntelligenceModule } from '@/constants/modules';
+import { CTI_GRAPH, GEO_FENCING, MODULES, WANTED_LIST, type IntelligenceModule } from '@/constants/modules';
 import type { AppIcon } from '@/types/ui';
 
 /** Something the design lists that isn't built yet: it opens a screen that says so. */
@@ -33,7 +32,7 @@ export const MENU_CARDS: readonly (readonly MenuSection[])[] = [
     {
       title: 'Analysis',
       items: [
-        { title: 'CTI Graph', icon: Waypoints, planned: 'cti-graph' },
+        CTI_GRAPH,
         { title: 'Threat Lens', icon: Globe, planned: 'threat-lens' },
         GEO_FENCING,
         { title: 'Directory', icon: FolderOpen, planned: 'directory' },
