@@ -90,6 +90,11 @@ export const ENDPOINTS = {
     wanted: '/api/dynamic/wanted',
     /** POST `{ text: { name } }`. A scan (`services/scan-job.ts`): 10 s or so, about 90 records for "photoshop". */
     software: '/api/dynamic/software',
+    /**
+     * POST `{ text: { domain, selector } }`, or `{ text: { raw_email } }` with an email's headers. A scan without
+     * an id: the same request is sent again until it is done, about 3 s. Without a selector it lists the domain's.
+     */
+    dkim: '/api/dkim/check',
   },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
   scans: {

@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 import type { Entity, EntityFact } from '@/utils/entity';
 
 /** A line of a table card: 46 high, with a rule above every one but the first. */
-function Row({ label, first, children }: { label: string; first: boolean; children: ReactNode }) {
+export function TableRow({ label, first, children }: { label: string; first: boolean; children: ReactNode }) {
   return (
     <View className={`flex-row items-center gap-4 py-2.5 ${first ? 'min-h-[46px]' : 'min-h-[47px] border-t border-border'}`}>
       <Text className="text-sm text-content-muted">{label}</Text>
@@ -25,11 +25,11 @@ function TableCard({ rows, onPress }: { rows: EntityFact[]; onPress: () => void 
       onPress={onPress}
       className="rounded-2xl bg-surface px-4 py-1 active:bg-sky-100 dark:active:bg-surface-muted">
       {rows.map(({ label, value }, index) => (
-        <Row key={label} label={label} first={index === 0}>
+        <TableRow key={label} label={label} first={index === 0}>
           <Text numberOfLines={2} className="flex-1 text-right text-sm font-semibold text-content">
             {value}
           </Text>
-        </Row>
+        </TableRow>
       ))}
     </Pressable>
   );
@@ -76,11 +76,11 @@ export function EntityCardPlaceholder({ rows }: { rows?: readonly string[] }) {
     return (
       <View accessible={false} className="rounded-2xl bg-surface px-4 py-1">
         {rows.map((label, index) => (
-          <Row key={label} label={label} first={index === 0}>
+          <TableRow key={label} label={label} first={index === 0}>
             <Pulse className="flex-1 items-end">
               <View className={`h-3 rounded bg-surface-muted ${index % 2 ? 'w-1/3' : 'w-1/2'}`} />
             </Pulse>
-          </Row>
+          </TableRow>
         ))}
       </View>
     );

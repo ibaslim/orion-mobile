@@ -8,6 +8,8 @@ export type ScanOptions = {
   fresh?: boolean;
   /** The scan is running. `progress` is 0 to 100. */
   onProgress?: (progress: number) => void;
+  /** Whether an answer marked as failed is a result all the same, such as "this record doesn't exist". */
+  accepts?: (answer: unknown) => boolean;
 };
 
 /** `scannedAt` is set when the answer is an earlier scan's: when that one ended. */
@@ -41,7 +43,7 @@ function stateOf(answer: unknown) {
     // A job that hasn't started has an empty answer.
     running: Object.keys(outer).length === 0 || statuses.some((status) => RUNNING.includes(status)),
     progress: Math.min(Math.max(Number(inner.progress ?? outer.progress) || 0, 0), 100),
-    problem: textOf(outer.detail) ?? textOf(outer.message) ?? textOf(inner.message),
+    problem: textOf(outer.detail) ?? textOf(outer.message) ?? textOf(inner.message) ?? textOf(inner.error_message),
   };
 }
 
@@ -60,7 +62,7 @@ async function earlierScan(id: string, signal?: AbortSignal): Promise<Loose | un
 }
 
 export async function runScan(path: string, body: unknown, options: ScanOptions = {}): Promise<ScanResult> {
-  const { signal, fresh = false, onProgress } = options;
+  const { signal, fresh = false, onProgress, accepts } = options;
   const start = (again: boolean) => api.post<unknown>(path, body, { signal, query: again ? { force_new: true } : undefined });
 
   let answer = await start(fresh);
@@ -83,7 +85,7 @@ export async function runScan(path: string, body: unknown, options: ScanOptions 
   let misses = 0;
   for (;;) {
     const { failed, running, progress, problem } = stateOf(answer);
-    if (failed) throw new Error(problem ?? 'The scan didn’t finish. Try again.');
+    if (failed && !accepts?.(answer)) throw new Error(problem ?? 'The scan didn’t finish. Try again.');
     if (!running) return { answer, scannedAt };
     if (Date.now() - started > GIVE_UP_MS) {
       throw new Error('This is taking longer than usual. The scan is still running, so try again in a few minutes.');

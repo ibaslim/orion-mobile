@@ -8,6 +8,8 @@ const tones = {
   primary: '--color-primary',
   danger: '--color-field-error',
   field: '--color-field-icon',
+  success: '--color-success',
+  warning: '--color-fall',
   /** For an icon on the primary colour, e.g. the primary button. */
   onPrimary: '--color-on-primary',
   /** For an icon on the danger colour, e.g. a destructive button. */

@@ -105,3 +105,16 @@ export function ModuleHeader({ title, actions }: { title: string; actions?: Reac
     />
   );
 }
+
+/** One of a header's `actions`, such as Export. */
+export function HeaderButton({ icon, label, onPress }: { icon: AppIcon; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
+      <Icon icon={icon} size={20} />
+    </Pressable>
+  );
+}

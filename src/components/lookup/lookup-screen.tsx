@@ -14,7 +14,7 @@ import { Text } from '@/components/ui/text';
 import type { Lookup } from '@/constants/lookups';
 import { useLookup } from '@/hooks/use-lookup';
 import { holdEntity } from '@/services/lookup';
-import { formatDay } from '@/utils/calendar';
+import { timeLabel } from '@/utils/calendar';
 import type { Entity } from '@/utils/entity';
 
 /** An Entity Lookup module, from the Figma design, with an empty state in place of its recent searches. */
@@ -35,13 +35,6 @@ function CardGap() {
 function countLabel(count: number, { noun, limit }: Lookup): string {
   if (limit && count >= limit) return `Top ${count} matches`;
   return `${count} ${count === 1 ? noun.one : noun.many}`;
-}
-
-/** "31 Dec 2026, 15:10". */
-function timeLabel(value: string): string | undefined {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return `${formatDay(date)}, ${date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 /** Results from an earlier scan say when it was, and can be scanned for again. */

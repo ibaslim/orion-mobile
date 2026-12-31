@@ -1,9 +1,10 @@
+import MailCheck from 'lucide-react-native/icons/mail-check';
 import PackageSearch from 'lucide-react-native/icons/package-search';
 import UserSearch from 'lucide-react-native/icons/user-search';
 
 import { ENDPOINTS } from '@/constants/endpoints';
 import type { IntelligenceModule } from '@/constants/modules';
-import { LOOKUP_TITLES, type LookupKey } from '@/types/lookup';
+import { CHECK_TITLES, LOOKUP_TITLES, type LookupKey } from '@/types/lookup';
 import { readEntities, toEntity, type Entity } from '@/utils/entity';
 import type { ModuleRequirement } from '@/utils/licenses';
 import { LISTING_ROWS, toSoftwareListing } from '@/utils/software-listing';
@@ -78,4 +79,16 @@ export const LOOKUPS: Record<LookupKey, Lookup> = {
   },
 };
 
-export const LOOKUP_MODULES: readonly IntelligenceModule[] = [LOOKUPS.wanted.module, LOOKUPS.software.module];
+/** Answers with one result, so it has its own screen (`components/dkim/dkim-screen.tsx`). */
+export const DKIM_CHECKER: IntelligenceModule = {
+  title: CHECK_TITLES.dkim,
+  icon: MailCheck,
+  requires: REQUIRES,
+  href: '/module/dkim-checker',
+};
+
+export const LOOKUP_MODULES: readonly IntelligenceModule[] = [
+  LOOKUPS.wanted.module,
+  LOOKUPS.software.module,
+  DKIM_CHECKER,
+];
