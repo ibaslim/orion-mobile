@@ -244,7 +244,7 @@ const isAptSection = (section: SearchSectionKey) => section === 'apt_model' || s
  * The web's `CONSOLIDATED_SEARCH_TYPE` per section; in Actors & Malware each record's own kind
  * (a defacement record there opens the defacement report).
  */
-const SECTION_REPORT_TYPES: Partial<Record<SearchSectionKey, string>> = {
+export const SECTION_REPORT_TYPES: Partial<Record<SearchSectionKey, string>> = {
   leak_model: 'breach',
   tracking_model: 'breach',
   news_model: 'breach',

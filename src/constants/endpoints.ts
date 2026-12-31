@@ -65,6 +65,23 @@ export const ENDPOINTS = {
     /** POST. IOC lookup in stealer logs: the IOC tab. */
     stealerIoc: '/api/search/stealer/ioc',
   },
+  /** Geo Fencing. */
+  geo: {
+    /** POST `{ size }`. Every facility in the world, streamed as lines of `size` records. Over 100 MB: load it once. */
+    facilities: '/api/search/map-entities/stream',
+    /** POST `{ lat_min, lat_max, lon_min, lon_max }`. The planes there now, about 660 bytes each. */
+    planes: '/api/satellite/livetrack/aircraft',
+    /** POST `{ icao24 }`. One plane, with the path it flew. */
+    plane: '/api/satellite/livetrack/aircraft/icao',
+    /** POST the same four bounds. The ships there now. */
+    ships: '/api/satellite/livetrack/ships',
+    /** POST `{ mmsi }`. */
+    ship: '/api/satellite/livetrack/ships/mmsi',
+    /** POST a consolidated search with `location_only`. Every kind of record at once: no filter for one kind works. */
+    threats: '/api/threat/lens',
+    /** POST `{ places: [{ city, country }] }`. Where those cities are, about 4 ms each. */
+    cities: '/api/threat/lens/cities',
+  },
   /** Entity Lookup. */
   lookup: {
     /** POST `{ text: { query } }`. Wanted List: answers at once with `{ cards_data }`, 100 records at most. Needs the server's `scanning` right. */

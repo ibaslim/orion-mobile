@@ -17,7 +17,7 @@ export type LicenseModule =
   | 'social_mapper';
 
 /** Extra rights some licences carry beyond modules. */
-export type LicenseFlag = 'apt_intel' | 'scanning' | 'cti_graph';
+export type LicenseFlag = 'apt_intel' | 'scanning' | 'cti_graph' | 'geo_fencing';
 
 type LicenseRule = { modules: readonly LicenseModule[] | 'all'; flags: readonly LicenseFlag[] };
 
@@ -35,11 +35,11 @@ const RULES: Record<LicenseName, LicenseRule> = {
   free: { modules: ['general'], flags: [] },
   feeder: { modules: ['feeder'], flags: [] },
   osint_basic: { modules: OSINT_BASIC, flags: ['apt_intel'] },
-  osint_advanced: { modules: [...OSINT_BASIC, 'stealer_logs'], flags: ['apt_intel', 'cti_graph'] },
+  osint_advanced: { modules: [...OSINT_BASIC, 'stealer_logs'], flags: ['apt_intel', 'cti_graph', 'geo_fencing'] },
   social_mapper: { modules: ['stealer_logs', 'social_mapper'], flags: [] },
   pentester: { modules: [], flags: ['scanning'] },
   maintainer: { modules: [], flags: [] },
-  enterprise: { modules: 'all', flags: ['apt_intel', 'scanning', 'cti_graph'] },
+  enterprise: { modules: 'all', flags: ['apt_intel', 'scanning', 'cti_graph', 'geo_fencing'] },
 };
 
 /** What a module needs: one module key or one flag. `enterprise` means only Enterprise unlocks it. */
