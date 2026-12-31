@@ -5,6 +5,7 @@ import { FieldIcon, fieldBoxClassName } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 import { TextInput } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
+import type { AppIcon } from '@/types/ui';
 
 export type SearchBarProps = {
   value: string;
@@ -15,6 +16,9 @@ export type SearchBarProps = {
   /** Keeps the clear button while the field is empty, e.g. while a search's results are still shown. */
   alwaysClearable?: boolean;
   placeholder?: string;
+  /** What the field is for, read aloud, when it isn't the screen's only one. */
+  label?: string;
+  icon?: AppIcon;
   /** Lets the search key submit an empty field (e.g. to search by filters alone). */
   allowEmpty?: boolean;
   /** Whether the field has focus, e.g. to show suggestions only while typing. */
@@ -33,6 +37,8 @@ export function SearchBar({
   onClear,
   alwaysClearable = false,
   placeholder = 'Search',
+  label = 'Search',
+  icon = ICONS.search,
   allowEmpty = false,
   onFocusChange,
   plain = false,
@@ -42,7 +48,7 @@ export function SearchBar({
 
   return (
     <View className={plain ? 'min-h-11 flex-row items-center gap-2.5 rounded-xl bg-page px-3.5' : fieldBoxClassName({ focused })}>
-      <FieldIcon icon={ICONS.search} focused={focused} />
+      <FieldIcon icon={icon} focused={focused} />
       <TextInput
         ref={inputRef}
         value={value}
@@ -59,7 +65,7 @@ export function SearchBar({
           setFocused(false);
           onFocusChange?.(false);
         }}
-        accessibilityLabel="Search"
+        accessibilityLabel={label}
         placeholder={placeholder}
         returnKeyType="search"
         autoCapitalize="none"
@@ -72,7 +78,7 @@ export function SearchBar({
       {value || alwaysClearable ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={`Clear ${label.toLowerCase()}`}
           hitSlop={8}
           onPress={onClear}
           className="-mr-1 size-8 items-center justify-center active:opacity-60">

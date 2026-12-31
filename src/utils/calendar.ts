@@ -25,6 +25,13 @@ export const sameDay = (a: Date, b: Date) =>
 /** A day as people read it: "3 Dec 2026". */
 export const formatDay = (date: Date) => date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
+/** "31 Dec 2026, 15:10". */
+export function timeLabel(value: string): string | undefined {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return `${formatDay(date)}, ${date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+}
+
 /** A "from,to" range as people read it: "3 Nov – 10 Dec 2026", or one day when both ends match. */
 export function rangeLabel(daterange: string): string {
   const [from, to] = daterange.split(',').map(parseDay);

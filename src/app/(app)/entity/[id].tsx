@@ -1,21 +1,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModuleGate } from '@/components/access/module-gate';
 import { EntityView } from '@/components/entity/entity-view';
-import { ModuleHeader } from '@/components/navigation/menu-header';
+import { HeaderButton, ModuleHeader } from '@/components/navigation/menu-header';
 import { ExportSheet } from '@/components/report/export-sheet';
 import { shareLink } from '@/components/report/report-parts';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
 import { LOOKUPS, type Lookup } from '@/constants/lookups';
 import { heldEntity } from '@/services/lookup';
 import { isLookupKey } from '@/types/lookup';
-import type { AppIcon } from '@/types/ui';
 
 /** Entity Lookup > a module > one record, opened from its card. */
 export default function EntityRoute() {
@@ -25,18 +23,6 @@ export default function EntityRoute() {
     <ModuleGate module={lookup.module}>
       <EntityScreen id={id} lookup={lookup} />
     </ModuleGate>
-  );
-}
-
-function HeaderButton({ icon, label, onPress }: { icon: AppIcon; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
-      <Icon icon={icon} size={20} />
-    </Pressable>
   );
 }
 
