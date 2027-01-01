@@ -6,17 +6,20 @@ export type ScanOptions = {
   signal?: AbortSignal;
   /** Scans again rather than showing the earlier scan. */
   fresh?: boolean;
-  /** The scan is running. `progress` is 0 to 100. */
-  onProgress?: (progress: number) => void;
+  /** The scan is running. `progress` is 0 to 100, `answer` what it has so far. */
+  onProgress?: (progress: number, answer: unknown) => void;
   /** Whether an answer marked as failed is a result all the same, such as "this record doesn't exist". */
   accepts?: (answer: unknown) => boolean;
+  /** For long scans: how often to ask, and how long to follow them. */
+  pollMs?: number;
+  giveUpMs?: number;
 };
 
 /** `scannedAt` is set when the answer is an earlier scan's: when that one ended. */
 export type ScanResult = { answer: unknown; scannedAt?: string };
 
 const POLL_MS = 2000;
-/** Followed for this long at most, so a stuck scan can't be asked about for ever. */
+/** Followed for this long at most, unless told otherwise, so a stuck scan can't be asked about for ever. */
 const GIVE_UP_MS = 5 * 60 * 1000;
 /** Asking about a scan may fail this many times in a row, such as while the phone changes network. */
 const MAX_MISSES = 3;
@@ -62,7 +65,7 @@ async function earlierScan(id: string, signal?: AbortSignal): Promise<Loose | un
 }
 
 export async function runScan(path: string, body: unknown, options: ScanOptions = {}): Promise<ScanResult> {
-  const { signal, fresh = false, onProgress, accepts } = options;
+  const { signal, fresh = false, onProgress, accepts, pollMs = POLL_MS, giveUpMs = GIVE_UP_MS } = options;
   const start = (again: boolean) => api.post<unknown>(path, body, { signal, query: again ? { force_new: true } : undefined });
 
   let answer = await start(fresh);
@@ -87,11 +90,11 @@ export async function runScan(path: string, body: unknown, options: ScanOptions 
     const { failed, running, progress, problem } = stateOf(answer);
     if (failed && !accepts?.(answer)) throw new Error(problem ?? 'The scan didn’t finish. Try again.');
     if (!running) return { answer, scannedAt };
-    if (Date.now() - started > GIVE_UP_MS) {
+    if (Date.now() - started > giveUpMs) {
       throw new Error('This is taking longer than usual. The scan is still running, so try again in a few minutes.');
     }
-    onProgress?.(progress);
-    await wait(POLL_MS, signal);
+    onProgress?.(progress, answer);
+    await wait(pollMs, signal);
     try {
       answer = id ? (asRecord(await api.post<unknown>(`${jobPath(id)}/poll`, {}, { signal })).response ?? {}) : await start(false);
       misses = 0;

@@ -3,7 +3,12 @@ import { Pressable, View } from 'react-native';
 
 import { Pulse } from '@/components/ui/pulse';
 import { Text } from '@/components/ui/text';
-import type { Entity, EntityFact } from '@/utils/entity';
+import type { Entity, EntityFact, FactTone } from '@/utils/entity';
+
+const TONES: Record<FactTone, string> = { danger: 'text-danger', warning: 'text-fall', muted: 'text-content-muted' };
+
+/** The text colour of a fact's value. */
+export const factColour = (tone?: FactTone) => (tone ? TONES[tone] : 'text-content');
 
 /** A line of a table card: 46 high, with a rule above every one but the first. */
 export function TableRow({ label, first, children }: { label: string; first: boolean; children: ReactNode }) {
@@ -24,9 +29,9 @@ function TableCard({ rows, onPress }: { rows: EntityFact[]; onPress: () => void 
       accessibilityHint="Opens the full record"
       onPress={onPress}
       className="rounded-2xl bg-surface px-4 py-1 active:bg-sky-100 dark:active:bg-surface-muted">
-      {rows.map(({ label, value }, index) => (
+      {rows.map(({ label, value, tone }, index) => (
         <TableRow key={label} label={label} first={index === 0}>
-          <Text numberOfLines={2} className="flex-1 text-right text-sm font-semibold text-content">
+          <Text numberOfLines={2} className={`flex-1 text-right text-sm font-semibold ${factColour(tone)}`}>
             {value}
           </Text>
         </TableRow>

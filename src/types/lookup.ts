@@ -2,6 +2,7 @@
 export const LOOKUP_TITLES = {
   wanted: 'Wanted List',
   software: 'Software Scanner',
+  lookalike: 'Lookalike Scanner',
 } as const;
 
 /** The ones that answer with a single result instead of records, each with a screen of its own. */

@@ -11,6 +11,7 @@ import Animated, {
 
 import { Chevron } from '@/components/ui/chevron';
 import { Icon } from '@/components/ui/icon';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { ThreatScansState } from '@/hooks/use-threat-scans';
@@ -45,30 +46,6 @@ function LiveDot() {
   }, [opacity, reduceMotion]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   return <Animated.View style={style} className={`size-2 rounded-full ${SCAN_GREEN}`} />;
-}
-
-/** The share of the scans done, as a bar that fills from the left (a transform, not a width). */
-function ProgressBar({ value }: { value: number }) {
-  const reduceMotion = useReducedMotion();
-  const scale = useSharedValue(0);
-  useEffect(() => {
-    // Never empty while running, as on the web (6%), so the bar reads as started.
-    scale.set(
-      withTiming(Math.max(value, 6) / 100, { duration: reduceMotion ? 0 : 500, easing: Easing.out(Easing.cubic) }),
-    );
-  }, [scale, value, reduceMotion]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scaleX: scale.get() }] }));
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: value }}
-      className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
-      <Animated.View
-        style={[{ transformOrigin: 'left' }, style]}
-        className={`h-full w-full rounded-full ${SCAN_GREEN}`}
-      />
-    </View>
-  );
 }
 
 /** The web's grade badge: D in red, C and F in amber, the rest plain. */
@@ -193,7 +170,7 @@ export function ThreatScansPanel({ report }: { report: Report }) {
 
       {collapsed ? (
         busy ? (
-          <ProgressBar value={progress} />
+          <ProgressBar value={progress} className={SCAN_GREEN} />
         ) : null
       ) : (
         <>
@@ -222,7 +199,7 @@ export function ThreatScansPanel({ report }: { report: Report }) {
                   </View>
                 ))}
               </View>
-              <ProgressBar value={progress} />
+              <ProgressBar value={progress} className={SCAN_GREEN} />
               <Text className="text-[13px] text-content-muted">
                 {completed}/{total} scans completed
               </Text>

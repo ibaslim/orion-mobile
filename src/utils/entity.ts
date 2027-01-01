@@ -7,7 +7,9 @@ import { formatDay, parseDay } from '@/utils/calendar';
 
 export type RawEntity = Record<string, unknown>;
 
-export type EntityFact = { label: string; value: string };
+export type FactTone = 'danger' | 'warning' | 'muted';
+/** `tone` colours the value, when it is good to notice. */
+export type EntityFact = { label: string; value: string; tone?: FactTone };
 /** `label` says what kind of value it is, where a list mixes several. */
 export type EntityListItem = { label?: string; value: string };
 export type EntityList = { title: string; items: EntityListItem[] };
@@ -15,7 +17,7 @@ export type EntityList = { title: string; items: EntityListItem[] };
 export type Entity = {
   id: string;
   name: string;
-  /** Marked with a red dot: it is on a wanted or sanctions list. */
+  /** Marked with a red dot: it is on a wanted or sanctions list, or a danger by itself. */
   flagged?: boolean;
   /** What it is: "Person · Sanctions list". */
   kind: string;
@@ -23,6 +25,8 @@ export type Entity = {
   status?: { label: string; active: boolean };
   /** Its card as a table of these, in place of the name over two lines (Software Scanner's design). */
   rows?: EntityFact[];
+  /** Which of the lookup's tabs (`Lookup.groups`) it is under. */
+  group?: string;
   /** One more line on its card: a country, or a version and size. */
   detail?: string;
   /** When the record last changed. */
@@ -188,5 +192,36 @@ export function toEntity(raw: RawEntity, fallbackId: string): Entity {
     lists: lists.filter((list) => list.items.length > 0),
     summary: valuesOf(raw, 'summary', 'notes').join('\n\n') || undefined,
     raw,
+  };
+}
+
+/** All of a search's records as one export: each record's facts, and the whole records for JSON. */
+export function toListExport(
+  query: string,
+  entities: readonly Entity[],
+  { title, groups = [], notes = [] }: { title: string; groups?: readonly { value: string; label: string }[]; notes?: string[] },
+) {
+  const counts = groups.flatMap(({ value, label }) => {
+    const count = entities.filter(({ group }) => group === value).length;
+    return count ? [[label, count]] : [];
+  });
+  return {
+    raw: {
+      searched_for: query,
+      results: entities.length,
+      ...Object.fromEntries(counts),
+      ...(notes.length ? { note: notes.join(' ') } : {}),
+      records: entities.map(({ raw }) => raw),
+    } as RawEntity,
+    list: {
+      title,
+      rows: entities.map(
+        ({ name, facts, lists }): Record<string, string> => ({
+          Name: name,
+          ...Object.fromEntries(facts.map(({ label, value }) => [label, value])),
+          ...Object.fromEntries(lists.map((item) => [item.title, item.items.map(({ value }) => value).join(', ')])),
+        }),
+      ),
+    },
   };
 }

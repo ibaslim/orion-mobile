@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { factColour } from '@/components/entity/entity-card';
 import { canOpen, copy, openLink, shortUrl } from '@/components/report/report-parts';
 import { Chevron } from '@/components/ui/chevron';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -130,12 +131,12 @@ export function EntityView({ entity, noun, linkWarning }: EntityViewProps) {
 
       {facts.length || topics.length ? (
         <Card>
-          {facts.map(({ label, value }, index) => (
+          {facts.map(({ label, value, tone }, index) => (
             <View
               key={label}
               className={`min-h-12 flex-row items-center gap-4 py-3 ${index ? 'border-t border-border' : ''}`}>
               <Text className="text-sm text-content-muted">{label}</Text>
-              <Text selectable className="flex-1 text-right text-sm font-semibold text-content">
+              <Text selectable className={`flex-1 text-right text-sm font-semibold ${factColour(tone)}`}>
                 {value}
               </Text>
             </View>

@@ -2,7 +2,7 @@
  * The DKIM Checker's requests and answers: a domain's mail records (DKIM selectors, DMARC, SPF), and an
  * email's headers. The web's `dkim-lookup` component, checked against the live server in December 2026.
  */
-import { isDomain, normalizeDomain } from '@/utils/domain';
+import { isDomain } from '@/utils/domain';
 
 type Loose = Record<string, unknown>;
 const asRecord = (value: unknown): Loose =>
@@ -40,9 +40,6 @@ export type DomainReport = {
 export type EmailCheck = { name: 'DKIM' | 'SPF' | 'DMARC'; status?: string; facts: Fact[] };
 export type EmailHop = { from?: string; to?: string; time?: string; details: string };
 export type EmailReport = { checks: EmailCheck[]; hops: EmailHop[] };
-
-/** The domain in what was typed: a web address or an email address will do. */
-export const toDomain = (input: string) => normalizeDomain(input.trim().split('@').pop() ?? '').replace(/:\d+$/, '');
 
 /** The selector in what was typed: a whole record name ("google._domainkey.example.com") will do. */
 export const toSelector = (input: string) => input.trim().replace(/\._domainkey.*$/i, '');

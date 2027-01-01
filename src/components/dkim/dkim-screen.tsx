@@ -21,7 +21,8 @@ import { ICONS } from '@/constants/icons';
 import { DKIM_CHECKER } from '@/constants/lookups';
 import { useDomainCheck, useEmailCheck } from '@/hooks/use-dkim';
 import { toast } from '@/services/toast';
-import { domainProblem, mailHeaders, toDkimExport, toDomain, toSelector } from '@/utils/dkim';
+import { domainProblem, mailHeaders, toDkimExport, toSelector } from '@/utils/dkim';
+import { toDomain } from '@/utils/domain';
 
 const TABS = [
   { value: 'domain', label: 'Domain' },

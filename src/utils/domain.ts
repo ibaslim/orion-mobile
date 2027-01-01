@@ -11,6 +11,9 @@ export function normalizeDomain(input: string): string {
     .replace(/\.$/, '');
 }
 
+/** The domain in what was typed: a web address or an email address will do. Subdomains are kept. */
+export const toDomain = (input: string) => (normalizeDomain(input).split('@').pop() ?? '').replace(/:\d+$/, '');
+
 export function isDomain(value: string): boolean {
   return DOMAIN_PATTERN.test(value);
 }
