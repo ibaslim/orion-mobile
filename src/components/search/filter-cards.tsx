@@ -230,7 +230,7 @@ export function SwitchCard({
         <Text className="text-base font-semibold text-content">{title}</Text>
         <Text className="text-[13px] text-content-muted">{hint}</Text>
       </View>
-      <Toggle size="large" label={title} hint={hint} value={value} onValueChange={onChange} />
+      <Toggle label={title} hint={hint} value={value} onValueChange={onChange} />
     </View>
   );
 }

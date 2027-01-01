@@ -9,6 +9,8 @@ import ScrollText from 'lucide-react-native/icons/scroll-text';
 import Settings from 'lucide-react-native/icons/settings';
 import Users from 'lucide-react-native/icons/users';
 import Vault from 'lucide-react-native/icons/vault';
+
+import { ICONS } from '@/constants/icons';
 import { LOOKUP_MODULES } from '@/constants/lookups';
 import { CTI_GRAPH, GEO_FENCING, MODULES, type IntelligenceModule } from '@/constants/modules';
 import type { AppIcon } from '@/types/ui';
@@ -65,8 +67,19 @@ export const MENU_FOOTER: readonly PlannedItem[] = [
   { title: 'Whistle Blowing', icon: Megaphone, planned: 'whistle-blowing' },
 ];
 
+/** The rows of the Profile tab's design that aren't built yet. */
+export const PROFILE_PLANNED = {
+  taxii: { title: 'TAXII access', icon: ICONS.connect, planned: 'taxii' },
+  tenantSettings: { title: 'Tenant settings', icon: ICONS.company, planned: 'tenant-settings' },
+  language: { title: 'Language', icon: ICONS.language, planned: 'language' },
+} as const satisfies Record<string, PlannedItem>;
+
 /** The item a "not built yet" screen was opened for. */
 export function plannedItem(key: string | undefined): PlannedItem | undefined {
-  const items = [...MENU_CARDS.flat().flatMap((section) => section.items), ...MENU_FOOTER];
+  const items: MenuItem[] = [
+    ...MENU_CARDS.flat().flatMap((section) => section.items),
+    ...MENU_FOOTER,
+    ...Object.values(PROFILE_PLANNED),
+  ];
   return items.find((item): item is PlannedItem => 'planned' in item && item.planned === key);
 }

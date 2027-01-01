@@ -6,7 +6,7 @@ import { ModuleHeader } from '@/components/navigation/menu-header';
 import { Text } from '@/components/ui/text';
 import { plannedItem } from '@/constants/menu';
 
-/** Opened by the side menu's items that aren't built yet. */
+/** Opened by the side menu's items and Profile's rows that aren't built yet. */
 export default function PlannedScreen() {
   const insets = useSafeAreaInsets();
   const { item } = useLocalSearchParams<{ item?: string }>();

@@ -234,6 +234,7 @@ async function doRefresh(): Promise<string | null> {
             twoFactorEnabled: state.session.twoFactorEnabled,
             permissions: state.session.permissions,
             tenant: state.session.tenant,
+            tenantName: state.session.tenantName,
           }
         : {};
     const grant = { ...parsed, session: { ...parsed.session, ...known } };

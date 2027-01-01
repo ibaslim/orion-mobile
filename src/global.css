@@ -66,7 +66,7 @@
       --color-field-error: #b3261e; /* invalid field border, error text and icon */
       --color-danger: #b3261e; /* destructive buttons and links, as the error colour */
       --color-on-danger: #ffffff; /* 6.5:1 */
-      --color-success: #205c46; /* "Enabled" badge text and the account avatar's initial, 6.6:1 on its surface */
+      --color-success: #205c46; /* 6.6:1 on its surface */
       --color-success-surface: #ddede4; /* "Enabled" badge */
 
       --color-page: #f3f5f8; /* slate-50: the screen background, also used by navigation */

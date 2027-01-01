@@ -14,6 +14,7 @@ import Download from 'lucide-react-native/icons/download';
 import ExternalLink from 'lucide-react-native/icons/external-link';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
+import FileKey from 'lucide-react-native/icons/file-key';
 import FileText from 'lucide-react-native/icons/file-text';
 import FolderOpen from 'lucide-react-native/icons/folder-open';
 import Globe from 'lucide-react-native/icons/globe';
@@ -28,6 +29,7 @@ import MapPin from 'lucide-react-native/icons/map-pin';
 import TextAlignJustifyStart from 'lucide-react-native/icons/text-align-justify-start';
 import Minus from 'lucide-react-native/icons/minus';
 import Plane from 'lucide-react-native/icons/plane';
+import Plug from 'lucide-react-native/icons/plug';
 import Plus from 'lucide-react-native/icons/plus';
 import Radar from 'lucide-react-native/icons/radar';
 import Search from 'lucide-react-native/icons/search';
@@ -36,6 +38,7 @@ import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Ship from 'lucide-react-native/icons/ship';
 import Settings2 from 'lucide-react-native/icons/settings-2';
 import Sparkles from 'lucide-react-native/icons/sparkles';
+import Sun from 'lucide-react-native/icons/sun';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import UserRound from 'lucide-react-native/icons/user-round';
 import WifiOff from 'lucide-react-native/icons/wifi-off';
@@ -75,9 +78,12 @@ export const ICONS = {
   openExternal: ExternalLink,
   code: Braces,
   file: FileText,
+  recoveryKey: FileKey,
   folder: FolderOpen,
   company: Building2,
   language: Languages,
+  theme: Sun,
+  connect: Plug,
   location: MapPin,
   layers: Layers,
   plane: Plane,

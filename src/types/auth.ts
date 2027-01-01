@@ -69,6 +69,8 @@ export interface Session {
   permissions?: string[];
   /** Where the user's tenant stands, from the tenant data. Undefined until it loads. */
   tenant?: TenantAccess;
+  /** The company's name, from the tenant data. Undefined until it loads, or when it has none. */
+  tenantName?: string;
 }
 
 /** The parts of the tenant data access depends on (`services/tenant-access.ts`). */

@@ -55,7 +55,7 @@ export type ButtonProps = {
   disabled?: boolean;
   /** Shows a spinner beside the label and blocks presses, e.g. while a request runs. */
   loading?: boolean;
-  /** On a page-coloured panel, as the filters' design draws them: rounder, and `secondary` plain white. */
+  /** On the page's colour, as the filters' and Profile's designs draw them: rounder, and the outlined ones plain white. */
   panel?: boolean;
   /** A screen's main action, as the scanners' design draws it: a little taller. */
   tall?: boolean;
@@ -72,7 +72,7 @@ export function Button({
   tall = false,
 }: ButtonProps) {
   const spinnerColor = useCSSVariable(spinnerTones[variant]);
-  const surface = panel && variant === 'secondary' ? 'bg-surface active:bg-surface-muted' : surfaces[variant];
+  const surface = panel && (variant === 'secondary' || variant === 'dangerOutline') ? 'bg-surface active:bg-surface-muted' : surfaces[variant];
   const text = panel ? texts[variant].replace(/font-\w+/, 'font-semibold') : texts[variant];
   const inactive = disabled || loading || !onPress;
 
@@ -99,7 +99,7 @@ export function Button({
           {loading ? (
             <ActivityIndicator size="small" color={typeof spinnerColor === 'string' ? spinnerColor : undefined} />
           ) : icon ? (
-            <Icon icon={icon} size={18} tone={iconTones[variant]} />
+            <Icon icon={icon} size={tall ? 20 : 18} tone={panel && variant === 'secondary' ? 'muted' : iconTones[variant]} />
           ) : null}
           <Text className={`${variant === 'link' ? 'text-sm' : 'text-base'} ${text}`}>{label}</Text>
         </View>

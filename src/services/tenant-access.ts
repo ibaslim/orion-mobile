@@ -42,6 +42,7 @@ async function doLoad(): Promise<void> {
     await updateSession({
       permissions: facts.permissions,
       tenant: facts.tenant,
+      tenantName: facts.tenantName,
       ...(facts.twoFactorEnabled === undefined ? {} : { twoFactorEnabled: facts.twoFactorEnabled }),
     });
     if (__DEV__) console.log(`[access] tenant data loaded, tenant ${facts.tenant ? 'known' : 'unknown'}`);

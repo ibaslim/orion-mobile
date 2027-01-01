@@ -1,5 +1,5 @@
 /**
- * Reads the few facts access needs out of `POST /api/get/tenant/node`, the web app's session data.
+ * Reads the few facts access needs, and the tenant's name for Profile, out of `POST /api/get/tenant/node`, the web app's session data.
  * The response also carries the tenant's mail password, SMTP settings, contact details and alerts:
  * none of that is read, so none of it can be kept or logged.
  *
@@ -11,6 +11,7 @@ import type { TenantAccess } from '@/types/auth';
 export type TenantNodeFacts = {
   permissions?: string[];
   tenant?: TenantAccess;
+  tenantName?: string;
   twoFactorEnabled?: boolean;
 };
 
@@ -50,6 +51,8 @@ export function readTenantNode(body: unknown): TenantNodeFacts {
   if (permissions) facts.permissions = permissions;
   const tenant = readTenant(body.tenant);
   if (tenant) facts.tenant = tenant;
+  const name = isRecord(body.tenant) ? body.tenant.name : undefined;
+  if (typeof name === 'string' && name.trim()) facts.tenantName = name.trim();
   if (typeof user.twofa_enabled === 'boolean') facts.twoFactorEnabled = user.twofa_enabled;
   return facts;
 }
