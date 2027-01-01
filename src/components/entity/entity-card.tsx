@@ -7,6 +7,8 @@ import type { Entity, EntityFact, FactTone } from '@/utils/entity';
 
 const TONES: Record<FactTone, string> = { danger: 'text-danger', warning: 'text-fall', muted: 'text-content-muted' };
 
+const DOTS: Record<FactTone, string> = { danger: 'bg-danger', warning: 'bg-fall', muted: 'bg-slate-400' };
+
 /** The text colour of a fact's value. */
 export const factColour = (tone?: FactTone) => (tone ? TONES[tone] : 'text-content');
 
@@ -40,33 +42,36 @@ function TableCard({ rows, onPress }: { rows: EntityFact[]; onPress: () => void 
   );
 }
 
-/** One Entity Lookup result: its name, what it is, and its status and detail when the record has them. */
+/**
+ * One Entity Lookup result: its name, what it is, and its status and detail when the record has them.
+ * Lookalike Scanner's come from its own design (`card`), which sets the lines closer.
+ */
 export function EntityCard({ entity, onPress }: { entity: Entity; onPress: () => void }) {
-  const { name, kind, status, detail, changed, rows } = entity;
+  const { name, kind, status, detail, changed, rows, card } = entity;
   if (rows) return <TableCard rows={rows} onPress={onPress} />;
-  const place = [status?.label, detail].filter(Boolean).join(' · ');
+  const note = card ? card.note : changed;
+  const about = card?.about ?? kind;
+  const place = card?.status ?? [status?.label, detail].filter(Boolean).join(' · ');
+  const active = status?.active ? 'bg-emerald-700 dark:bg-emerald-400' : DOTS.muted;
+  const dot = card ? DOTS[card.tone ?? 'muted'] : status && active;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[name, kind, place, changed && `changed ${changed}`].filter(Boolean).join(', ')}
+      accessibilityLabel={[name, about, place, card ? note : changed && `changed ${changed}`].filter(Boolean).join(', ')}
       accessibilityHint="Opens the full record"
       onPress={onPress}
       className="gap-1 rounded-2xl bg-surface p-4 active:bg-sky-100 dark:active:bg-surface-muted">
       <View className="flex-row items-baseline gap-3">
-        <Text numberOfLines={2} className="flex-1 text-base font-semibold text-content">
+        <Text numberOfLines={2} className={`flex-1 text-base font-semibold text-content ${card ? 'leading-5' : ''}`}>
           {name}
         </Text>
-        {changed ? <Text className="text-[13px] text-content-muted">{changed}</Text> : null}
+        {note ? <Text className="text-[13px] text-content-muted">{note}</Text> : null}
       </View>
-      {kind ? <Text className="text-sm text-content-muted">{kind}</Text> : null}
+      {about ? <Text className={`text-sm text-content-muted ${card ? 'leading-[18px]' : ''}`}>{about}</Text> : null}
       {place ? (
         <View className="flex-row items-center gap-2">
-          {status ? (
-            <View
-              className={`size-[7px] rounded-full ${status.active ? 'bg-emerald-700 dark:bg-emerald-400' : 'bg-slate-400'}`}
-            />
-          ) : null}
-          <Text numberOfLines={1} className="flex-1 text-[13px] text-content-muted">
+          {dot ? <View className={`size-[7px] rounded-full ${dot}`} /> : null}
+          <Text numberOfLines={1} className={`flex-1 text-[13px] text-content-muted ${card ? 'leading-4' : ''}`}>
             {place}
           </Text>
         </View>

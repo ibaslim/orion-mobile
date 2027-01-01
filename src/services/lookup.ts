@@ -13,7 +13,7 @@ export type LookupResult = {
 /** A running scan. `step` and `found`, what it is doing and has so far, are for lookups that show them. */
 export type ScanProgress = { progress: number; step?: string; found?: Entity[] };
 
-type LookupOptions = Pick<ScanOptions, 'signal' | 'fresh'> & {
+type LookupOptions = Pick<ScanOptions, 'signal' | 'fresh' | 'onEarlier'> & {
   onProgress?: (progress: ScanProgress) => void;
 };
 

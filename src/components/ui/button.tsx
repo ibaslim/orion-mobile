@@ -57,9 +57,20 @@ export type ButtonProps = {
   loading?: boolean;
   /** On a page-coloured panel, as the filters' design draws them: rounder, and `secondary` plain white. */
   panel?: boolean;
+  /** A screen's main action, as the scanners' design draws it: a little taller. */
+  tall?: boolean;
 };
 
-export function Button({ label, icon, onPress, variant = 'primary', disabled, loading = false, panel = false }: ButtonProps) {
+export function Button({
+  label,
+  icon,
+  onPress,
+  variant = 'primary',
+  disabled,
+  loading = false,
+  panel = false,
+  tall = false,
+}: ButtonProps) {
   const spinnerColor = useCSSVariable(spinnerTones[variant]);
   const surface = panel && variant === 'secondary' ? 'bg-surface active:bg-surface-muted' : surfaces[variant];
   const text = panel ? texts[variant].replace(/font-\w+/, 'font-semibold') : texts[variant];
@@ -83,7 +94,7 @@ export function Button({ label, icon, onPress, variant = 'primary', disabled, lo
         onPress={onPress}
         onPressIn={() => press(1)}
         onPressOut={() => press(0)}
-        className={`min-h-12 items-center justify-center ${panel ? 'rounded-[14px]' : 'rounded-xl'} ${surface} ${inactive && !loading ? 'opacity-60' : ''}`}>
+        className={`${tall ? 'min-h-[52px]' : 'min-h-12'} items-center justify-center ${panel ? 'rounded-[14px]' : 'rounded-xl'} ${surface} ${inactive && !loading ? 'opacity-60' : ''}`}>
         <View className="flex-row items-center gap-2">
           {loading ? (
             <ActivityIndicator size="small" color={typeof spinnerColor === 'string' ? spinnerColor : undefined} />

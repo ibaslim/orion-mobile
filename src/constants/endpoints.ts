@@ -100,6 +100,11 @@ export const ENDPOINTS = {
      * answers hold what it has found so far.
      */
     lookalike: '/api/urlscan/typosquatting',
+    /**
+     * POST `{ text, job_id }`. Text Analysis: answers at once, in under 2 s (9 s for 5,000 characters). Not in the
+     * server's API docs. Only links that start with "http" are checked.
+     */
+    text: '/api/nexus/analyze-text',
   },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
   scans: {

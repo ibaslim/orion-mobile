@@ -1,4 +1,5 @@
 import MailCheck from 'lucide-react-native/icons/mail-check';
+import MessageSquareWarning from 'lucide-react-native/icons/message-square-warning';
 import PackageSearch from 'lucide-react-native/icons/package-search';
 import UserSearch from 'lucide-react-native/icons/user-search';
 import VenetianMask from 'lucide-react-native/icons/venetian-mask';
@@ -9,7 +10,7 @@ import { CHECK_TITLES, LOOKUP_TITLES, type LookupKey } from '@/types/lookup';
 import { isDomain, toDomain } from '@/utils/domain';
 import { readEntities, toEntity, type Entity } from '@/utils/entity';
 import type { ModuleRequirement } from '@/utils/licenses';
-import { LOOKALIKE_GROUPS, LOOKALIKE_ROWS, lookalikeNotes, lookalikeStep, readLookalikes } from '@/utils/lookalike';
+import { LOOKALIKE_GROUPS, lookalikeNotes, lookalikeStep, readLookalikes } from '@/utils/lookalike';
 import { LISTING_ROWS, toSoftwareListing } from '@/utils/software-listing';
 
 /**
@@ -110,7 +111,6 @@ export const LOOKUPS: Record<LookupKey, Lookup> = {
     tidy: (text) => toDomain(text).replace(/^www\./, ''),
     check: (domain) => (isDomain(domain) ? undefined : 'Enter a domain, like example.com.'),
     noun: { one: 'lookalike', many: 'lookalikes' },
-    cardRows: LOOKALIKE_ROWS,
     groups: LOOKALIKE_GROUPS,
     exportsList: true,
     long: { takes: 'a few minutes', step: lookalikeStep, pollMs: 4000, giveUpMs: 15 * 60 * 1000 },
@@ -131,9 +131,18 @@ export const DKIM_CHECKER: IntelligenceModule = {
   href: '/module/dkim-checker',
 };
 
+/** One result too (`components/text-analysis/text-screen.tsx`). */
+export const TEXT_ANALYSIS: IntelligenceModule = {
+  title: CHECK_TITLES['text-analysis'],
+  icon: MessageSquareWarning,
+  requires: REQUIRES,
+  href: '/module/text-analysis',
+};
+
 export const LOOKUP_MODULES: readonly IntelligenceModule[] = [
   LOOKUPS.wanted.module,
   LOOKUPS.software.module,
   LOOKUPS.lookalike.module,
   DKIM_CHECKER,
+  TEXT_ANALYSIS,
 ];

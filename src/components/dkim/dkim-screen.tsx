@@ -1,4 +1,3 @@
-import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,20 +6,18 @@ import { ModuleGate } from '@/components/access/module-gate';
 import { DomainResult, SELECTOR_ROWS } from '@/components/dkim/domain-result';
 import { EmailResult } from '@/components/dkim/email-result';
 import { EntityCardPlaceholder } from '@/components/entity/entity-card';
+import { PasteForm } from '@/components/lookup/paste-form';
 import { HeaderButton, ModuleHeader } from '@/components/navigation/menu-header';
 import { ExportSheet } from '@/components/report/export-sheet';
 import { SearchBar } from '@/components/search/search-bar';
 import { SearchError } from '@/components/search/search-status';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormScrollView } from '@/components/ui/form-scroll-view';
 import { Tabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { TextField } from '@/components/ui/text-field';
 import { ICONS } from '@/constants/icons';
 import { DKIM_CHECKER } from '@/constants/lookups';
 import { useDomainCheck, useEmailCheck } from '@/hooks/use-dkim';
-import { toast } from '@/services/toast';
 import { domainProblem, mailHeaders, toDkimExport, toSelector } from '@/utils/dkim';
 import { toDomain } from '@/utils/domain';
 
@@ -66,59 +63,35 @@ function EmailTab({ check, source, onChange }: EmailTabProps) {
     setProblem(undefined);
     if (state.status !== 'idle') clear();
   };
-  const paste = async () => {
-    try {
-      const text = await Clipboard.getStringAsync();
-      // Only the headers are used, and an email with attachments is too much text for the field.
-      if (text) change(mailHeaders(text) || text.slice(0, 5_000));
-      else toast.failure('Nothing to paste');
-    } catch {
-      toast.failure('Couldn’t paste');
-    }
-  };
   const submit = () => {
     const headers = mailHeaders(source);
     if (!headers) {
       setProblem('These aren’t an email’s headers. Copy its original source, from the top.');
       return;
     }
-    Keyboard.dismiss();
     run(headers);
   };
 
   return (
     <View className="gap-4">
-      <View className="gap-3 rounded-2xl bg-surface p-4">
-        <TextField
-          label="Email headers"
-          hint="In your mail app, open the email, choose “Show original” or “View source”, and copy the text. Only its headers are sent, not the message."
-          error={problem}
-          multiline
-          value={source}
-          onChangeText={change}
-          placeholder="Received: from…"
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          className="max-h-48 font-mono text-xs"
-        />
-        <View className="flex-row gap-2.5">
-          <View className="flex-1">
-            {source ? (
-              <Button label="Clear" variant="secondary" onPress={() => change('')} />
-            ) : (
-              <Button label="Paste" variant="secondary" onPress={() => void paste()} />
-            )}
-          </View>
-          <View className="flex-1">
-            <Button label="Check" onPress={submit} disabled={!source.trim()} loading={state.status === 'loading'} />
-          </View>
-        </View>
-      </View>
+      <PasteForm
+        label="Email headers"
+        hint="In your mail app, open the email, choose “Show original” or “View source”, and copy the text. Only its headers are sent, not the message."
+        placeholder="Received: from…"
+        code
+        value={source}
+        onChange={change}
+        // Only the headers are used, and an email with attachments is too much text for the field.
+        tidyPaste={(text) => mailHeaders(text) || text.slice(0, 5_000)}
+        problem={problem}
+        action="Check"
+        checking={state.status === 'loading'}
+        onSubmit={submit}
+      />
       {state.status === 'loading' ? (
         <Loading rows={['DKIM', 'SPF', 'DMARC']} />
       ) : state.status === 'error' ? (
-        <SearchError error={state.error} onRetry={() => run(state.headers)} />
+        <SearchError error={state.error} onRetry={() => run(state.input)} />
       ) : state.status === 'done' ? (
         <EmailResult report={state.report} />
       ) : null}

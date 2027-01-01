@@ -23,7 +23,7 @@ type ValueRowProps = {
 
 export function SectionTitle({ title, hint }: { title: string; hint?: string }) {
   return (
-    <View className="gap-0.5 px-1 pt-3">
+    <View className="gap-0.5 px-1 pt-2.5">
       <Text accessibilityRole="header" className="text-base font-semibold text-content">
         {title}
       </Text>

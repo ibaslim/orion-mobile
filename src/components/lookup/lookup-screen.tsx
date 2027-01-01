@@ -9,6 +9,7 @@ import { HeaderButton, ModuleHeader } from '@/components/navigation/menu-header'
 import { ExportSheet } from '@/components/report/export-sheet';
 import { SearchBar } from '@/components/search/search-bar';
 import { SearchError } from '@/components/search/search-status';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NoResults } from '@/components/ui/no-results';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -16,7 +17,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { Lookup } from '@/constants/lookups';
-import { useLookup } from '@/hooks/use-lookup';
+import { useLookup, type EarlierScan } from '@/hooks/use-lookup';
 import { holdEntity, type ScanProgress } from '@/services/lookup';
 import { timeLabel } from '@/utils/calendar';
 import { toListExport, type Entity } from '@/utils/entity';
@@ -36,13 +37,15 @@ function CardGap() {
   return <View className="h-2.5" />;
 }
 
+const takes = ({ long }: Lookup) => long?.takes ?? 'a minute';
+
 function countLabel(count: number, { noun, limit }: Lookup): string {
   if (limit && count >= limit) return `Top ${count} matches`;
   return `${count} ${count === 1 ? noun.one : noun.many}`;
 }
 
 /** Results from an earlier scan say when it was, and can be scanned for again. */
-function EarlierScan({ scannedAt, onScanAgain }: { scannedAt: string; onScanAgain: () => void }) {
+function EarlierScanLine({ scannedAt, onScanAgain }: { scannedAt: string; onScanAgain: () => void }) {
   const time = timeLabel(scannedAt);
   return (
     <View className="flex-row items-center gap-3 px-1 pb-2">
@@ -54,10 +57,27 @@ function EarlierScan({ scannedAt, onScanAgain }: { scannedAt: string; onScanAgai
   );
 }
 
+/** Asked when the same was searched before, as on the web. Dismissing it stops the search. */
+function ScanAgainDialog({ lookup, query, earlier }: { lookup: Lookup; query: string; earlier?: EarlierScan }) {
+  const time = earlier?.scannedAt && timeLabel(earlier.scannedAt);
+  return (
+    <ConfirmDialog
+      visible={!!earlier}
+      title="Scan again?"
+      message={`You already scanned “${query}”${time ? ` on ${time}` : ''}. A new scan can take ${takes(lookup)}.`}
+      cancelLabel="Show last result"
+      onCancel={() => earlier?.choose(false)}
+      confirmLabel="Run new scan"
+      onConfirm={() => earlier?.choose(true)}
+      onClose={() => earlier?.choose()}
+    />
+  );
+}
+
 /** A scan that takes a while: how far it is, and that it needn't be waited for. */
-function ScanStatus({ scan, long }: { scan: ScanProgress; long: Lookup['long'] }) {
-  const hint = `This can take ${long?.takes ?? 'a minute'}. If you leave, the scan goes on: search for the same thing later to see it.`;
-  if (!long) {
+function ScanStatus({ scan, lookup }: { scan: ScanProgress; lookup: Lookup }) {
+  const hint = `This can take ${takes(lookup)}. If you leave, the scan goes on: search for the same thing later to see it.`;
+  if (!lookup.long) {
     return (
       <View className="gap-0.5 px-1 pb-3">
         {/* No bar: these stay at 5% until they are done. */}
@@ -136,7 +156,7 @@ function LookupSearch({ lookup }: { lookup: Lookup }) {
   };
   const earlier =
     state.status === 'done' && state.scannedAt ? (
-      <EarlierScan scannedAt={state.scannedAt} onScanAgain={() => search(state.query, true)} />
+      <EarlierScanLine scannedAt={state.scannedAt} onScanAgain={() => search(state.query, true)} />
     ) : undefined;
 
   return (
@@ -186,7 +206,7 @@ function LookupSearch({ lookup }: { lookup: Lookup }) {
         ItemSeparatorComponent={CardGap}
         ListHeaderComponent={
           <>
-            {scan ? <ScanStatus scan={scan} long={lookup.long} /> : null}
+            {scan ? <ScanStatus scan={scan} lookup={lookup} /> : null}
             {results.length ? (
               <Text
                 accessibilityRole="header"
@@ -223,6 +243,11 @@ function LookupSearch({ lookup }: { lookup: Lookup }) {
           paddingTop: 12,
           paddingBottom: insets.bottom + 24,
         }}
+      />
+      <ScanAgainDialog
+        lookup={lookup}
+        query={state.status === 'loading' ? state.query : ''}
+        earlier={state.status === 'loading' ? state.earlier : undefined}
       />
       {exported ? (
         <ExportSheet

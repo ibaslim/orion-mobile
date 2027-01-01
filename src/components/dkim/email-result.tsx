@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { Badge, Card, SectionTitle, ValueRow, type BadgeTone } from '@/components/dkim/parts';
+import { Badge, Card, SectionTitle, ValueRow, type BadgeTone } from '@/components/lookup/check-parts';
 import { copy } from '@/components/report/report-parts';
 import { Text } from '@/components/ui/text';
 import { timeLabel } from '@/utils/calendar';

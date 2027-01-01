@@ -6,6 +6,8 @@ export type ScanOptions = {
   signal?: AbortSignal;
   /** Scans again rather than showing the earlier scan. */
   fresh?: boolean;
+  /** The same was scanned before: resolves to whether to scan again. Without this, the earlier scan is used. */
+  onEarlier?: (scannedAt?: string) => Promise<boolean>;
   /** The scan is running. `progress` is 0 to 100, `answer` what it has so far. */
   onProgress?: (progress: number, answer: unknown) => void;
   /** Whether an answer marked as failed is a result all the same, such as "this record doesn't exist". */
@@ -65,7 +67,7 @@ async function earlierScan(id: string, signal?: AbortSignal): Promise<Loose | un
 }
 
 export async function runScan(path: string, body: unknown, options: ScanOptions = {}): Promise<ScanResult> {
-  const { signal, fresh = false, onProgress, accepts, pollMs = POLL_MS, giveUpMs = GIVE_UP_MS } = options;
+  const { signal, fresh = false, onEarlier, onProgress, accepts, pollMs = POLL_MS, giveUpMs = GIVE_UP_MS } = options;
   const start = (again: boolean) => api.post<unknown>(path, body, { signal, query: again ? { force_new: true } : undefined });
 
   let answer = await start(fresh);
@@ -73,8 +75,12 @@ export async function runScan(path: string, body: unknown, options: ScanOptions 
   let scannedAt: string | undefined;
 
   if (asRecord(answer).requires_confirmation) {
-    id = textOf(asRecord(asRecord(answer).previous_scan).scan_id);
-    const job = id ? await earlierScan(id, signal) : undefined;
+    const previous = asRecord(asRecord(answer).previous_scan);
+    const status = lower(previous.status);
+    id = FAILED.includes(status) ? undefined : textOf(previous.scan_id);
+    // One still running is followed to its end: there is nothing to choose.
+    const again = id && !RUNNING.includes(status) && (await onEarlier?.(utc(textOf(previous.completed_at))));
+    const job = id && !again ? await earlierScan(id, signal) : undefined;
     if (job) {
       answer = job.response;
       scannedAt = utc(textOf(job.completed_at));

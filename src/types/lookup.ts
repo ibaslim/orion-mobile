@@ -8,6 +8,7 @@ export const LOOKUP_TITLES = {
 /** The ones that answer with a single result instead of records, each with a screen of its own. */
 export const CHECK_TITLES = {
   dkim: 'DKIM Checker',
+  'text-analysis': 'Text Analysis',
 } as const;
 
 export type LookupKey = keyof typeof LOOKUP_TITLES;

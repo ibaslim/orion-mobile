@@ -32,12 +32,6 @@ const NOT_CHECKED = STATUSES[STATUSES.length - 1];
 
 export const LOOKALIKE_GROUPS: readonly { value: string; label: string }[] = STATUSES;
 
-/** The rows of a lookalike's card. */
-export const LOOKALIKE_ROWS = ['Domain', 'Status', 'Risk', 'Registered'] as const;
-
-/** The facts on its card, under the domain. The warning is only there when there is one. */
-const ON_CARD = ['Status', 'Risk', 'Warning', 'Registered'];
-
 const RISKS = ['high', 'medium', 'low'];
 const RISK_TONES: Record<string, FactTone> = { high: 'danger', medium: 'warning' };
 
@@ -67,12 +61,15 @@ function toLookalike(raw: RawEntity, fallbackId: string): Entity {
   const riskTone = risk ? RISK_TONES[risk.toLowerCase()] : undefined;
   const { link, leadsTo } = siteOf(raw, name.toLowerCase());
   const date = registered(raw);
+  const match = percent(raw.visual_similarity);
+  const asksPassword = raw.has_password_form === true;
+  const danger = status.tone === 'danger' || riskTone === 'danger' || asksPassword;
 
   const facts: [label: string, value: string | undefined, tone?: FactTone][] = [
     ['Status', status.label, status.tone],
     ['Risk', risk, riskTone],
-    ['Warning', raw.has_password_form === true ? 'Asks for a password' : undefined, 'danger'],
-    ['Looks like yours', percent(raw.visual_similarity)],
+    ['Warning', asksPassword ? 'Asks for a password' : undefined, 'danger'],
+    ['Looks like yours', match],
     ['Same text as yours', percent(raw.content_similarity)],
     ['Page title', firstOf(raw, 'page_title')],
     ['Leads to', leadsTo],
@@ -92,9 +89,17 @@ function toLookalike(raw: RawEntity, fallbackId: string): Entity {
     id: name === 'Unnamed domain' ? fallbackId : name,
     name,
     kind: risk ? `${status.label} · ${sentence(risk)} risk` : status.label,
-    flagged: status.tone === 'danger' || riskTone === 'danger' || raw.has_password_form === true,
+    flagged: danger,
     group: status.value,
-    rows: [{ label: 'Domain', value: name }, ...known.filter(({ label }) => ON_CARD.includes(label))],
+    card: {
+      note: risk && `${sentence(risk)} risk`,
+      // No match at all says nothing, and would be on half the cards.
+      about: [status.label, match !== '0%' && match && `Match ${match}`, asksPassword && 'Asks for a password']
+        .filter(Boolean)
+        .join(' · '),
+      status: date ? `Registered ${date}` : 'Registered',
+      tone: danger ? 'danger' : riskTone,
+    },
     description: status.about,
     link,
     facts: known,

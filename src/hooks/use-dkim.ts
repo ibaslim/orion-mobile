@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
+import { useCheck, useRequest } from '@/hooks/use-check';
 import { checkDomain, checkEmail, checkSelector } from '@/services/dkim';
-import type { DomainReport, EmailReport, Selector, SelectorCheck } from '@/utils/dkim';
+import type { DomainReport, Selector, SelectorCheck } from '@/utils/dkim';
 
 /** Selectors are checked this many at a time: the server refuses a user's fourth scan of some kinds. */
 const AT_ONCE = 3;
@@ -17,25 +18,6 @@ type DomainState =
   | { status: 'loading' }
   | { status: 'done'; domain: string; report: DomainReport; selectors: SelectorState[] }
   | { status: 'error'; domain: string; selector: string; error: unknown };
-
-type EmailState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'done'; report: EmailReport }
-  | { status: 'error'; headers: string; error: unknown };
-
-/** One request at a time: a new one stops the one before, and so does leaving the screen. */
-function useRequest() {
-  const current = useRef<AbortController | null>(null);
-  useEffect(() => () => current.current?.abort(), []);
-  const stop = () => current.current?.abort();
-  const begin = () => {
-    stop();
-    current.current = new AbortController();
-    return current.current.signal;
-  };
-  return { begin, stop, signal: () => current.current?.signal };
-}
 
 /** A domain's mail records. Without a selector, those found are then checked one after another. */
 export function useDomainCheck() {
@@ -103,25 +85,4 @@ export function useDomainCheck() {
 }
 
 /** What an email's headers say about it. */
-export function useEmailCheck() {
-  const [state, setState] = useState<EmailState>({ status: 'idle' });
-  const request = useRequest();
-
-  const run = (headers: string) => {
-    const signal = request.begin();
-    const show = (next: EmailState) => {
-      if (!signal.aborted) setState(next);
-    };
-    show({ status: 'loading' });
-    checkEmail(headers, signal)
-      .then((report) => show({ status: 'done', report }))
-      .catch((error: unknown) => show({ status: 'error', headers, error }));
-  };
-
-  const clear = () => {
-    request.stop();
-    setState({ status: 'idle' });
-  };
-
-  return { state, run, clear };
-}
+export const useEmailCheck = () => useCheck(checkEmail);

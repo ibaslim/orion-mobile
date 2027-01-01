@@ -14,6 +14,9 @@ export type EntityFact = { label: string; value: string; tone?: FactTone };
 export type EntityListItem = { label?: string; value: string };
 export type EntityList = { title: string; items: EntityListItem[] };
 
+/** `note` is beside the name, `about` under it, and `status` last, after a dot in `tone`'s colour. */
+export type EntitySummary = { note?: string; about: string; status: string; tone?: FactTone };
+
 export type Entity = {
   id: string;
   name: string;
@@ -25,6 +28,8 @@ export type Entity = {
   status?: { label: string; active: boolean };
   /** Its card as a table of these, in place of the name over two lines (Software Scanner's design). */
   rows?: EntityFact[];
+  /** What its card says in place of `kind`, `changed` and `status`, where the two differ. */
+  card?: EntitySummary;
   /** Which of the lookup's tabs (`Lookup.groups`) it is under. */
   group?: string;
   /** One more line on its card: a country, or a version and size. */

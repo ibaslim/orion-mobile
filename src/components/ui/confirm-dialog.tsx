@@ -12,13 +12,15 @@ const CLOSE_MS = 140;
 
 export type ConfirmDialogProps = {
   visible: boolean;
-  /** Called on Cancel, a tap outside, or the back gesture. Not while the action is running. */
+  /** Called on Cancel, a tap outside, or the back gesture, and after the action. Not while the action is running. */
   onClose: () => void;
   title: string;
   message?: string;
   /** What the main button says: the action itself, e.g. "Delete account". */
   confirmLabel: string;
   cancelLabel?: string;
+  /** What the left button does, when it is a second choice and not a way out. */
+  onCancel?: () => void;
   /** `danger` for deleting or removing, `primary` for everything else. */
   tone?: 'primary' | 'danger';
   /**
@@ -63,6 +65,7 @@ function Dialog({
   message,
   confirmLabel,
   cancelLabel = 'Cancel',
+  onCancel,
   tone = 'primary',
   onConfirm,
 }: ConfirmDialogProps & { onClosed: () => void }) {
@@ -118,7 +121,7 @@ function Dialog({
               accessibilityRole="button"
               accessibilityLabel={cancelLabel}
               disabled={busy}
-              onPress={close}
+              onPress={onCancel ?? close}
               className="h-12 flex-1 items-center justify-center active:bg-surface-muted">
               <Text className={`text-base font-medium text-content-muted ${busy ? 'opacity-50' : ''}`}>{cancelLabel}</Text>
             </Pressable>

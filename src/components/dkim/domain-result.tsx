@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Card, CheckList, RecordRow, SectionTitle, ValueRow } from '@/components/dkim/parts';
+import { Card, CheckList, RecordRow, SectionTitle, ValueRow } from '@/components/lookup/check-parts';
 import { Chevron } from '@/components/ui/chevron';
 import { Fold } from '@/components/ui/fold';
 import { Text } from '@/components/ui/text';
