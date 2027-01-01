@@ -1,19 +1,20 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModuleGate } from '@/components/access/module-gate';
 import { EntityCard, EntityCardPlaceholder } from '@/components/entity/entity-card';
 import { ModuleHeader } from '@/components/navigation/menu-header';
+import { PreviousScanDialog } from '@/components/search/previous-scan-dialog';
 import { SearchBar } from '@/components/search/search-bar';
 import { SearchError } from '@/components/search/search-status';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NoResults } from '@/components/ui/no-results';
 import { Text } from '@/components/ui/text';
 import { WANTED_LIST } from '@/constants/modules';
-import { useWantedSearch } from '@/hooks/use-wanted-search';
-import { holdEntity, WANTED_LIMIT } from '@/services/wanted-list';
+import { useScan } from '@/hooks/use-scan';
+import { dropEntity, holdEntity, searchWantedList, WANTED_LIMIT } from '@/services/wanted-list';
 import type { Entity } from '@/utils/entity';
 
 /** Entity Lookup > Wanted List, from the Figma design, with an empty state in place of its recent searches. */
@@ -44,13 +45,16 @@ function openEntity(entity: Entity) {
 function WantedListSearch() {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
-  const { state, search, clear } = useWantedSearch();
-  const results = state.status === 'done' ? state.results : [];
+  const { state, scan, retry, clear, runAgain, showPrevious } = useScan({ run: searchWantedList });
+  const results = state.status === 'done' ? state.result : [];
+
+  // The opened record is only kept while this screen is.
+  useEffect(() => dropEntity, []);
 
   const run = (query: string) => {
     Keyboard.dismiss();
     setText(query);
-    search(query);
+    scan(query);
   };
 
   return (
@@ -85,14 +89,14 @@ function WantedListSearch() {
           ) : undefined
         }
         ListEmptyComponent={
-          state.status === 'loading' ? (
+          state.status === 'loading' || state.status === 'confirm' ? (
             <View accessibilityLabel="Searching" className="gap-2.5">
               <EntityCardPlaceholder />
               <EntityCardPlaceholder />
               <EntityCardPlaceholder />
             </View>
           ) : state.status === 'error' ? (
-            <SearchError error={state.error} onRetry={() => search(state.query)} />
+            <SearchError error={state.error} onRetry={retry} />
           ) : state.status === 'done' ? (
             <NoResults title="No entities found" description="Try the full name or a known alias." />
           ) : (
@@ -114,6 +118,7 @@ function WantedListSearch() {
           paddingBottom: insets.bottom + 24,
         }}
       />
+      <PreviousScanDialog state={state} onRunAgain={runAgain} onShowPrevious={showPrevious} />
     </View>
   );
 }

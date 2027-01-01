@@ -1,20 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModuleGate } from '@/components/access/module-gate';
 import { EntityView } from '@/components/entity/entity-view';
-import { ModuleHeader } from '@/components/navigation/menu-header';
+import { HeaderButton, ModuleHeader } from '@/components/navigation/menu-header';
 import { ExportSheet } from '@/components/report/export-sheet';
 import { shareLink } from '@/components/report/report-parts';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Icon } from '@/components/ui/icon';
 import { ICONS } from '@/constants/icons';
 import { WANTED_LIST } from '@/constants/modules';
 import { heldEntity } from '@/services/wanted-list';
-import type { AppIcon } from '@/types/ui';
 
 /** Entity Lookup > Wanted List > one record, opened from its card. */
 export default function EntityRoute() {
@@ -22,18 +20,6 @@ export default function EntityRoute() {
     <ModuleGate module={WANTED_LIST}>
       <EntityScreen />
     </ModuleGate>
-  );
-}
-
-function HeaderButton({ icon, label, onPress }: { icon: AppIcon; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="size-10 items-center justify-center rounded-full active:bg-surface-muted">
-      <Icon icon={icon} size={20} />
-    </Pressable>
   );
 }
 

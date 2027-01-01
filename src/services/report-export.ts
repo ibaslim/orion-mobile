@@ -55,7 +55,7 @@ export function clearExports() {
  */
 async function jsonExport(source: ReportSource, signal: AbortSignal) {
   // The server makes no STIX bundle for these.
-  if (source.type === 'wanted') return { data: exportRecord(source), stix: false };
+  if (source.type === 'wanted' || source.type === 'crypto') return { data: exportRecord(source), stix: false };
   try {
     const path = `${ENDPOINTS.search.report}/${source.type}/stix/${encodeURIComponent(source.id)}`;
     const data = await api.get<unknown>(path, { signal });

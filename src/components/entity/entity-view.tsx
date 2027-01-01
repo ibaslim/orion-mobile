@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Card, FactRows, LINK, Title } from '@/components/entity/entity-parts';
 import { copy, openLink, shortUrl } from '@/components/report/report-parts';
 import { Chevron } from '@/components/ui/chevron';
 import { Fold } from '@/components/ui/fold';
@@ -9,21 +10,8 @@ import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { Entity, EntityList } from '@/utils/entity';
 
-const LINK = 'text-sky-700 dark:text-sky-400';
 /** Longer summaries start folded to three lines. */
 const SUMMARY_PREVIEW = 140;
-
-function Card({ children }: { children: ReactNode }) {
-  return <View className="overflow-hidden rounded-2xl bg-surface px-4">{children}</View>;
-}
-
-function Title({ children }: { children: string }) {
-  return (
-    <Text accessibilityRole="header" className="px-1 pt-3 text-base font-semibold text-content">
-      {children}
-    </Text>
-  );
-}
 
 /** One of the lists under "About this entity": its count, and its values once opened. */
 function ListSection({ list, first }: { list: EntityList; first: boolean }) {
@@ -120,16 +108,7 @@ export function EntityView({ entity }: { entity: Entity }) {
 
       {facts.length || topics.length ? (
         <Card>
-          {facts.map(({ label, value }, index) => (
-            <View
-              key={label}
-              className={`min-h-12 flex-row items-center gap-4 py-3 ${index ? 'border-t border-border' : ''}`}>
-              <Text className="text-sm text-content-muted">{label}</Text>
-              <Text selectable className="flex-1 text-right text-sm font-semibold text-content">
-                {value}
-              </Text>
-            </View>
-          ))}
+          <FactRows facts={facts} />
           {topics.length ? (
             <View
               className={`min-h-12 flex-row items-center gap-4 py-2.5 ${facts.length ? 'border-t border-border' : ''}`}>

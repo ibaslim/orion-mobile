@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import Biohazard from 'lucide-react-native/icons/biohazard';
+import Bitcoin from 'lucide-react-native/icons/bitcoin';
 import Bug from 'lucide-react-native/icons/bug';
 import Database from 'lucide-react-native/icons/database';
 import FileText from 'lucide-react-native/icons/file-text';
@@ -8,7 +9,7 @@ import MessagesSquare from 'lucide-react-native/icons/messages-square';
 import Newspaper from 'lucide-react-native/icons/newspaper';
 import ShieldAlert from 'lucide-react-native/icons/shield-alert';
 import Store from 'lucide-react-native/icons/store';
-import UserSearch from 'lucide-react-native/icons/user-search';
+import Users from 'lucide-react-native/icons/users';
 
 import type { SearchSectionKey } from '@/types/search';
 import type { AppIcon } from '@/types/ui';
@@ -92,10 +93,18 @@ export const MODULES: readonly IntelligenceModule[] = [
   /** Entity Lookup > Wanted List. */
   export const WANTED_LIST: IntelligenceModule = {
     title: 'Wanted List',
-    icon: UserSearch,
+    icon: Users,
     requires: 'enterprise',
     href: '/module/wanted-list',
   };
+
+/** Entity Lookup > Crypto Scanner. */
+export const CRYPTO_SCANNER: IntelligenceModule = {
+  title: 'Crypto Scanner',
+  icon: Bitcoin,
+  requires: 'enterprise',
+  href: '/module/crypto-scanner',
+};
 
 /** A listed module by its screen, for that screen's route. */
 export function moduleByHref(href: Href): IntelligenceModule {

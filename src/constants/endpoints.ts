@@ -69,6 +69,8 @@ export const ENDPOINTS = {
   lookup: {
     /** POST `{ text: { query } }`. Wanted List: answers at once with `{ cards_data }`, 100 records at most. Needs the server's `scanning` right. */
     wanted: '/api/dynamic/wanted',
+    /** POST `{ text: { wallet } }` or `{ text: { hash } }`. Crypto Scanner: a scan job, followed with `scans.jobs` while it is pending. Something scanned before answers `requires_confirmation` unless `?force_new=true`. Needs `scanning` too. */
+    crypto: '/api/crypto/scan',
   },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
   scans: {

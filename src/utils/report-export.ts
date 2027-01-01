@@ -5,8 +5,10 @@
 import type { RawReport, ReportType } from '@/services/report';
 import { fieldText, joined, keyLabel } from '@/utils/report';
 
-/** What can be exported: every report, and a Wanted List record, which has no report on the server. */
-export type ExportType = ReportType | 'wanted';
+/** Entity Lookup's results: they can be exported, but have no report or STIX bundle on the server. */
+export type LookupType = 'wanted' | 'crypto';
+
+export type ExportType = ReportType | LookupType;
 
 /** The report an export is made from. */
 export type ReportSource = { type: ExportType; id: string; raw: RawReport };
@@ -72,6 +74,7 @@ const TYPE_TITLES: Record<ExportType, string> = {
   malware: 'Malware',
   defacement: 'Compromise Monitoring',
   wanted: 'Wanted List',
+  crypto: 'Crypto Scanner',
 };
 
 /** The web's "Metadata" table: a label and the fields it is read from, the first with a value winning. */
