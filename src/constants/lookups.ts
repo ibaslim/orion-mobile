@@ -1,3 +1,4 @@
+import Bitcoin from 'lucide-react-native/icons/bitcoin';
 import MailCheck from 'lucide-react-native/icons/mail-check';
 import MessageSquareWarning from 'lucide-react-native/icons/message-square-warning';
 import PackageSearch from 'lucide-react-native/icons/package-search';
@@ -139,10 +140,19 @@ export const TEXT_ANALYSIS: IntelligenceModule = {
   href: '/module/text-analysis',
 };
 
+/** One result too (`components/crypto/crypto-screen.tsx`). */
+export const CRYPTO_SCANNER: IntelligenceModule = {
+  title: CHECK_TITLES.crypto,
+  icon: Bitcoin,
+  requires: REQUIRES,
+  href: '/module/crypto-scanner',
+};
+
 export const LOOKUP_MODULES: readonly IntelligenceModule[] = [
   LOOKUPS.wanted.module,
   LOOKUPS.software.module,
   LOOKUPS.lookalike.module,
+  CRYPTO_SCANNER,
   DKIM_CHECKER,
   TEXT_ANALYSIS,
 ];

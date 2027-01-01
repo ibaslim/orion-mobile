@@ -105,6 +105,11 @@ export const ENDPOINTS = {
      * server's API docs. Only links that start with "http" are checked.
      */
     text: '/api/nexus/analyze-text',
+    /**
+     * POST `{ text: { wallet } }` or `{ text: { hash } }`. Crypto Scanner: a scan of about 3 s, Bitcoin only. A new one
+     * cancels the user's one before.
+     */
+    crypto: '/api/crypto/scan',
   },
   /** The scans Deep Search starts alongside its results (the web's "Threats Scans Report"). */
   scans: {

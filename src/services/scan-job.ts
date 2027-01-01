@@ -42,13 +42,15 @@ function stateOf(answer: unknown) {
   const outer = asRecord(answer);
   const inner = asRecord(outer.result);
   const statuses = [lower(outer.status), lower(inner.status)];
-  const stopped = lower(inner.step ?? outer.step) === 'failed';
+  const step = lower(inner.step ?? outer.step);
+  const stopped = step === 'failed';
   return {
     failed: stopped || statuses.some((status) => FAILED.includes(status)),
     // A job that hasn't started has an empty answer.
     running: Object.keys(outer).length === 0 || statuses.some((status) => RUNNING.includes(status)),
     progress: Math.min(Math.max(Number(inner.progress ?? outer.progress) || 0, 0), 100),
-    problem: textOf(outer.detail) ?? textOf(outer.message) ?? textOf(inner.message) ?? textOf(inner.error_message),
+    // Some scans run one at a time for each user.
+    problem: step.startsWith('replaced by') ? 'Another scan took its place. Try again.' : textOf(outer.detail) ?? textOf(outer.message) ?? textOf(inner.message) ?? textOf(inner.error_message),
   };
 }
 

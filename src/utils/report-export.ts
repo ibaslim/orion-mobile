@@ -16,6 +16,8 @@ export type ReportSource = {
   raw: RawReport;
   /** Several records in one export: a CSV line and a PDF row each, named by their first value. */
   list?: { title: string; rows: Record<string, string>[] };
+  /** Long lists in `raw`, by field, and their titles: a PDF prints each whole, in a section of its own. */
+  whole?: Record<string, string>;
 };
 
 export type ExportFormat = 'pdf' | 'json' | 'csv';
@@ -62,7 +64,10 @@ export function toReportCsv(source: ReportSource, appName: string): string {
     const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
     return `\uFEFF${[columns, ...rows.map((row) => columns.map((column) => row[column] ?? ''))].map(line).join('\r\n')}\r\n`;
   }
-  const entries = Object.entries({ tenant_name: appName, ...exportRecord(source) });
+  const entries = Object.entries({ tenant_name: appName, ...exportRecord(source) }).map(([key, value]) =>
+    // One a line: with commas, 500 transaction IDs are too much for one of Excel's cells.
+    source.whole && key in source.whole && Array.isArray(value) ? [key, value.join('\n')] : [key, value],
+  );
   return `﻿${line(entries.map(([key]) => key))}\r\n${line(entries.map(([, value]) => value))}\r\n`;
 }
 
@@ -137,6 +142,8 @@ tr { break-inside: avoid; }
 th, td { padding: 5px 8px; border-bottom: 1px solid #cdd4dc; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 th { width: 28%; padding-left: 0; font-weight: 600; color: #667384; }
 td { white-space: pre-wrap; }
+ol { margin: 0; padding-left: 32px; }
+li { padding: 3px 0; overflow-wrap: anywhere; break-inside: avoid; }
 .content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note { margin: 14px 0 0; font-size: 8.5pt; color: #667384; }
 `;
@@ -154,7 +161,7 @@ export function toReportHtml(
   { title, appName, pageMargin }: { title: string; appName: string; pageMargin: boolean },
   now = new Date(),
 ): string {
-  const { raw, type, id, list } = source;
+  const { raw, type, id, list, whole = {} } = source;
   const content = typeof raw.m_content === 'string' ? fieldText(raw.m_content) : '';
   const metadata = METADATA.flatMap(([label, keys]): Row[] => {
     const value = keys.map((key) => joined(raw[key])).find(Boolean);
@@ -162,7 +169,7 @@ export function toReportHtml(
   });
   const fields = Object.entries(raw)
     .filter(isExported)
-    .filter(([key]) => key !== 'm_content')
+    .filter(([key]) => key !== 'm_content' && !(key in whole))
     // A list's records have a section of their own.
     .filter(([, value]) => !list || !Array.isArray(value))
     .map(([key, value]): Row => [keyLabel(key), joined(value)])
@@ -172,13 +179,17 @@ export function toReportHtml(
     const [[, name], ...rest] = Object.entries(row);
     return [name, rest.map(([label, value]) => `${label}: ${clip(value, PDF_VALUE)}`).join('\n')];
   });
+  const lists = Object.entries(whole).flatMap(([key, name]) => {
+    const items = [raw[key] ?? []].flat().map(fieldText).filter(Boolean);
+    return items.length ? [{ title: `${name} (${items.length})`, items }] : [];
+  });
   const cut =
     content.length > PDF_CONTENT || fields.length > PDF_FIELDS || fields.some(([, value]) => value.length > PDF_VALUE);
   const summary: Row[] = [
     ['Report ID', id],
     ['Source URL', addressOf(source) || '-'],
     ['Screenshot', fieldText(raw.m_screenshot) ? 'Available' : 'Not available'],
-    ['Fields', String(fields.length + (content ? 1 : 0))],
+    ['Fields', String(fields.length + lists.length + (content ? 1 : 0))],
   ];
 
   return [
@@ -191,6 +202,9 @@ export function toReportHtml(
     content ? section('Content', `<p class="content">${escapeHtml(clip(content, PDF_CONTENT))}</p>`) : '',
     details.length ? section('Report details', table(details)) : '',
     list && records.length ? section(escapeHtml(list.title), table(records)) : '',
+    ...lists.map(({ title: name, items }) =>
+      section(escapeHtml(name), `<ol>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ol>`),
+    ),
     cut ? '<p class="note">Some values are shortened here. The CSV export has the whole record.</p>' : '',
     '</body></html>',
   ].join('\n');

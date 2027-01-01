@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Keyboard, Pressable, View } from 'react-native';
+import { FlatList, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModuleGate } from '@/components/access/module-gate';
 import { EntityCard, EntityCardPlaceholder } from '@/components/entity/entity-card';
+import { EarlierScanLine, ScanAgainDialog } from '@/components/lookup/scan-parts';
 import { HeaderButton, ModuleHeader } from '@/components/navigation/menu-header';
 import { ExportSheet } from '@/components/report/export-sheet';
 import { SearchBar } from '@/components/search/search-bar';
 import { SearchError } from '@/components/search/search-status';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NoResults } from '@/components/ui/no-results';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -17,9 +17,8 @@ import { Tabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import type { Lookup } from '@/constants/lookups';
-import { useLookup, type EarlierScan } from '@/hooks/use-lookup';
+import { useLookup } from '@/hooks/use-lookup';
 import { holdEntity, type ScanProgress } from '@/services/lookup';
-import { timeLabel } from '@/utils/calendar';
 import { toListExport, type Entity } from '@/utils/entity';
 
 /** An Entity Lookup module, from the Figma design, with an empty state in place of its recent searches. */
@@ -42,36 +41,6 @@ const takes = ({ long }: Lookup) => long?.takes ?? 'a minute';
 function countLabel(count: number, { noun, limit }: Lookup): string {
   if (limit && count >= limit) return `Top ${count} matches`;
   return `${count} ${count === 1 ? noun.one : noun.many}`;
-}
-
-/** Results from an earlier scan say when it was, and can be scanned for again. */
-function EarlierScanLine({ scannedAt, onScanAgain }: { scannedAt: string; onScanAgain: () => void }) {
-  const time = timeLabel(scannedAt);
-  return (
-    <View className="flex-row items-center gap-3 px-1 pb-2">
-      <Text className="flex-1 text-[13px] text-content-muted">{time ? `Scanned ${time}` : 'From an earlier scan'}</Text>
-      <Pressable accessibilityRole="button" hitSlop={12} onPress={onScanAgain} className="active:opacity-60">
-        <Text className="text-sm font-semibold text-primary">Scan again</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-/** Asked when the same was searched before, as on the web. Dismissing it stops the search. */
-function ScanAgainDialog({ lookup, query, earlier }: { lookup: Lookup; query: string; earlier?: EarlierScan }) {
-  const time = earlier?.scannedAt && timeLabel(earlier.scannedAt);
-  return (
-    <ConfirmDialog
-      visible={!!earlier}
-      title="Scan again?"
-      message={`You already scanned “${query}”${time ? ` on ${time}` : ''}. A new scan can take ${takes(lookup)}.`}
-      cancelLabel="Show last result"
-      onCancel={() => earlier?.choose(false)}
-      confirmLabel="Run new scan"
-      onConfirm={() => earlier?.choose(true)}
-      onClose={() => earlier?.choose()}
-    />
-  );
 }
 
 /** A scan that takes a while: how far it is, and that it needn't be waited for. */
@@ -245,8 +214,8 @@ function LookupSearch({ lookup }: { lookup: Lookup }) {
         }}
       />
       <ScanAgainDialog
-        lookup={lookup}
-        query={state.status === 'loading' ? state.query : ''}
+        what={state.status === 'loading' ? `“${state.query}”` : ''}
+        takes={takes(lookup)}
         earlier={state.status === 'loading' ? state.earlier : undefined}
       />
       {exported ? (

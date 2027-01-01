@@ -9,6 +9,7 @@ export const LOOKUP_TITLES = {
 export const CHECK_TITLES = {
   dkim: 'DKIM Checker',
   'text-analysis': 'Text Analysis',
+  crypto: 'Crypto Scanner',
 } as const;
 
 export type LookupKey = keyof typeof LOOKUP_TITLES;
